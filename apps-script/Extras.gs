@@ -15,8 +15,8 @@
  * Para actualizar este archivo más adelante: reemplaza todo su contenido y repite los dos pasos anteriores.
  */
 
-const EX_VERSION = '2027-04-03';
-const EX_NIVEL = 59;      // la app lo usa para saber qué funciones tiene este script
+const EX_VERSION = '2027-04-04';
+const EX_NIVEL = 60;      // la app lo usa para saber qué funciones tiene este script
 const EX_HOJA = 'Tareas';
 const EX_PRIMERA = 4;
 const EX_ULTIMA = 400;
@@ -4328,6 +4328,16 @@ function ex_skillsPausa_() { return String(PropertiesService.getScriptProperties
 function ex_skillActiva_(id) { return ex_skillsPausa_().indexOf(id) < 0; }
 function ex_precio_(modelo) { const m = String(modelo); return EX_PRECIOS[/opus/.test(m) ? 'opus' : /sonnet/.test(m) ? 'sonnet' : /fable|mythos/.test(m) ? 'fable' : 'haiku']; }
 
+// El WebApp atiende de a una consulta (candado del script). Mientras Claude piensa (5 a 50 s) el candado se
+// suelta, para que la app pueda guardar otras cosas (posponer, cerrar, mover) sin quedar esperando hasta
+// agotarse («otro proceso retuvo el candado demasiado tiempo»). Al volver, se toma de nuevo antes de escribir.
+function ex_sinCandado_(fn) {
+  if (EX_FONDO) return fn();
+  let solto = false;
+  try { LockService.getScriptLock().releaseLock(); solto = true; } catch (e) {}
+  try { return fn(); }
+  finally { if (solto) { try { LockService.getScriptLock().tryLock(45000); } catch (e) {} } }
+}
 // La única puerta a Claude. cuerpo = petición de la API de mensajes (si no trae model, lo pone la skill).
 // opt.sinWeb: si la búsqueda web no está habilitada en la organización, se reintenta sin ella.
 function ex_ia_(skill, cuerpo, opt) {
@@ -4346,7 +4356,7 @@ function ex_ia_(skill, cuerpo, opt) {
   if (!/haiku/.test(cuerpo.model)) { cuerpo.fallbacks = 'default'; headers['anthropic-beta'] = 'server-side-fallback-2026-07-01'; }
   let r, j;
   for (let k = 0; k < 3; k++) {
-    r = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, payload: JSON.stringify(cuerpo), headers: headers });
+    r = ex_sinCandado_(function () { return UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, payload: JSON.stringify(cuerpo), headers: headers }); });
     j = JSON.parse(r.getContentText() || '{}');
     const c = r.getResponseCode();
     if (c === 200) break;

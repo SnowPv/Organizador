@@ -599,3 +599,10 @@ Revisión con tres análisis en paralelo (diseño y uso, eficiencia y errores, u
 
 ## v100 · Piso de venta parte en «Hoy»
 - Piso vuelve a no tener la pestaña Inicio: al abrir entra a «Hoy» y si algo lo manda a Inicio, va a Hoy. El resto de las secciones y datos siguen completos (v99).
+
+## Empezar mi día sin errores de «candado» (app v101 · script nivel 60)
+
+- **Causa**: el WebApp atiende de a una consulta (candado del script). Mientras la IA interpretaba «¿Qué pasó?» (5–50 s) o entraban mensajes de WhatsApp, los guardados de la tarjeta anterior (posponer, cerrar) esperaban y se agotaban: «otro proceso retuvo el candado demasiado tiempo».
+- **Script**: `ex_sinCandado_` suelta el candado del script mientras se espera a Claude (en `ex_ia_`, solo en consultas de la app, no en tareas de fondo) y lo vuelve a tomar antes de seguir.
+- **App**: `api()` reintenta sola los cambios (add/update/toggle/delete) hasta 4 veces (2,5 · 6 · 12 · 20 s) si el error es de candado u ocupado; `apiX` suma un 4.º reintento. Es seguro: si falla el candado, la consulta no se ejecutó.
+- **Tu día**: posponer y eliminar tareas de un cliente van en una sola consulta (`tareasLote`) en vez de una por tarea (nivel ≥ 56).
