@@ -22,6 +22,8 @@
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
+    const extra = await rutasExtra(req, env, ctx, url);   // Bsale y avisos al teléfono
+    if (extra) return extra;
 
     // Verificación inicial que hace Meta al registrar el webhook.
     if (req.method === 'GET') {
@@ -35,7 +37,7 @@ export default {
         const txt = env.URL_KEY && !url.pathname.split('/').includes(env.URL_KEY)
           ? '✗ La clave al final del link no coincide con la variable URL_KEY de Cloudflare (revisa mayúsculas y espacios).'
           : await probar(env);
-        return new Response('Prueba del puente (versión 2026-10-14)\n\n' + txt, { status: 200, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+        return new Response('Prueba del puente (versión 2026-12-09)\n\n' + txt, { status: 200, headers: { 'content-type': 'text/plain; charset=utf-8' } });
       }
       return new Response('Organizador BlackLine: puente de WhatsApp activo ✓', { status: 200 });
     }
@@ -129,4 +131,77 @@ async function firmaTelnyx(cuerpo, headers, clavePublica) {
     } catch (e) { /* prueba el siguiente nombre del algoritmo */ }
   }
   return false;
+}
+
+/* ---------- Rutas extra del puente (v2026-12): Bsale y avisos al teléfono ----------
+ *   POST /CLAVE/bsale   ← webhooks de Bsale (documentos y stock): se reenvían a la planilla.
+ *   POST /CLAVE/push    ← la planilla pide enviar un aviso a tus teléfonos (cifrado Web Push + firma VAPID).
+ *   GET  /CLAVE/vapid   → llave pública VAPID (la app la necesita para suscribirse).
+ *   GET  /CLAVE?llaves=1 → genera un par de llaves VAPID nuevo para pegar en Cloudflare (VAPID_PUBLIC y VAPID_PRIVATE).
+ * Variables nuevas: VAPID_PUBLIC, VAPID_PRIVATE (se generan con ?llaves=1) y VAPID_SUB (mailto:tu-correo, lo pide el estándar).
+ */
+async function rutasExtra(req, env, ctx, url) {
+  const partes = url.pathname.split('/').filter(Boolean), ruta = partes[partes.length - 1] || '';
+  const conClave = !!env.URL_KEY && (partes.includes(env.URL_KEY) || url.searchParams.get('k') === env.URL_KEY);
+  const json = (o, s) => new Response(JSON.stringify(o), { status: s || 200, headers: { 'content-type': 'application/json' } });
+  if (!['bsale', 'push', 'vapid'].includes(ruta) && !(req.method === 'GET' && url.searchParams.has('llaves'))) return null;
+  if (!conClave) return new Response('clave inválida', { status: 401 });
+  if (req.method === 'GET' && url.searchParams.has('llaves')) {
+    const k = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    const pub = b64u(new Uint8Array(await crypto.subtle.exportKey('raw', k.publicKey))), jwk = await crypto.subtle.exportKey('jwk', k.privateKey);
+    return new Response('Llaves nuevas para los avisos (cópialas en Cloudflare → Settings → Variables and Secrets, tipo Secret):\n\nVAPID_PUBLIC\n' + pub + '\n\nVAPID_PRIVATE\n' + jwk.d + '\n\nY agrega VAPID_SUB con el valor mailto:tu-correo (por ejemplo mailto:tienda@ejemplo.cl).\nCada vez que abres este link salen llaves distintas: usa un solo par. Si cambias las llaves, hay que volver a activar los avisos en cada teléfono.', { headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  }
+  if (ruta === 'vapid') return json({ publica: env.VAPID_PUBLIC || '' });
+  if (req.method !== 'POST') return new Response('método no permitido', { status: 405 });
+  if (ruta === 'bsale') {
+    let aviso = {}; try { aviso = await req.json(); } catch (e) {}
+    const envio = fetch(env.APPS_SCRIPT_URL, { method: 'POST', redirect: 'follow', body: JSON.stringify({ token: env.APP_TOKEN, action: 'extra', op: 'bsaleAviso', aviso }) }).then(r => r.text()).catch(e => console.log('Bsale → planilla: ' + e.message));
+    ctx.waitUntil(envio);
+    return new Response('ok', { status: 200 });   // Bsale solo necesita saber que llegó
+  }
+  if (ruta === 'push') {
+    if (!env.VAPID_PUBLIC || !env.VAPID_PRIVATE) return json({ error: 'faltan VAPID_PUBLIC y VAPID_PRIVATE en Cloudflare (ábrelas con ?llaves=1)' }, 400);
+    let p; try { p = await req.json(); } catch (e) { return json({ error: 'cuerpo inválido' }, 400); }
+    const subs = (p.subs || []).slice(0, 10), texto = JSON.stringify(p.aviso || {});
+    const resultados = await Promise.all(subs.map(async s => {
+      try { const r = await enviarPush(env, s, texto); return { endpoint: s.endpoint, status: r.status }; }
+      catch (e) { return { endpoint: s.endpoint, status: 0, error: e.message }; }
+    }));
+    return json({ ok: true, resultados });
+  }
+  return null;
+}
+
+const b64u = a => btoa(String.fromCharCode(...a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const desB64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+const unir = (...L) => { const t = new Uint8Array(L.reduce((n, x) => n + x.length, 0)); let o = 0; for (const x of L) { t.set(x, o); o += x.length; } return t; };
+const txt = s => new TextEncoder().encode(s);
+async function hmac(clave, datos) { const k = await crypto.subtle.importKey('raw', clave, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']); return new Uint8Array(await crypto.subtle.sign('HMAC', k, datos)); }
+
+// Firma VAPID (JWT ES256) para el servicio de push del teléfono (Apple, Google o Mozilla).
+async function vapid(env, endpoint) {
+  const pub = desB64u(env.VAPID_PUBLIC), aud = new URL(endpoint).origin;
+  const jwk = { kty: 'EC', crv: 'P-256', d: env.VAPID_PRIVATE, x: b64u(pub.slice(1, 33)), y: b64u(pub.slice(33, 65)), ext: true };
+  const k = await crypto.subtle.importKey('jwk', jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const cab = b64u(txt(JSON.stringify({ typ: 'JWT', alg: 'ES256' }))), cue = b64u(txt(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: env.VAPID_SUB || 'mailto:avisos@example.com' })));
+  const firma = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, k, txt(cab + '.' + cue)));
+  return 'vapid t=' + cab + '.' + cue + '.' + b64u(firma) + ', k=' + env.VAPID_PUBLIC;
+}
+
+// Cifrado del mensaje según RFC 8291 (aes128gcm): solo el teléfono suscrito puede leerlo.
+async function enviarPush(env, sub, mensaje) {
+  const uaPub = desB64u(sub.keys.p256dh), auth = desB64u(sub.keys.auth);
+  const par = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  const asPub = new Uint8Array(await crypto.subtle.exportKey('raw', par.publicKey));
+  const uaKey = await crypto.subtle.importKey('raw', uaPub, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const compartido = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: uaKey }, par.privateKey, 256));
+  const prkKey = await hmac(auth, compartido);
+  const ikm = (await hmac(prkKey, unir(txt('WebPush: info\0'), uaPub, asPub, new Uint8Array([1])))).slice(0, 32);
+  const sal = crypto.getRandomValues(new Uint8Array(16)), prk = await hmac(sal, ikm);
+  const cek = (await hmac(prk, unir(txt('Content-Encoding: aes128gcm\0'), new Uint8Array([1])))).slice(0, 16);
+  const nonce = (await hmac(prk, unir(txt('Content-Encoding: nonce\0'), new Uint8Array([1])))).slice(0, 12);
+  const k = await crypto.subtle.importKey('raw', cek, { name: 'AES-GCM' }, false, ['encrypt']);
+  const cifrado = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, k, unir(txt(mensaje), new Uint8Array([2]))));
+  const cab = new Uint8Array(21); cab.set(sal, 0); new DataView(cab.buffer).setUint32(16, 4096); cab[20] = 65;
+  return fetch(sub.endpoint, { method: 'POST', body: unir(cab, asPub, cifrado), headers: { 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '86400', Urgency: 'high', Authorization: await vapid(env, sub.endpoint) } });
 }

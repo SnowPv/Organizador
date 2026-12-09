@@ -15,8 +15,8 @@
  * Para actualizar este archivo más adelante: reemplaza todo su contenido y repite los dos pasos anteriores.
  */
 
-const EX_VERSION = '2027-04-05';
-const EX_NIVEL = 61;      // la app lo usa para saber qué funciones tiene este script
+const EX_VERSION = '2027-05-10';
+const EX_NIVEL = 62;      // la app lo usa para saber qué funciones tiene este script
 const EX_HOJA = 'Tareas';
 const EX_PRIMERA = 4;
 const EX_ULTIMA = 400;
@@ -301,6 +301,10 @@ function ex_ruta_(p) {
     case 'canvaPieza': return ex_canvaPieza_(p);
     case 'canvaItems': return ex_canvaItems_(p);
     case 'canvaImagen': return ex_canvaImagen_(p);
+    case 'push':       return ex_pushOp_(p);
+    case 'bsaleAviso': return ex_bsaleAviso_(p.aviso || p.payload || {});
+    case 'analista':   return ex_analistaOp_(p);
+    case 'voz':        return ex_vozOp_(p);
     case 'liberarTareas': return ex_liberarTareas_(p);
     case 'resolverPaso': return ex_resolverPaso_(p);
     case 'recompra':   return ex_recompra_(p);
@@ -343,7 +347,8 @@ function ex_leer_() {
     instagram: { activo: !!pr.getProperty('IG_TOKEN'), usuario: pr.getProperty('IG_USUARIO') || '', sinc: pr.getProperty('EX_IG_SINC') || '' },
     agente: { activo: !!pr.getProperty('ANTHROPIC_API_KEY'), modelo: pr.getProperty('AGENTE_MODELO') || EX_AG_MODELO, ultimo: pr.getProperty('EX_AG_ULTIMO') || '' },
     silencio: ex_silencio_(), equipo: ex_equipoNombres_(), tareasCap: ex_tareasCap_(),
-    revisor: ex_revisorApp_(), reglas: ex_reglas_(), gasto: ex_gasto_(), canva: ex_canvaEstado_() };
+    revisor: ex_revisorApp_(), reglas: ex_reglas_(), gasto: ex_gasto_(), canva: ex_canvaEstado_(),
+    push: ex_pushEstado_(true), bsaleWh: ex_bsaleWebhookEstado_(), voz: { texto: ex_voz_(), fecha: pr.getProperty('EX_VOZ_F') || '' }, analista: ex_analistaUltimo_(), resena: ex_resenaUrl_() };
 }
 // Espacio de la hoja Tareas (filas 4 a 400): cuántas están ocupadas y cuántas de esas ya están hechas.
 function ex_tareasCap_() {
@@ -2385,7 +2390,7 @@ function ex_resolverPaso_(p) {
   const tz = ex_tz_(), hoy = ex_hoyYmd_(tz), dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   const reglas = ex_reglasTexto_();
   const ctx = 'HOY: ' + hoy + ' (' + dias[new Date(hoy + 'T12:00:00').getDay()] + ')\n' + (reglas ? reglas + '\n' : '') + String(p.contexto || '').slice(0, 6000) + '\n\nLO QUE ESCRIBIÓ EL ENCARGADO: ' + tx.slice(0, 1000);
-  const r = ex_llamarClaude_(ctx, EX_PASO_SIS, EX_PASO_ESQ, 'seguimiento');
+  const r = ex_llamarClaude_(ctx, EX_PASO_SIS, EX_PASO_ESQ, 'seguimiento', { asesor: 1 });
   const regla = String(r.regla || '').trim(); if (regla) ex_reglaAgregar_(regla);
   return { ok: true, resumen: r.resumen, acciones: r.acciones || [], regla: regla };
 }
@@ -2512,7 +2517,7 @@ function ex_llamarClaude_(contexto, sistema, esquema, skill, opt) {
     output_config: { effort: haiku ? 'low' : (opt.effort || 'medium'), format: { type: 'json_schema', schema: esquema || EX_AG_ESQUEMA } },
     system: [{ type: 'text', text: (sistema || EX_AG_SISTEMA) + '\n\n' + EX_POLITICA, cache_control: { type: 'ephemeral' } }],
     messages: [{ role: 'user', content: contexto }]
-  });
+  }, { asesor: opt.asesor });
   if (j.stop_reason === 'refusal') throw new Error('Claude no analizó esta conversación');
   return JSON.parse(ex_iaTexto_(j));
 }
@@ -2658,7 +2663,10 @@ function ex_aplicarAgente_(id, ctx, a, opt) {
 function ex_registrarAgente_(id, c, a, cambios) {
   const b = ex_baseHojas_();
   b.is.appendRow([new Date(), id, '🧠 Agente', a.resumen + (a.contacto && a.contacto.datos_clave ? ' · ' + a.contacto.datos_clave : ''), '', 'ai:' + id + ':' + Date.now()]);
-  if (a.esperando_respuesta && a.idea_respuesta && !(a._masivo && a._met && a._met.diasCliente > EX_PERF_DIAS_IDEA) && !(a._perfil && /personal|spam/.test(a._perfil.relacion))) b.is.appendRow([new Date(), id, '🧠 Idea de respuesta', a.idea_respuesta, '', 'ai:' + id + ':r' + Date.now()]);
+  if (a.esperando_respuesta && a.idea_respuesta && !(a._masivo && a._met && a._met.diasCliente > EX_PERF_DIAS_IDEA) && !(a._perfil && /personal|spam/.test(a._perfil.relacion))) {
+    b.is.appendRow([new Date(), id, '🧠 Idea de respuesta', a.idea_respuesta, '', 'ai:' + id + ':r' + Date.now()]);
+    if (!a._masivo && ['Equipo', 'Proveedor', 'Ignorar', 'Archivado'].indexOf(String(c[1])) < 0) ex_pushAviso_('resp', '💬 ' + ((a.contacto && a.contacto.nombre) || c[2] || 'Un cliente') + ' espera respuesta', String(a.resumen || '').slice(0, 150), { clave: id, horas: 3, url: './?tab=hoy' });
+  }
   ex_hojaAg_().appendRow([new Date(), id, (a.contacto && a.contacto.nombre) || c[2], a.resumen, a.temperatura, cambios.join(' · '), a.esperando_respuesta ? a.idea_respuesta : '']);
   ex_recalcularUno_(b.cs, String(id));
   PropertiesService.getScriptProperties().setProperty('EX_AG_ULTIMO', new Date().toISOString());
@@ -3022,13 +3030,18 @@ function ex_bsaleResumen_() {
 // La primera vez trae los últimos 12 meses por partes (unos minutos por ronda); después solo lo nuevo, cada hora.
 const EX_HOJA_BSV = 'Bsale ventas';
 const EX_CAB_BSV = ['Fecha', 'Documento ID', 'Tipo', 'Número', 'Cliente ID', 'Cliente', 'Email', 'Teléfono', 'RUT', 'Variante ID', 'Producto', 'Variante', 'SKU', 'Cantidad', 'Total', 'Neto'];
-function ex_bsaleVentasSinc_(maxMs) {
+function ex_bsaleVentasSinc_(maxMs, forzar) {
   if (!ex_bsaleToken_()) return { ok: true, activo: false };
   const pr = PropertiesService.getScriptProperties(), t0 = Date.now(), lim = maxMs || 240000;
+  const corre = +pr.getProperty('EX_BSV_CORRE') || 0; if (Date.now() - corre < 6 * 60000) return { ok: true, ocupado: true };   // otra pasada ya está leyendo
+  pr.setProperty('EX_BSV_CORRE', String(Date.now()));
+  try { return ex_bsaleVentasSinc0_(pr, t0, lim, forzar); } finally { pr.deleteProperty('EX_BSV_CORRE'); }
+}
+function ex_bsaleVentasSinc0_(pr, t0, lim, forzar) {
   let st = JSON.parse(pr.getProperty('EX_BSV_ESTADO') || 'null');
   const ahora = Math.floor(Date.now() / 1000);
   if (!st) st = { desde: ahora - 365 * 86400, hasta: ahora, offset: 0, total: null };
-  if (st.listo) { if (ahora - st.hasta < 3000) return { ok: true, nuevos: 0, al_dia: true }; st = { desde: st.hasta - 2 * 86400, hasta: ahora, offset: 0, total: null }; }
+  if (st.listo) { if (!forzar && ahora - st.hasta < 3000) return { ok: true, nuevos: 0, al_dia: true }; st = { desde: st.hasta - 2 * 86400, hasta: ahora, offset: 0, total: null }; }
   const sh = ex_hojaCab_(EX_HOJA_BSV, EX_CAB_BSV), n = sh.getLastRow() - 1, vistos = {};
   (n > 0 ? sh.getRange(2, 2, n, 1).getValues() : []).forEach(function (r) { vistos[String(r[0])] = 1; });
   const cat = {}; try { ex_bsaleCatalogo_Leer_().forEach(function (v) { cat[v.id] = v; }); } catch (e) {}
@@ -3079,6 +3092,7 @@ function ex_cruceVentasNegocios_(ventas) {
     hechos.push(v.id);
     const id = String(c[0]), neg = negs.filter(function (r) { return String(r[2]) === id; })[0], monto = '$' + Math.round(v.total).toLocaleString('es-CL');
     b.is.appendRow([new Date(), id, '🧾 Compra en Bsale', v.tipo.replace(/ T$/, '') + ' N° ' + v.num + ' · ' + monto, '', 'bsv:' + v.id]);
+    if (neg) ex_pushAviso_('venta', '🧾 ' + (c[2] || v.nombre || 'Un cliente') + ' compró en Bsale', monto + ' · tiene la negociación «' + neg[1] + '» abierta: ¿la marcas ganada?', { clave: v.id, url: './?tab=negocios' });
     if (neg) { ex_guardarNegocio_({ id: neg[0], proxima: '🧾 Compró en Bsale (' + v.tipo.replace(/ ELECTR[ÓO]NICA.*$/i, '').toLowerCase() + ' N° ' + v.num + ', ' + monto + '): ¿marcar Ganada?', fechaProx: ex_hoyYmd_(ex_tz_()) }); }
     n++;
   });
@@ -4320,6 +4334,8 @@ const EX_SKILLS = [
     que: 'Lee cada conversación nueva, actualiza la ficha del cliente, crea o mueve la negociación y deja la próxima tarea.' },
   { id: 'revisor', nombre: 'Revisor de tareas', icono: '🧹', nivel: 'rapido', modo: 'auto', cuando: 'Cada noche (y al abrir Tu día si no corrió)', donde: 'Hoy → Empezar mi día', tab: 'hoy', prop: 'REVISOR_MODELO',
     que: 'Revisa cada tarea pendiente contra WhatsApp, Bsale y las negociaciones: cierra las que ya se resolvieron, archiva las que no aplican, te pregunta las dudosas y ordena el resto por importancia.' },
+  { id: 'analista', nombre: 'Analista de ventas', icono: '📊', nivel: 'experto', modo: 'auto', cuando: 'Cada lunes temprano (y cuando le preguntas)', donde: 'Cerebro → Analista de ventas', tab: 'cerebro', prop: 'ANALISTA_MODELO',
+    que: 'Calcula con código sobre tus ventas y stock de Bsale: la semana vs. la anterior y el año pasado, lo que más se vende, riesgo de quiebre, stock parado y 3 acciones.' },
   { id: 'tareas', nombre: 'Planificar tareas', icono: '✅', nivel: 'rapido', modo: 'manual', donde: 'Al crear una tarea (✨ Pensar la tarea)', tab: 'tareas', prop: 'TAREAS_MODELO',
     que: 'Convierte lo que dictas en una tarea completa: fecha, pasos, proveedor, cantidades según el stock y el mensaje listo para enviar.' },
   { id: 'compras', nombre: 'Comprador', icono: '📦', nivel: 'rapido', modo: 'manual', donde: 'Compras → buscador', tab: 'compras', prop: 'COMPRAS_MODELO',
@@ -4375,8 +4391,18 @@ function ex_ia_(skill, cuerpo, opt) {
     if (!cuerpo.system.some(function (b) { return /POLÍTICA DE BLACKLINE/.test(b.text); })) {
       if (cuerpo.system.length) cuerpo.system[cuerpo.system.length - 1].text += '\n\n' + EX_POLITICA; else cuerpo.system.push({ type: 'text', text: EX_POLITICA });
     }
+    // Voz Blackline: los agentes que redactan para clientes o redes escriben como la tienda.
+    const voz = ['seguimiento', 'conversar', 'creativo', 'contenido'].indexOf(s.id) >= 0 ? ex_voz_() : '';
+    if (voz && cuerpo.system.length && !cuerpo.system.some(function (b) { return /VOZ BLACKLINE/.test(b.text); }) && !opt.sinVoz) cuerpo.system[cuerpo.system.length - 1].text += '\n\nVOZ BLACKLINE (cómo escribe la tienda; úsala en todo texto para clientes o redes):\n' + voz;
+  }
+  // Asesor: el modelo económico consulta a uno más capaz solo en las decisiones difíciles (máx. 1–2 veces por pedido).
+  const conAsesor = opt.asesor && !pr.getProperty('EX_ASESOR_OFF') && /haiku|sonnet/.test(cuerpo.model);
+  if (conAsesor && !opt.continuar) {
+    cuerpo.tools = (cuerpo.tools || []).filter(function (t) { return t.type !== 'advisor_20260301'; }).concat([{ type: 'advisor_20260301', name: 'advisor', model: pr.getProperty('ASESOR_MODELO') || 'claude-opus-5-5', max_uses: +opt.asesor > 1 ? +opt.asesor : 1, max_tokens: 1500, caching: { type: 'ephemeral', ttl: '5m' } }]);
+    if (cuerpo.system && cuerpo.system.length) cuerpo.system[cuerpo.system.length - 1].text += '\n\nTienes un asesor experto (herramienta advisor). Consúltalo solo cuando la decisión sea dudosa o tenga consecuencias (cerrar, ganar o perder una venta, varias acciones a la vez, algo ambiguo); en lo simple, responde directo.';
   }
   const headers = { 'x-api-key': clave, 'anthropic-version': '2023-06-01' }, betas = (opt.betas || []).slice();
+  if (conAsesor) betas.push('advisor-tool-2026-03-01');
   if (!/haiku/.test(cuerpo.model)) { cuerpo.fallbacks = 'default'; betas.push('server-side-fallback-2026-07-01'); }
   if (betas.length) headers['anthropic-beta'] = betas.join(',');
   let r, j;
@@ -4389,6 +4415,13 @@ function ex_ia_(skill, cuerpo, opt) {
     // Hilo de mensajes que no se puede continuar (venció, otro modelo respondió…): quien llama reenvía todo.
     if (opt.hilo && (c === 400 || c === 404)) { const cod = (j.error && j.error.details && j.error.details.error_code) || ''; if (/^thread_/.test(cod) || c === 404 || /thread/i.test(msg)) return { errorHilo: cod || 'thread_error' }; }
     if (/credit balance/i.test(msg)) { pr.setProperty('EX_SALDO_AGOTADO', new Date().toISOString()); throw new Error('SALDO: se acabó el saldo de la IA. Recárgalo en console.anthropic.com → Settings → Billing → Buy credits (y activa Auto-reload).'); }
+    // Si el asesor no está disponible para esta cuenta o este pedido, se apaga solo y se responde sin él.
+    if (conAsesor && c === 400 && /advisor/i.test(msg) && !opt.continuar) {
+      pr.setProperty('EX_ASESOR_OFF', new Date().toISOString() + ' · ' + msg.slice(0, 150));
+      cuerpo.tools = (cuerpo.tools || []).filter(function (t) { return t.type !== 'advisor_20260301'; }); if (!cuerpo.tools.length) delete cuerpo.tools;
+      const L = betas.filter(function (b) { return b !== 'advisor-tool-2026-03-01'; }); if (L.length) headers['anthropic-beta'] = L.join(','); else delete headers['anthropic-beta'];
+      continue;
+    }
     if (opt.sinWeb && /web_search|web search|web_fetch|web fetch/i.test(msg) && (cuerpo.tools || []).some(function (t) { return /^web_/.test(t.name); })) {
       cuerpo.tools = cuerpo.tools.filter(function (t) { return !/^web_/.test(t.name); }); opt.sinWeb(); continue;
     }
@@ -4397,6 +4430,8 @@ function ex_ia_(skill, cuerpo, opt) {
   }
   if (r.getResponseCode() !== 200) throw new Error('Claude no respondió; inténtalo en un minuto');
   try { ex_usoSumar_(s.id, cuerpo.model, j.usage || {}); } catch (e) {}
+  // Lo que usó el asesor se cobra a su tarifa (viene por separado en usage.iterations).
+  try { (((j.usage || {}).iterations) || []).forEach(function (it) { if (it && it.model && it.model !== cuerpo.model) ex_usoSumar_(s.id, it.model, it); }); } catch (e) {}
   if (pr.getProperty('EX_SALDO_AGOTADO')) pr.deleteProperty('EX_SALDO_AGOTADO');
   return j;
 }
@@ -4482,7 +4517,7 @@ function ex_copiloto_(p) {
     const cerrar = paso === 6 || Date.now() - t0 > 40000;
     const cuerpoCop = ({ model: modelo, max_tokens: 3000, output_config: { effort: /haiku/.test(modelo) ? 'medium' : 'low' }, system: [{ type: 'text', text: EX_COP_SISTEMA + '\n\n' + ex_skillsIndice_() + (EX_ROL === 'piso' ? '\n\nCUENTA PISO DE VENTA: quien pregunta puede ser un vendedor del equipo (no necesariamente Gustavo). Tiene acceso completo: puedes darle ventas, costos, márgenes, proveedores y todo lo que pida.' : ''), cache_control: { type: 'ephemeral' } }], tools: tools, tool_choice: { type: cerrar ? 'none' : 'auto' }, messages: messages });
     // El cierre cambia tool_choice (un hilo no lo admite): esa última vuelta va completa, sin hilo.
-    const j = cerrar ? ex_claudeMensajes_(cuerpoCop) : ex_iaHilo_('conversar', cuerpoCop, H);
+    const j = cerrar ? ex_claudeMensajes_(cuerpoCop) : ex_iaHilo_('conversar', cuerpoCop, H, { asesor: 1 });
     if (j.stop_reason === 'refusal') { texto = 'No puedo ayudar con eso.'; break; }
     messages.push({ role: 'assistant', content: j.content });
     texto = (j.content || []).filter(function (c) { return c.type === 'text'; }).map(function (c) { return c.text; }).join('\n').trim() || texto;
@@ -4930,6 +4965,7 @@ function ex_revisorLoteRecoger_() {
   });
   pr.deleteProperty('EX_REV_LOTE');
   ex_conLock_(function () { ex_revisorAplicar_(res, info.meta || {}, 'lote'); });
+  try { const E = ex_revEstado_() || {}, nc = (E.cerradas || []).length, nd = (E.dudas || []).length; if (nc || nd) ex_pushAviso_('revisor', '🧹 Revisé tus tareas', (nc ? nc + (nc === 1 ? ' cerrada' : ' cerradas') : '') + (nc && nd ? ' · ' : '') + (nd ? nd + (nd === 1 ? ' pregunta' : ' preguntas') + ' para ti' : '') + '. Todo se puede deshacer.', { clave: E.fecha || 'x', url: './?tab=hoy' }); } catch (e) {}
 }
 // Ronda horaria: envía el lote de la noche y lo recoge cuando está listo.
 function ex_revisorRonda_() {
@@ -5006,19 +5042,20 @@ function ex_topeMes_(p) { const v = Math.max(0, Math.round((+p.valor || 0) * 100
    continuar (venció, lo respondió un modelo de respaldo…), se reenvía la conversación completa en uno nuevo;
    si la cuenta no admite hilos, se sigue sin ellos. La app guarda siempre la conversación entera (H es solo un atajo). */
 const EX_BETA_HILO = 'message-threads-2026-08-12';
-function ex_iaHilo_(skill, cuerpo, H) {
+function ex_iaHilo_(skill, cuerpo, H, op) {
+  op = op || {};
   if (H.activo !== false && H.id) {
     const c = { model: cuerpo.model, max_tokens: cuerpo.max_tokens, output_config: cuerpo.output_config, tool_choice: cuerpo.tool_choice, messages: cuerpo.messages.slice(H.n), thread: { type: 'continue', previous_message_id: H.id } };
-    const j = ex_ia_(skill, c, { betas: [EX_BETA_HILO], continuar: true, hilo: true });
+    const j = ex_ia_(skill, c, Object.assign({}, op, { betas: [EX_BETA_HILO], continuar: true, hilo: true }));
     if (!j.errorHilo) { H.id = j.id; H.n = cuerpo.messages.length + 1; return j; }
     if (j.errorHilo === 'thread_unsupported_request') H.activo = false;
   }
   if (H.activo !== false) {
-    const j = ex_ia_(skill, Object.assign({}, cuerpo, { thread: { type: 'create' } }), { betas: [EX_BETA_HILO], hilo: true });
+    const j = ex_ia_(skill, Object.assign({}, cuerpo, { thread: { type: 'create' } }), Object.assign({}, op, { betas: [EX_BETA_HILO], hilo: true }));
     if (!j.errorHilo) { H.id = j.id; H.n = cuerpo.messages.length + 1; return j; }
     H.activo = false;
   }
-  return ex_ia_(skill, cuerpo);
+  return ex_ia_(skill, cuerpo, op);
 }
 
 /* ---------- Canva (cuenta de la tienda) ----------
@@ -5137,11 +5174,259 @@ function ex_arribosATareas_() {
     const x = llegados.filter(function (it) { const t = ex_norm_(it.p + ' ' + it.v); return W.every(function (w) { return t.indexOf(w) >= 0; }); })[0]; if (!x) return;
     const k = ex_firma_(id + '|' + x.p + '|' + x.v); if (hechas.indexOf(k) >= 0) return; hechas.push(k);
     app_agregar_({ tarea: { tarea: '📦 Avisar a ' + (c.nombre || 'cliente') + ': llegó ' + x.p + (x.v ? ' ' + x.v : ''), area: 'Trabajo', categoria: 'Ventas', proyecto: '', limite: hoy, urgente: 'Sí', importante: 'Sí', tamano: 'Pequeña', notas: '📦 Llegó el ' + x.l + ' (Bsale, stock ' + x.s + ') · negociación «' + r[1] + '» [' + id + '] (' + r[0] + ')', estado: 'Pendiente' } });
+    ex_pushAviso_('stock', '📦 Llegó ' + x.p + (x.v ? ' ' + x.v : ''), 'Avísale a ' + (c.nombre || 'tu cliente') + ': lo esperaba en «' + r[1] + '».', { clave: k, url: './?tab=hoy', horas: 72 });
     n++;
   });
   pr.setProperty('EX_ARRIBO_TAREAS', JSON.stringify(hechas.slice(-300)));
   return n;
 }
+
+/* ---------- Avisos al teléfono (notificaciones push) ----------
+   El navegador entrega una «suscripción» por teléfono; se guarda aquí. Para enviar, el script le pasa el aviso al puente de
+   Cloudflare (PUENTE_URL, el link del worker con su clave al final), que lo cifra y lo firma con las llaves VAPID que viven solo
+   en Cloudflare. Nada de esto escribe a clientes: son avisos para ti. Silencio de 21:00 a 8:00. */
+const EX_PUSH_TIPOS = { resp: 'Cliente espera respuesta', venta: 'Compra en Bsale de alguien con negociación abierta', stock: 'Llegó stock que un cliente esperaba', manana: 'Resumen de la mañana (8:30)', revisor: 'Lo que cerró el revisor nocturno', analista: 'Informe semanal de ventas (lunes)' };
+function ex_puente_() { return String(PropertiesService.getScriptProperties().getProperty('PUENTE_URL') || '').trim().replace(/\/+$/, ''); }
+function ex_pushSubs_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('EX_PUSH_SUBS') || '[]'); } catch (e) { return []; } }
+function ex_pushPref_() { let p = {}; try { p = JSON.parse(PropertiesService.getScriptProperties().getProperty('EX_PUSH_PREF') || '{}'); } catch (e) {} Object.keys(EX_PUSH_TIPOS).forEach(function (k) { if (p[k] === undefined) p[k] = 1; }); return p; }
+// Llave pública VAPID: la entrega el puente (la privada nunca sale de Cloudflare).
+function ex_pushClave_() {
+  const pr = PropertiesService.getScriptProperties(), c = pr.getProperty('EX_VAPID_PUB'), u = ex_puente_();
+  if (c) return c; if (!u) return '';
+  try { const r = UrlFetchApp.fetch(u + '/vapid', { muteHttpExceptions: true }); const j = JSON.parse(r.getContentText() || '{}'); if (j.publica) { pr.setProperty('EX_VAPID_PUB', j.publica); return j.publica; } } catch (e) {}
+  return '';
+}
+function ex_pushEstado_(ligero) {
+  const u = ex_puente_(), clave = u ? (ligero ? PropertiesService.getScriptProperties().getProperty('EX_VAPID_PUB') || '' : ex_pushClave_()) : '';
+  return { puente: !!u, clave: clave, n: ex_pushSubs_().length, pref: ex_pushPref_(), tipos: EX_PUSH_TIPOS, dispositivos: ex_pushSubs_().map(function (s) { return { nombre: s.nombre, f: s.f, fin: String(s.endpoint).slice(-12) }; }) };
+}
+function ex_pushOp_(p) {
+  const pr = PropertiesService.getScriptProperties();
+  if (p.suscribir) {
+    const s = p.suscribir; if (!s || !/^https:\/\//.test(s.endpoint || '') || !s.keys || !s.keys.p256dh || !s.keys.auth) return { ok: false, error: 'suscripción inválida' };
+    const L = ex_pushSubs_().filter(function (x) { return x.endpoint !== s.endpoint; });
+    L.push({ endpoint: s.endpoint, keys: { p256dh: s.keys.p256dh, auth: s.keys.auth }, nombre: String(p.nombre || 'Teléfono').slice(0, 40), f: new Date().toISOString() });
+    pr.setProperty('EX_PUSH_SUBS', JSON.stringify(L.slice(-6)));
+  }
+  if (p.quitar) pr.setProperty('EX_PUSH_SUBS', JSON.stringify(ex_pushSubs_().filter(function (x) { return x.endpoint !== p.quitar && String(x.endpoint).slice(-12) !== p.quitar; })));
+  if (p.pref) { const P = ex_pushPref_(); Object.keys(p.pref).forEach(function (k) { if (EX_PUSH_TIPOS[k]) P[k] = p.pref[k] ? 1 : 0; }); pr.setProperty('EX_PUSH_PREF', JSON.stringify(P)); }
+  if (p.recargarClave) pr.deleteProperty('EX_VAPID_PUB');
+  if (p.probar) { ex_pushAviso_('prueba', '🔔 Avisos activados', 'Así te llegarán los avisos del Organizador.', { url: './?tab=hoy', siempre: true }); const r = ex_pushEnviar_(); return { ok: true, push: ex_pushEstado_(), envio: r }; }
+  return { ok: true, push: ex_pushEstado_() };
+}
+// Deja un aviso en la cola (se envía al final de cada ronda). `clave` evita repetir el mismo aviso durante `horas`.
+function ex_pushAviso_(tipo, titulo, cuerpo, opt) {
+  opt = opt || {};
+  try {
+    if (!ex_puente_() || !ex_pushSubs_().length) return false;
+    if (tipo !== 'prueba' && !ex_pushPref_()[tipo]) return false;
+    const h = +Utilities.formatDate(new Date(), ex_tz_(), 'H');
+    if (!opt.siempre && (h < 8 || h >= 21)) return false;
+    const pr = PropertiesService.getScriptProperties(), ahora = Date.now();
+    if (opt.clave) {
+      const H = JSON.parse(pr.getProperty('EX_PUSH_HECHOS') || '{}'), k = tipo + ':' + opt.clave;
+      if (H[k] && ahora - H[k] < (opt.horas || 12) * 3600000) return false;
+      H[k] = ahora; Object.keys(H).forEach(function (x) { if (ahora - H[x] > 48 * 3600000) delete H[x]; });
+      pr.setProperty('EX_PUSH_HECHOS', JSON.stringify(H));
+    }
+    const C = JSON.parse(pr.getProperty('EX_PUSH_COLA') || '[]');
+    C.push({ title: String(titulo).slice(0, 80), body: String(cuerpo || '').slice(0, 180), url: opt.url || './', tag: opt.tag || tipo });
+    pr.setProperty('EX_PUSH_COLA', JSON.stringify(C.slice(-10)));
+    return true;
+  } catch (e) { console.log('push cola: ' + e.message); return false; }
+}
+function ex_pushEnviar_() {
+  const pr = PropertiesService.getScriptProperties(), C = JSON.parse(pr.getProperty('EX_PUSH_COLA') || '[]'), u = ex_puente_(), S = ex_pushSubs_();
+  if (!C.length) return { enviados: 0 };
+  pr.deleteProperty('EX_PUSH_COLA');
+  if (!u || !S.length) return { enviados: 0 };
+  // Varios avisos juntos se agrupan en uno (nadie quiere 5 vibraciones seguidas).
+  const av = C.length === 1 ? C[0] : { title: C.length + ' novedades en el Organizador', body: C.map(function (x) { return x.title; }).join(' · ').slice(0, 180), url: C[C.length - 1].url, tag: 'varios' };
+  try {
+    const r = UrlFetchApp.fetch(u + '/push', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, payload: JSON.stringify({ subs: S, aviso: av }) });
+    const j = JSON.parse(r.getContentText() || '{}');
+    if (r.getResponseCode() !== 200) return { enviados: 0, error: (j.error || r.getContentText()).toString().slice(0, 200) };
+    const muertas = (j.resultados || []).filter(function (x) { return x.status === 404 || x.status === 410; }).map(function (x) { return x.endpoint; });
+    if (muertas.length) pr.setProperty('EX_PUSH_SUBS', JSON.stringify(S.filter(function (s) { return muertas.indexOf(s.endpoint) < 0; })));
+    return { enviados: (j.resultados || []).filter(function (x) { return x.status >= 200 && x.status < 300; }).length, resultados: (j.resultados || []).map(function (x) { return x.status; }) };
+  } catch (e) { console.log('push envío: ' + e.message); return { enviados: 0, error: e.message }; }
+}
+// 8:30: tus prioridades del día (tareas para hoy ordenadas por el revisor).
+function ex_resumenManana_() {
+  const pr = PropertiesService.getScriptProperties(), tz = ex_tz_(), hoy = ex_hoyYmd_(tz), ahora = new Date(), h = +Utilities.formatDate(ahora, tz, 'H'), m = +Utilities.formatDate(ahora, tz, 'm');
+  if (pr.getProperty('EX_PUSH_MANANA') === hoy || h < 8 || (h === 8 && m < 25) || h > 11) return;
+  pr.setProperty('EX_PUSH_MANANA', hoy);
+  const E = ex_revEstado_() || {}, imp = E.imp || {}, sh = ex_hoja_(), v = sh.getRange(EX_PRIMERA, 1, EX_ULTIMA - EX_PRIMERA + 1, 12).getValues(), L = [];
+  v.forEach(function (r, i) {
+    if (r[0] === true || !String(r[1]).trim()) return;
+    const lim = r[9] instanceof Date ? ex_ymd_(r[9], tz) : String(r[9] || '').slice(0, 10); if (!lim || lim > hoy) return;
+    const row = EX_PRIMERA + i; L.push({ t: String(r[1]).replace(/\s+/g, ' ').slice(0, 60), s: (imp[row] !== undefined ? +imp[row] : 50) + (r[5] === 'Sí' ? 15 : 0) + (lim < hoy ? 5 : 0) });
+  });
+  if (!L.length) return;
+  L.sort(function (a, b) { return b.s - a.s; });
+  ex_pushAviso_('manana', '☀️ Tu día: ' + L.length + (L.length === 1 ? ' tarea' : ' tareas'), 'Primero: ' + L.slice(0, 3).map(function (x) { return x.t; }).join(' · '), { clave: hoy, url: './?tab=hoy' });
+}
+
+/* ---------- Bsale en tiempo real (webhooks) ----------
+   Bsale avisa al puente cada documento y cada movimiento de stock; el puente lo reenvía aquí (op bsaleAviso). Para no trabar la
+   app, el aviso solo se anota y se programa una pasada en ~1 minuto que lee lo nuevo, cruza con las negociaciones y avisa. */
+function ex_bsaleAviso_(a) {
+  a = a || {}; const pr = PropertiesService.getScriptProperties();
+  const cpn = pr.getProperty('BSALE_CPN'); if (cpn && a.cpnId && String(a.cpnId) !== String(cpn)) return { ok: true, ignorado: 'otra empresa' };
+  const P = JSON.parse(pr.getProperty('EX_BSALE_PEND') || '{"d":[],"s":[]}'), id = String(a.resourceId || '').replace(/\D/g, '');
+  if (a.topic === 'document' && id && P.d.indexOf(id) < 0) P.d.push(id);
+  if (a.topic === 'stock' && id && P.s.indexOf(id) < 0) P.s.push(id);
+  P.d = P.d.slice(-100); P.s = P.s.slice(-300);
+  pr.setProperty('EX_BSALE_PEND', JSON.stringify(P));
+  pr.setProperty('EX_BSALE_AVISO', new Date().toISOString());
+  const t = +pr.getProperty('EX_BSALE_TRIG') || 0;
+  if (Date.now() - t > 4 * 60000) {
+    try {
+      ScriptApp.getProjectTriggers().forEach(function (x) { if (x.getHandlerFunction() === 'ex_bsaleProcesar') ScriptApp.deleteTrigger(x); });
+      ScriptApp.newTrigger('ex_bsaleProcesar').timeBased().after(60 * 1000).create();
+      pr.setProperty('EX_BSALE_TRIG', String(Date.now()));
+    } catch (e) { console.log('Bsale aviso: ' + e.message); }
+  }
+  return { ok: true };
+}
+function ex_bsaleProcesar() {
+  const pr = PropertiesService.getScriptProperties();
+  try { ScriptApp.getProjectTriggers().forEach(function (x) { if (x.getHandlerFunction() === 'ex_bsaleProcesar') ScriptApp.deleteTrigger(x); }); } catch (e) {}
+  pr.deleteProperty('EX_BSALE_TRIG');
+  if (!ex_cuentaVigente_() || !ex_bsaleToken_()) return;
+  EX_FONDO = true;
+  const P = JSON.parse(pr.getProperty('EX_BSALE_PEND') || '{"d":[],"s":[]}'); pr.deleteProperty('EX_BSALE_PEND');
+  if (P.d.length) { try { ex_bsaleVentasSinc_(90000, true); } catch (e) { console.log('Bsale ventas (aviso): ' + e.message); } }
+  if (P.s.length) { try { if (ex_bsaleStockVariantes_(P.s)) ex_conLock_(ex_arribosATareas_); } catch (e) { console.log('Bsale stock (aviso): ' + e.message); } }
+  ex_pushEnviar_();
+}
+// Actualiza solo las variantes avisadas en la hoja «Bsale stock» (misma lógica de «llegó» y «crítico» que la pasada completa).
+function ex_bsaleStockVariantes_(ids) {
+  const J = ex_bsaleVarias_(ids.map(function (id) { return '/stocks.json?variantid=' + id; })), tot = {};
+  ids.forEach(function (id, i) { const j = J[i]; if (!j) return; tot[id] = ((j.items) || []).reduce(function (s, x) { return s + (+x.quantityAvailable || 0); }, 0); });
+  const sh = ex_hojaCab_(EX_HOJA_BSTOCK, EX_CAB_BSTOCK), n = sh.getLastRow() - 1, V = n > 0 ? sh.getRange(2, 1, n, 5).getValues() : [], pos = {}, hoy = new Date();
+  V.forEach(function (r, i) { pos[String(r[0])] = i; });
+  let llegaron = 0; const nuevas = [];
+  Object.keys(tot).forEach(function (id) {
+    const s = tot[id], i = pos[id], a = i !== undefined ? V[i] : null, prev = a ? +a[1] || 0 : null;
+    const llego = prev !== null && prev <= 0 && s > 0 ? hoy : (a ? a[3] : '');
+    const critico = prev !== null && prev > 2 && s > 0 && s <= 2 ? hoy : (s > 2 ? '' : (a ? a[4] : ''));
+    if (llego === hoy) llegaron++;
+    const fila = [id, s, hoy, llego, critico];
+    if (i !== undefined) sh.getRange(i + 2, 1, 1, 5).setValues([fila]); else nuevas.push(fila);
+  });
+  if (nuevas.length) sh.getRange(sh.getLastRow() + 1, 1, nuevas.length, 5).setValues(nuevas);
+  return llegaron;
+}
+function ex_bsaleWebhookEstado_() {
+  const pr = PropertiesService.getScriptProperties();
+  return { ultimo: pr.getProperty('EX_BSALE_AVISO') || '', puente: !!ex_puente_() };
+}
+
+/* ---------- Analista de ventas (ejecución de código) ----------
+   Claude recibe tus ventas y stock de Bsale como archivos (no cuentan como texto del mensaje) y calcula con Python de verdad.
+   Cada lunes temprano deja el informe de la semana; también responde preguntas puntuales sobre las ventas. */
+const EX_HOJA_ANALISTA = 'Analista';
+const EX_ANA_SIS = 'Eres el analista de ventas de Blackline, tienda de bicicletas Specialized en Puerto Varas (Chile). Tienes un contenedor con Python: SIEMPRE calcula con código sobre los archivos /ventas.csv y /stock.csv, nunca estimes de memoria. ventas.csv: una fila por línea de documento de Bsale (fecha, documento, tipo, cliente, producto, variante, sku, cantidad, total con IVA, neto). Venta real = boletas y facturas menos notas de crédito (el total ya viene negativo en las notas de crédito); ignora guías, cotizaciones, notas de venta y pedidos. stock.csv: stock actual por variante. Montos en pesos chilenos con separador de miles (ej. $1.250.000). Escribe en español de Chile, directo y breve, para el dueño de la tienda que lo lee en el celular: títulos cortos con **negrita**, viñetas con «- », cifras concretas y comparaciones (semana anterior, misma semana del año pasado). Termina con 3 acciones concretas para esta semana (sin descuentos ni promociones: la tienda no las usa).';
+function ex_anaArchivos_() {
+  const clave = PropertiesService.getScriptProperties().getProperty('ANTHROPIC_API_KEY'), tz = ex_tz_();
+  const F = ex_bsvFilas_().filter(function (r) { return Date.now() - r[0].getTime() < 430 * 86400000; });
+  const q = function (x) { x = String(x == null ? '' : x).replace(/"/g, '""'); return /[",\n]/.test(x) ? '"' + x + '"' : x; };
+  const ventas = 'fecha,documento,tipo,cliente,producto,variante,sku,cantidad,total,neto\n' + F.map(function (r) { return [ex_ymd_(r[0], tz), r[1], r[2], r[5], r[10], r[11], r[12], r[13], r[14], r[15]].map(q).join(','); }).join('\n');
+  const cat = {}; try { ex_bsaleCatalogo_Leer_().forEach(function (v) { cat[v.id] = v; }); } catch (e) {}
+  const shS = SpreadsheetApp.getActive().getSheetByName(EX_HOJA_BSTOCK), S = shS && shS.getLastRow() > 1 ? shS.getRange(2, 1, shS.getLastRow() - 1, 5).getValues() : [];
+  const stock = 'variante_id,producto,variante,sku,stock,llego,critico\n' + S.map(function (r) { const v = cat[String(r[0])] || {}; return [r[0], v.producto || '', v.variante || '', v.sku || '', r[1], r[3] instanceof Date ? ex_ymd_(r[3], tz) : '', r[4] instanceof Date ? ex_ymd_(r[4], tz) : ''].map(q).join(','); }).join('\n');
+  const subir = function (nombre, txt) {
+    const r = UrlFetchApp.fetch('https://api.anthropic.com/v1/files', { method: 'post', muteHttpExceptions: true, headers: { 'x-api-key': clave, 'anthropic-version': '2023-06-01' }, payload: { file: Utilities.newBlob(txt, 'text/csv', nombre) } });
+    const j = JSON.parse(r.getContentText() || '{}'); if (!j.id) throw new Error('no se pudo subir ' + nombre + ': ' + ((j.error && j.error.message) || r.getResponseCode())); return j.id;
+  };
+  return { ventas: subir('ventas.csv', ventas), stock: subir('stock.csv', stock), filas: F.length };
+}
+function ex_anaBorrar_(ids) {
+  const clave = PropertiesService.getScriptProperties().getProperty('ANTHROPIC_API_KEY');
+  ids.forEach(function (id) { try { UrlFetchApp.fetch('https://api.anthropic.com/v1/files/' + id, { method: 'delete', muteHttpExceptions: true, headers: { 'x-api-key': clave, 'anthropic-version': '2023-06-01' } }); } catch (e) {} });
+}
+function ex_analista_(pregunta) {
+  if (!ex_bsaleToken_()) throw new Error('falta conectar Bsale');
+  const A = ex_sinCandado_(ex_anaArchivos_); if (!A.filas) throw new Error('todavía no hay ventas de Bsale guardadas');
+  const tz = ex_tz_(), hoy = ex_hoyYmd_(tz), negs = ex_filasNeg_(ex_hojaNeg_()), et = {};
+  negs.forEach(function (r) { if (r[10] === 'Abierta') et[r[3]] = (et[r[3]] || 0) + 1; });
+  const pedido = pregunta ? 'Pregunta del dueño: ' + pregunta + '\nResponde solo eso, con las cifras que la sustentan (máximo 12 líneas).'
+    : 'Hoy es ' + hoy + '. Haz el informe semanal: 1) **La semana** (lunes a domingo recién terminados): ventas, N° de documentos, ticket promedio, vs. semana anterior y vs. la misma semana del año pasado. 2) **Qué se vendió**: top 5 productos y categorías que más crecieron o cayeron. 3) **Stock**: productos que se venden bien y quedan con 2 o menos unidades (riesgo de quiebre) y stock parado (sin ventas en 90 días, con unidades). 4) **Clientes**: clientes que volvieron a comprar y los de mayor compra del mes. 5) **Pipeline**: negociaciones abiertas por etapa: ' + JSON.stringify(et) + '. 6) **3 acciones para esta semana**. Máximo 35 líneas.';
+  const cuerpo = { model: ex_modeloSkill_('analista'), max_tokens: 6000, output_config: { effort: 'medium' }, system: [{ type: 'text', text: EX_ANA_SIS }],
+    tools: [{ type: 'code_execution_20260120', name: 'code_execution' }],
+    messages: [{ role: 'user', content: [{ type: 'container_upload', file_id: A.ventas }, { type: 'container_upload', file_id: A.stock }, { type: 'text', text: pedido }] }] };
+  let j, txt = '';
+  try {
+    for (let k = 0; k < 5; k++) {
+      j = ex_ia_('analista', cuerpo);
+      if (j.stop_reason !== 'pause_turn') break;
+      cuerpo.messages = cuerpo.messages.concat([{ role: 'assistant', content: j.content }]); if (j.container && j.container.id) cuerpo.container = j.container.id;
+    }
+    txt = ex_iaTexto_(j).trim();
+  } finally { ex_anaBorrar_([A.ventas, A.stock]); }
+  // Solo el texto final (lo que viene después de la última herramienta).
+  const bl = j.content || [], ult = bl.map(function (b) { return b.type; }).lastIndexOf('bash_code_execution_tool_result');
+  const fin = bl.slice(ult + 1).filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('').trim() || txt;
+  if (!pregunta) {
+    const sh = ex_hojaCab_(EX_HOJA_ANALISTA, ['Fecha', 'Informe']); sh.insertRowAfter(1); sh.getRange(2, 1, 1, 2).setValues([[new Date(), fin]]);
+    if (sh.getLastRow() > 30) sh.deleteRows(31, sh.getLastRow() - 30);
+  }
+  return fin;
+}
+function ex_analistaUltimo_() {
+  const sh = SpreadsheetApp.getActive().getSheetByName(EX_HOJA_ANALISTA); if (!sh || sh.getLastRow() < 2) return null;
+  const r = sh.getRange(2, 1, 1, 2).getValues()[0]; return { fecha: r[0] instanceof Date ? ex_ymd_(r[0], ex_tz_()) : '', texto: String(r[1] || '') };
+}
+function ex_analistaOp_(p) {
+  if (p.pregunta) return { ok: true, respuesta: ex_analista_(String(p.pregunta).slice(0, 400)) };
+  if (p.generar) { ex_analista_(''); }
+  return { ok: true, informe: ex_analistaUltimo_() };
+}
+// Lunes entre 7 y 10: informe de la semana (una vez).
+function ex_analistaRonda_() {
+  const pr = PropertiesService.getScriptProperties(), tz = ex_tz_(), d = new Date(), hoy = ex_hoyYmd_(tz), h = +Utilities.formatDate(d, tz, 'H');
+  if (Utilities.formatDate(d, tz, 'u') !== '1' || h < 7 || h > 10 || pr.getProperty('EX_ANA_SEMANA') === hoy || !ex_bsaleToken_() || !ex_skillActiva_('analista')) return;
+  pr.setProperty('EX_ANA_SEMANA', hoy);
+  const t = ex_analista_('');
+  const linea = (t.split('\n').filter(function (x) { return /\$/.test(x); })[0] || '').replace(/[*#\-]/g, '').trim();
+  ex_pushAviso_('analista', '📊 Tu semana en ventas', linea || 'El informe semanal está listo', { clave: hoy, url: './?tab=cerebro' });
+}
+
+/* ---------- Voz Blackline ----------
+   Una guía de cómo escribe la tienda, sacada de tus mensajes reales de WhatsApp. Se suma a las instrucciones de los agentes que
+   redactan (respuestas sugeridas, Cerebro, contenido), así todo suena a ti. Se renueva sola cada mes; la puedes editar en Ajustes. */
+function ex_voz_() { return PropertiesService.getScriptProperties().getProperty('EX_VOZ') || ''; }
+function ex_vozGenerar_() {
+  const wa = ex_hojaWa_(), n = wa.getLastRow() - 1; if (n < 1) throw new Error('no hay mensajes de WhatsApp todavía');
+  const desde = Math.max(2, wa.getLastRow() - 6000), V = wa.getRange(desde, 1, wa.getLastRow() - desde + 1, EX_CAB_WA.length).getValues();
+  const env = V.filter(function (r) { return r[1] === 'Enviado' && String(r[4]).length > 12 && !/^\[/.test(String(r[4])); }).map(function (r) { return String(r[4]).replace(/\s+/g, ' ').slice(0, 300); });
+  if (env.length < 40) throw new Error('faltan mensajes enviados para aprender tu voz (hay ' + env.length + ', se necesitan 40)');
+  const M = env.slice(-350);
+  const j = ex_ia_('contenido', { model: ex_modeloSkill_('creativo'), max_tokens: 3000, output_config: { effort: 'medium' },
+    system: [{ type: 'text', text: 'Analizas cómo escribe una tienda de bicicletas a sus clientes por WhatsApp y escribes una guía de estilo breve que otros redactores (IA) usarán para sonar igual.' }],
+    messages: [{ role: 'user', content: 'Mensajes reales enviados por la tienda (uno por línea):\n' + M.join('\n') + '\n\nEscribe la guía «Voz Blackline» en español, máximo 1800 caracteres, en viñetas: tono y trato (tú/usted), saludos y despedidas típicos, largo de los mensajes, uso de emojis, frases y expresiones características (cítalas tal cual), cómo da precios y disponibilidad, cómo invita a la tienda o al test ride, y qué evita. No inventes nada que no esté en los mensajes. Sin nombres de clientes.' }] }, { sinVoz: true });
+  const t = ex_iaTexto_(j).trim().slice(0, 2400); if (t.length < 200) throw new Error('la guía salió vacía');
+  const pr = PropertiesService.getScriptProperties(); pr.setProperty('EX_VOZ', t); pr.setProperty('EX_VOZ_F', ex_hoyYmd_(ex_tz_()));
+  return t;
+}
+function ex_vozOp_(p) {
+  const pr = PropertiesService.getScriptProperties();
+  if (p.generar) ex_vozGenerar_();
+  if (typeof p.texto === 'string') { if (p.texto.trim()) { pr.setProperty('EX_VOZ', p.texto.trim().slice(0, 2400)); pr.setProperty('EX_VOZ_F', ex_hoyYmd_(ex_tz_()) + ' (editada)'); } else { pr.deleteProperty('EX_VOZ'); pr.deleteProperty('EX_VOZ_F'); } }
+  return { ok: true, voz: { texto: ex_voz_(), fecha: pr.getProperty('EX_VOZ_F') || '' } };
+}
+function ex_vozRonda_() {
+  const pr = PropertiesService.getScriptProperties(), f = String(pr.getProperty('EX_VOZ_F') || '');
+  if (/editada/.test(f) || !pr.getProperty('ANTHROPIC_API_KEY')) return;
+  if (f && Date.now() - Date.parse(f.slice(0, 10)) < 30 * 86400000) return;
+  try { ex_vozGenerar_(); } catch (e) { pr.setProperty('EX_VOZ_F', ex_hoyYmd_(ex_tz_())); console.log('Voz: ' + e.message); }   // si falla, se reintenta en un mes
+}
+
+/* ---------- Pedir reseña de Google (sin API) ----------
+   GOOGLE_RESENA_URL: el link «Pedir reseñas» de tu Perfil de Empresa de Google (g.page/r/…/review). La app arma el mensaje y lo
+   abre en WhatsApp; tú decides si lo envías. */
+function ex_resenaUrl_() { return PropertiesService.getScriptProperties().getProperty('GOOGLE_RESENA_URL') || ''; }
 
 /* ---------- tareas automáticas (cada hora y cada 6 horas) ---------- */
 function ex_instalarTriggers_() {
@@ -5175,16 +5460,21 @@ function ex_tareaHoraria() {
   try { ex_rondaProveedores_(); } catch (e) { console.log('Proveedores: ' + e.message); }
   try { ex_rondaCerebro_(); } catch (e) { console.log('Cerebro: ' + e.message); }
   try { ex_revisorRonda_(); } catch (e) { console.log('Revisor: ' + e.message); }
+  try { ex_resumenManana_(); } catch (e) { console.log('Resumen mañana: ' + e.message); }
+  try { ex_analistaRonda_(); } catch (e) { console.log('Analista: ' + e.message); }
   try { ex_fotosSync_(90000); } catch (e) { console.log('Fotos: ' + e.message); }
   if (ex_bsaleToken_()) { try { ex_bsaleVentasSinc_(150000); } catch (e) { console.log('Bsale ventas: ' + e.message); } }
   try { const pr = PropertiesService.getScriptProperties(), u = +pr.getProperty('EX_BIB_SINC') || 0; if (Date.now() - u > 12 * 3600000) { pr.setProperty('EX_BIB_SINC', String(Date.now())); ex_bibliotecaSinc_(); } } catch (e) { console.log('Biblioteca: ' + e.message); }
+  ex_pushEnviar_();
 }
 function ex_tareaBase() {
   if (!ex_cuentaVigente_()) return;
   EX_FONDO = true;
   ex_conLock_(ex_escanearBase_);
   try { ex_avanzarPostventa_(); ex_conLock_(ex_unirDuplicados_); } catch (e) { console.log('postventa: ' + e.message); }
-  if (ex_bsaleToken_()) { try { ex_bsaleCatalogo_(); ex_bsaleSincStock_(); ex_conLock_(ex_arribosATareas_); } catch (e) { console.log('Bsale: ' + e.message); } }   // catálogo y stock (arribos → tareas «avisar al cliente», stock crítico)
+  if (ex_bsaleToken_()) { try { ex_bsaleCatalogo_(); ex_bsaleSincStock_(); ex_conLock_(ex_arribosATareas_); } catch (e) { console.log('Bsale: ' + e.message); } }
+  try { ex_vozRonda_(); } catch (e) { console.log('Voz: ' + e.message); }
+  ex_pushEnviar_();   // catálogo y stock (arribos → tareas «avisar al cliente», stock crítico)
   const pr = PropertiesService.getScriptProperties();
   if (pr.getProperty('IG_TOKEN')) {
     if (String(pr.getProperty('EX_IG_SINC') || '').slice(0, 10) !== new Date().toISOString().slice(0, 10)) { try { ex_igSinc_(); } catch (e) { console.log('Instagram: ' + e.message); } }
@@ -5196,6 +5486,7 @@ function ex_tareaAgente() {
   EX_FONDO = true;
   ex_rondaAgente_(); ex_rondaPerfiles_();
   try { ex_describirFotos_(90000); } catch (e) { console.log('Fotos IA: ' + e.message); }
+  ex_pushEnviar_();
 }
 
 /* ---------- hábitos: mes nuevo ---------- */

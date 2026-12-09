@@ -226,3 +226,10 @@ Si importas el mismo chat de nuevo más adelante, solo se agregan los mensajes n
 ## Alternativa sin proveedor (Meta directo)
 
 Es gratis en plataforma, pero requiere que Blackline se registre como "Tech Provider" en Meta, con verificación, videos y revisión. El puente y el script ya aceptan el formato de Meta (`VERIFY_TOKEN` y `APP_SECRET` en el Worker), por si algún día cambias de camino.
+
+## Rutas extra del puente (v103)
+Todas requieren la clave del puente (`URL_KEY`) en la ruta o como `?k=`.
+- `GET ?llaves=1` — genera un par VAPID para avisos push (una sola vez; guardar `VAPID_PUBLIC`, `VAPID_PRIVATE` y `VAPID_SUB` como variables del Worker).
+- `GET /vapid` — clave pública para la app.
+- `POST /bsale` — webhook de Bsale; responde 200 al tiro y pasa el aviso al script (`op: bsaleAviso`).
+- `POST /push` — usado por el script para enviar avisos cifrados (RFC 8291) a tus dispositivos.

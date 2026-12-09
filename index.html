@@ -1770,6 +1770,11 @@ kbd{display:inline-block;min-width:22px;text-align:center;font:700 12px/1 ui-mon
 .gs-bar{height:8px;border-radius:99px;background:rgba(0,0,0,.08);overflow:hidden;margin-top:8px}.gs-bar i{display:block;height:100%;background:var(--ok)}
 .rg-l{display:flex;flex-direction:column;gap:6px;margin-top:8px}.rg-it{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.04);border-radius:10px;padding:7px 10px;font-size:13.5px}.rg-it span{flex:1}.rg-x{border:0;background:none;cursor:pointer;font-size:14px;color:var(--bad-ink);padding:2px 6px}
 .cv-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-top:10px}.cv-it{border:1px solid rgba(0,0,0,.1);background:#fff;border-radius:12px;padding:6px;cursor:pointer;display:flex;flex-direction:column;gap:4px;font:inherit;text-align:left}.cv-it img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:#eee}.cv-it span{font-size:34px;text-align:center;padding:20px 0}.cv-it small{font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pf-l{display:flex;flex-direction:column;gap:6px;margin-top:10px}.pf-it{display:flex;align-items:center;gap:8px;font-size:14px}.pf-it input{width:18px;height:18px}
+.ana .cb-ch{display:flex;justify-content:space-between;align-items:center;gap:8px}.ana-tx{font-size:14.5px;line-height:1.5;margin-top:8px}.ana-tx p{margin:4px 0}.ana-tx ul{margin:4px 0 8px;padding-left:20px}.ana-tx h4{margin:10px 0 4px;font-size:15px}
+.ana-tx.corto{max-height:220px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent)}.ana-q{display:flex;gap:8px;margin-top:12px}.ana-q input{flex:1;min-width:0}#anaR .ana-tx{background:var(--soft);border-radius:10px;padding:10px 12px}
+.md-card{touch-action:pan-y;transition:transform .2s ease}.md-card.sw-ok{box-shadow:inset 6px 0 0 var(--ok)}.md-card.sw-man{box-shadow:inset -6px 0 0 var(--warn)}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}
 .cap-av{display:flex;align-items:center;gap:10px;background:#FFF8E6;border:1px solid #F5D98B;border-radius:12px;padding:9px 12px;margin:0 0 12px;font-size:13.5px}.cap-av span{flex:1}
 .md-h .grow > b{display:block}.md-tel{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;color:var(--ink);margin-top:2px;font-variant-numeric:tabular-nums}.md-tel .ico{width:13px;height:13px;color:var(--muted)}.md-tel small{font-size:11px;font-weight:600;color:var(--accent-ink);opacity:0;transition:opacity .15s}.md-tel:hover small{opacity:1}
 .md-acts button.ok{color:var(--ok-ink)}.md-acts button.ok:hover{background:#E7F6EF;border-color:#BFE6D3}
@@ -2602,6 +2607,328 @@ body.ui2{background:#F6F7F9!important}
 
 
 
+<style id="tema-oscuro">
+/* Modo oscuro: generado desde los colores del modo claro (tools/oscuro.py). No editar a mano. */
+:root[data-oscuro],:root[data-oscuro] .ui2{color-scheme:dark;--bg:#0f131a;--card:#171c26;--ink:#e6e9ef;--muted:#9aa4b2;--line:#2a3140;--soft:#1e2430;
+--accent:#5b9bff;--accent-ink:#8ab8ff;--accent-soft:#16263d;--ok-ink:#5fd4a2;--warn-ink:#f2c14e;--bad-ink:#ff8a80;--info-ink:#8ab8ff;
+--shadow-sm:0 1px 2px rgba(0,0,0,.4);--shadow-md:0 12px 32px -12px rgba(0,0,0,.7);--bd-card:1px solid #2a3140;
+--s1:#1b3354;--s2:#22487a;--s3:#2f65aa;--s4:#4a8be0;--s5:#8ab8ff}
+:root[data-oscuro] img,:root[data-oscuro] video{filter:none}
+:root[data-oscuro] input,:root[data-oscuro] textarea,:root[data-oscuro] select{background:#12161f;color:var(--ink);border-color:#2a3140}
+:root[data-oscuro] ::placeholder{color:#6b7485}
+
+:root[data-oscuro] .hero::after{background:rgba(22,27,36,.12)}
+:root[data-oscuro] .hero::before{background:rgba(22,27,36,.08)}
+:root[data-oscuro] .hstat{background:rgba(22,27,36,.18)}
+:root[data-oscuro] .lvl .bar{background:rgba(22,27,36,.25)}
+:root[data-oscuro] .lvl .bar i{background:#1b1b1b}
+:root[data-oscuro] .chk{border:2.5px solid var(--q,#42414b);background:color-mix(in srgb, var(--q,#2f2d3d) 10%, transparent)}
+:root[data-oscuro] .sheet::before{background:#2a2934}
+:root[data-oscuro] .wd.busy{background:repeating-linear-gradient(135deg,#191031 0 6px,#1b1337 6px 12px)}
+:root[data-oscuro] .busy-band{background:rgba(22,27,36,.22)}
+:root[data-oscuro] .stages button.ok{background:color-mix(in srgb,var(--c) 30%,#171c26)}
+:root[data-oscuro] .kcol{background:#1d2229}
+:root[data-oscuro] .stepper button:hover:not(.on){background:#1a2534}
+:root[data-oscuro] .pcard:hover{border-color:#333f51}
+:root[data-oscuro] .pill2.bad{background:#301512}
+:root[data-oscuro] .pill2.ok{background:#1b2d24}
+:root[data-oscuro] .ai{border:1px solid #283951;background:linear-gradient(180deg,#0d1a2e,#1b1b1b)}
+:root[data-oscuro] .tviews button.on b{background:rgba(22,27,36,.2)}
+:root[data-oscuro] .tviews button.alert b{background:#301512}
+:root[data-oscuro] .mtx .l1{color:#bbd1ec}
+:root[data-oscuro] .mtx .l2{color:#cadbf2}
+:root[data-oscuro] .heat .l0{background:#171f2b}
+:root[data-oscuro] .heat .l1{color:#bbd1ec}
+:root[data-oscuro] .heat .l2{color:#cadbf2}
+:root[data-oscuro] .stack-lg i{border:1px solid rgba(255,255,255,.06)}
+:root[data-oscuro] .segbar .f{background:#d28c25}
+:root[data-oscuro] .seglg .f{background:#d28c25}
+:root[data-oscuro] .imx-pill .spin{border-color:rgba(22,27,36,.3)}
+:root[data-oscuro] .hy-line .blq span{color:#cdddf3}
+:root[data-oscuro] .pv-cnt{background:rgba(22,27,36,.25)}
+:root[data-oscuro] .selmode .task::before{border:2px solid #41464d}
+:root[data-oscuro] .selbar button{background:rgba(22,27,36,.12)}
+:root[data-oscuro] .est-hero{border:1px solid rgba(255,255,255,.06)}
+:root[data-oscuro] .est-hero::before{background:linear-gradient(90deg,#2a67af,#6c3190 55%,rgba(221,42,123,0))}
+:root[data-oscuro] .pz-ok{color:var(--good,#98e6be)}
+:root[data-oscuro] .mk-logo{background:repeating-conic-gradient(#2d2d2d 0 25%,#1b1b1b 0 50%) 0/14px 14px}
+:root[data-oscuro] .pl-f{background:rgba(22,27,36,.08);border:1px solid rgba(22,27,36,.12)}
+:root[data-oscuro] .pl-f:hover{background:rgba(22,27,36,.14)}
+:root[data-oscuro] .pl-f > span{background:#203f6f}
+:root[data-oscuro] .cmd-plan .btn.sec{background:rgba(22,27,36,.1);border-color:rgba(22,27,36,.18)}
+:root[data-oscuro] .cmd-plan .btn:not(.sec){background:#1b1b1b;color:#dde2f0}
+:root[data-oscuro] .wx-card{background:linear-gradient(180deg,#0e1c31 0%,var(--card) 46%)}
+:root[data-oscuro] .wx-hoy span.mojado{color:#708de1}
+:root[data-oscuro] .wh1 i{background:linear-gradient(180deg,#23446d,#1d53ca)}
+:root[data-oscuro] .wd.mojado em{color:#708de1}
+:root[data-oscuro] .wx-ch i{background:linear-gradient(180deg,#23446d,#1d53ca)}
+:root[data-oscuro] .rainbar i{background:#1b69e9}
+:root[data-oscuro] .blq.wet{border-color:#2c507b!important}
+:root[data-oscuro] .rd-c.at{border-color:#775c2f;background:linear-gradient(180deg,#32260f,var(--card) 60%)}
+:root[data-oscuro] .rd-h img{background:#222222}
+:root[data-oscuro] .rd-f em{background:#342570}
+:root[data-oscuro] .nt-m em.hi{background:#2f1212;color:#e69089}
+:root[data-oscuro] .sp-im{background:#222222}
+:root[data-oscuro] .pd-h img{background:#222222}
+:root[data-oscuro] .fz.no{background:#2c333d}
+:root[data-oscuro] .ps-f{background:rgba(22,27,36,.08);border:1px solid rgba(22,27,36,.12)}
+:root[data-oscuro] .ps-f:hover{background:rgba(22,27,36,.15)}
+:root[data-oscuro] .ps-f span{background:#203f6f}
+:root[data-oscuro] .ps-wx{background:rgba(22,27,36,.95)}
+:root[data-oscuro] .ps-wx span{color:#708de1}
+:root[data-oscuro] .pstrip .btn{background:#1b1b1b;color:#dde2f0}
+:root[data-oscuro] .extz{background:repeating-linear-gradient(135deg,#1c2028 0 14px,#1b1e26 14px 28px);border:1px dashed #3c424d}
+:root[data-oscuro] .extz .w{background:rgba(22,27,36,.88)}
+:root[data-oscuro] .extz .wx-card{background:linear-gradient(180deg,#0e1c31 0%,rgba(22,27,36,.9) 46%)}
+:root[data-oscuro] .extz-k{color:#abb1bf}
+:root[data-oscuro] .sec.ext{background:#191d26;border:1px dashed #3b414b}
+:root[data-oscuro] .mc-d i.ig,:root[data-oscuro] .mcal-l i.ig{color:#e196c2}
+:root[data-oscuro] .yh i{background:color-mix(in srgb, var(--ok) calc(var(--hx) * 100%), #202328)}
+:root[data-oscuro] .cp-op-h img,:root[data-oscuro] .cp-ph{background:#1c1f25}
+:root[data-oscuro] .pz-fs.pr{background:#1c2025}
+:root[data-oscuro] .rc-st.ok{color:var(--ok-ink,#b2f2e0)}
+:root[data-oscuro] .rc-st.no{color:var(--bad-ink,#da7d8b)}
+:root[data-oscuro] .btn.ia{background:linear-gradient(135deg,#2a67af,#4a37c3)}
+:root[data-oscuro] .hm{border:1px solid rgba(255,255,255,.04)}
+:root[data-oscuro] .t-green{background:#1b2f27;color:#a7efd4}
+:root[data-oscuro] .t-blue{background:#142131;color:#93b6e5}
+:root[data-oscuro] .t-red{background:#311215;color:#da7d8b}
+:root[data-oscuro] .t-violet{background:#1a1230}
+:root[data-oscuro] .t-pink{background:#31141f;color:#d484a5}
+:root[data-oscuro] .t-amber{background:#372a13;color:#f6ce93}
+:root[data-oscuro] .hm-n.bad{background:#311215;color:#da7d8b}
+:root[data-oscuro] .hm-sub b.up{color:#a7efd4}
+:root[data-oscuro] .hm-sub b.down{color:#da7d8b}
+:root[data-oscuro] .hm-ok{color:#a7efd4;background:#182a22}
+:root[data-oscuro] .hm-chip.bad{background:#311215;color:#da7d8b}
+:root[data-oscuro] .hm-chip.ok{background:#182a22;color:#a7efd4}
+:root[data-oscuro] .hm-pills .bad{background:#311215;color:#da7d8b}
+:root[data-oscuro] .hm-pills .bad b{color:#da7d8b}
+:root[data-oscuro] .hm-av{color:#da7d8b;background:#311215}
+:root[data-oscuro] .tl-i.now .tl-h{color:#a7efd4}
+:root[data-oscuro] .hm-bars i{background:#212c3c}
+:root[data-oscuro] .hm-bars i.hit{background:linear-gradient(180deg,#2a67af,#1d4b87)}
+:root[data-oscuro] .hm-bars u{border-top:1.5px dashed #4e545d}
+:root[data-oscuro] .hm-hero{border:1px solid rgba(255,255,255,.06)}
+:root[data-oscuro] .hm-hero::before{background:linear-gradient(90deg,#2a67af,#324b6c 60%,rgba(97,152,223,0))}
+:root[data-oscuro] .hh-d .up{background:#1b2d24}
+:root[data-oscuro] .hh-d .down{background:#301512}
+:root[data-oscuro] .hh-dot{box-shadow:0 0 0 3px #1f1f1f,0 0 0 6px rgba(42,120,214,.18)}
+:root[data-oscuro] .hh-cross{background:#292f39}
+:root[data-oscuro] .hh-hov{box-shadow:0 0 0 2px #1f1f1f}
+:root[data-oscuro] .hh-hov.ant{background:#414957}
+:root[data-oscuro] .hh-tip i{background:#294566}
+:root[data-oscuro] .hh-tip span.a i{border-top:2px dashed #50555d}
+:root[data-oscuro] .hh-leg i.ant{border-top:2px dashed #50555d}
+:root[data-oscuro] .ig-hero{border:1px solid rgba(255,255,255,.06)}
+:root[data-oscuro] .ig-hero::before{background:linear-gradient(90deg,#dd7016,#b92769 45%,#6c3190 75%,rgba(81,91,212,0))}
+:root[data-oscuro] .ig-who img,:root[data-oscuro] .ig-av{box-shadow:0 0 0 2px #1f1f1f,0 0 0 4px #DD2A7B33}
+:root[data-oscuro] .ig-live i{background:#414957}
+:root[data-oscuro] .ig-live.on i{background:#178c60}
+:root[data-oscuro] .ig-tc{border:1px solid rgba(255,255,255,.06)}
+:root[data-oscuro] .ig-ph{background:linear-gradient(160deg,#1c1f25,#21242a)}
+:root[data-oscuro] .ig-x.hi{background:#1b2d24}
+:root[data-oscuro] .ig-rc{border:1px solid rgba(255,255,255,.06)}
+:root[data-oscuro] .ig-st.ok{background:#1b2d24}
+:root[data-oscuro] .ig-st.lo{background:#301512}
+:root[data-oscuro] .ig-l{border:1px solid rgba(255,255,255,.06)}
+:root[data-oscuro] .lb figure img{background:#1b1b1b}
+:root[data-oscuro] .lb-x,:root[data-oscuro] .lb-p,:root[data-oscuro] .lb-n{background:rgba(22,27,36,.12)}
+:root[data-oscuro] .lb-x:hover,:root[data-oscuro] .lb-p:hover,:root[data-oscuro] .lb-n:hover{background:rgba(22,27,36,.22)}
+:root[data-oscuro] .lb-dots button.on{border-color:#333333}
+:root[data-oscuro] .md-auto{background:#1a2721;border:1px solid #334f41}
+:root[data-oscuro] .md-aviso{background:#342a0f;border:1px solid #6c5b2c}
+:root[data-oscuro] .md-ch.r{background:#301512}
+:root[data-oscuro] .md-ctx,:root[data-oscuro] .md-neg{color:#c5cbd7}
+:root[data-oscuro] .gs-av.bad{background:#2f1410;border-color:#60302a}
+:root[data-oscuro] .md-rev{background:#1a1629;border:1px solid #342d4e}
+:root[data-oscuro] .md-rev small{color:var(--muted,#ababb7)}
+:root[data-oscuro] .md-dud{background:#342a0f;border:1px solid #6c5b2c}
+:root[data-oscuro] .md-dq{background:#1b1b1b}
+:root[data-oscuro] .md-dq em{color:var(--muted,#ababb7)}
+:root[data-oscuro] .rv-it{border-bottom:1px solid rgba(255,255,255,.07)}
+:root[data-oscuro] .rv-it small{color:var(--muted,#ababb7)}
+:root[data-oscuro] .gs-bar{background:rgba(255,255,255,.08)}
+:root[data-oscuro] .rg-it{background:rgba(255,255,255,.04)}
+:root[data-oscuro] .cv-it{border:1px solid rgba(255,255,255,.1);background:#1b1b1b}
+:root[data-oscuro] .cv-it img{background:#242424}
+:root[data-oscuro] .cap-av{background:#342a0f;border:1px solid #6c5b2c}
+:root[data-oscuro] .md-acts button.ok:hover{background:#1b2d24;border-color:#365445}
+:root[data-oscuro] .md-acts button.bad:hover{background:#301512;border-color:#5b2e2a}
+:root[data-oscuro] .sil-b{background:#1c2025}
+:root[data-oscuro] .hm-postit{background:linear-gradient(170deg,#484115 0%,#5e531b 100%);color:#fcf7de}
+:root[data-oscuro] .pi-tape{background:rgba(22,27,36,.55);border:1px solid rgba(255,255,255,.04)}
+:root[data-oscuro] .pi-h{color:#fbefca}
+:root[data-oscuro] .pi-add{color:#fbefca}
+:root[data-oscuro] .pi-d{color:#f9ebb4}
+:root[data-oscuro] .pi-d b{color:#fcf7de}
+:root[data-oscuro] .pi-t small{color:#faeebe}
+:root[data-oscuro] .pi-it.urgente .pi-t b::before{color:#da7d8b}
+:root[data-oscuro] .pi-it.importante .pi-t b::before{color:#f0b571}
+:root[data-oscuro] .pi-more{color:#fbefca}
+:root[data-oscuro] .pi-empty{color:#faeebe}
+:root[data-oscuro] .hm-upd{background:#121f30}
+:root[data-oscuro] .home-plan .pstrip{border:1px solid rgba(255,255,255,.05)}
+:root[data-oscuro] .home-plan .ps-wx{background:#141e2d}
+:root[data-oscuro] .tk-n .bad,:root[data-oscuro] .tk-n .bad b{color:#da7d8b}
+:root[data-oscuro] .yr{background:linear-gradient(135deg,#0e1c31,#0d192d);border:1px solid #28394f}
+:root[data-oscuro] .yr:hover{border-color:#2c405a}
+:root[data-oscuro] .yr-hs{border-left:1px solid #28394f}
+:root[data-oscuro] .yr-man{border-left:1px dashed #303f52}
+:root[data-oscuro] .nh-img{background:linear-gradient(135deg,#1b222d,#181e27)}
+:root[data-oscuro] .nh-ph{background:radial-gradient(120% 90% at 50% 0%,#1b1b1b 0%,#1a2029 60%,#1e242d 100%)}
+:root[data-oscuro] .nh-fav{background:#1b1b1b}
+:root[data-oscuro] .nh-img em{background:rgba(22,27,36,.92)}
+:root[data-oscuro] .nh-img em.bad{background:#a0293a}
+:root[data-oscuro] .hm-wk i{background:#212c3c}
+:root[data-oscuro] .tlink:hover{background:#162537}
+:root[data-oscuro] .hh-go{border:1px solid rgba(22,27,36,.2);background:rgba(22,27,36,.08)}
+:root[data-oscuro] .hh-go:hover{background:rgba(22,27,36,.18)}
+:root[data-oscuro] .pp3-c:hover{background:#1c222b}
+:root[data-oscuro] .pp3-c small.bad{color:#da7d8b}
+:root[data-oscuro] body{background:radial-gradient(1100px 520px at 78% -8%,#152131 0%,rgba(230,239,251,0) 62%),radial-gradient(800px 420px at 10% 110%,#1a2029 0%,rgba(22,27,36,0) 60%),var(--bg)}
+:root[data-oscuro] header.top{background:rgba(22,27,36,.88)!important;box-shadow:0 0 0 100vmax rgba(22,27,36,.88)}
+:root[data-oscuro] header.top.scr{border-bottom:1px solid rgba(255,255,255,.08)}
+:root[data-oscuro] .btn.sec{border:1px solid rgba(255,255,255,.08)}
+:root[data-oscuro] .btn.sec:hover{background:#131925}
+:root[data-oscuro] .icon-btn{border:1px solid rgba(255,255,255,.06)}
+:root[data-oscuro] .quick{border:1px solid rgba(255,255,255,.07)!important}
+:root[data-oscuro] .d2-now.bad > i{box-shadow:0 0 0 4px #2b1214}
+:root[data-oscuro] .d2-now.warn > i{box-shadow:0 0 0 4px #2c2211}
+:root[data-oscuro] .d2-now.ok > i{box-shadow:0 0 0 4px #172620}
+:root[data-oscuro] .k2{border:1px solid rgba(255,255,255,.06)}
+:root[data-oscuro] .k2-v.bad{color:#da7d8b}
+:root[data-oscuro] .k2-v.ok{color:#a7efd4}
+:root[data-oscuro] .k2-d.up{color:#a7efd4;background:#1b2f27}
+:root[data-oscuro] .k2-d.down{color:#da7d8b;background:#311215}
+:root[data-oscuro] .k2 .bars.dsb i{background:#212c3c}
+:root[data-oscuro] .k2 .bars.dsb i.hit{background:linear-gradient(180deg,var(--accent),#1d4b87)}
+:root[data-oscuro] .ui2 .btabs .tabs{background:rgba(255,255,255,.04)}
+:root[data-oscuro] .ui2 .kcol{background:rgba(255,255,255,.035)}
+:root[data-oscuro] .ui2 .kcard{border:1px solid rgba(255,255,255,.06)}
+:root[data-oscuro] .k2-cols i{background:#212c3c}
+:root[data-oscuro] .k2-cols i.hi{background:linear-gradient(180deg,var(--accent),#1d4b87)}
+:root[data-oscuro] .k2-cols u{border-top:1.5px dashed #4e545d}
+:root[data-oscuro] .mas-an > summary{border:1px solid rgba(255,255,255,.06)}
+:root[data-oscuro] .cb-hero{background:radial-gradient(600px 300px at 100% 0%,rgba(97,152,223,.45),rgba(97,152,223,0) 70%),linear-gradient(135deg,#0E1A31 0%,#16305C 60%,#214882 100%)}
+:root[data-oscuro] .cb-flow span{background:rgba(22,27,36,.1);border:1px solid rgba(22,27,36,.18)}
+:root[data-oscuro] .cb-k{background:rgba(22,27,36,.07);border:1px solid rgba(22,27,36,.14)}
+:root[data-oscuro] .cb-seg button{color:#c6cedc}
+:root[data-oscuro] .cb-s.off{background:#191d21}
+:root[data-oscuro] .cb-s p{color:#c5cbd7}
+:root[data-oscuro] .cb-meta span{color:#b8c1ce}
+:root[data-oscuro] .cb-meta span.exp{background:#191030}
+:root[data-oscuro] .sw{background:#292f39}
+:root[data-oscuro] .sw::after{background:#1b1b1b}
+:root[data-oscuro] .cb-how small{color:#b8c1ce}
+:root[data-oscuro] .cm-f span.sk{background:#191030}
+:root[data-oscuro] .gd p{color:#c5cbd7}
+:root[data-oscuro] .gd ul{color:#c5cbd7}
+:root[data-oscuro] #login{background:radial-gradient(900px 500px at 85% -10%,rgba(97,152,223,.55),rgba(97,152,223,0) 65%),linear-gradient(150deg,#0E1A31 0%,#16305C 55%,#214882 100%)}
+:root[data-oscuro] .lg-card{background:#1b1b1b}
+:root[data-oscuro] .lg-pw button{color:#c6cedc}
+:root[data-oscuro] .pv-prev{background:#342a0f;border:1px solid #6c5b2c;color:#f9e2b4}
+:root[data-oscuro] .pv-hero{background:radial-gradient(520px 260px at 100% 0%,rgba(18,160,107,.16),rgba(18,160,107,0) 70%),linear-gradient(120deg,#1b1b1b 0%,#101d2c 100%)}
+:root[data-oscuro] .pv-hero p{color:#c5cbd7}
+:root[data-oscuro] .pv-s.bad .pv-si{background:#311215}
+:root[data-oscuro] .pv-s.warn .pv-si{background:#372a13}
+:root[data-oscuro] .pv-s.ok .pv-si{background:#1b2f27}
+:root[data-oscuro] .pv-c{color:#b8c1ce}
+:root[data-oscuro] .pv-c.bad{background:#311215}
+:root[data-oscuro] .pv-x,:root[data-oscuro] .pv-nav button{color:#b8c1ce}
+:root[data-oscuro] .pv-cg i.e,:root[data-oscuro] .pv-leg i.e{background:#342570}
+:root[data-oscuro] .pv-cg i.r,:root[data-oscuro] .pv-leg i.r{background:#c23265}
+:root[data-oscuro] .pv-cg button.hoy i{background:#1b1b1b}
+:root[data-oscuro] .pv-bar i{background:linear-gradient(90deg,var(--ok),#32a078)}
+:root[data-oscuro] .pv-ri{color:#c6cedc}
+:root[data-oscuro] .pv-ri:hover{background:#191d21}
+:root[data-oscuro] .pv-ck{border:1.5px solid #41454c}
+:root[data-oscuro] .pv-p,:root[data-oscuro] .pv-n,:root[data-oscuro] .pv-w{background:#191d21}
+:root[data-oscuro] .pv-p:hover,:root[data-oscuro] .pv-n:hover,:root[data-oscuro] .pv-w:hover{background:#171f2b}
+:root[data-oscuro] .pv-av{background:linear-gradient(135deg,#1e2e41,#324b6c)}
+:root[data-oscuro] .pv-ok{background:#172920}
+:root[data-oscuro] .pv-ct button{background:#191d21}
+:root[data-oscuro] .pv-ct button:hover{background:#171f2b}
+:root[data-oscuro] .tp3-al{background:#372a13}
+:root[data-oscuro] .tp3-ok{background:#1b2f27}
+:root[data-oscuro] .pl3-c{background:#1a1d22;border:1px solid rgba(255,255,255,.05)}
+:root[data-oscuro] .pl3-hb{background:#311215}
+:root[data-oscuro] .pl3-hb:hover{background:#39161a}
+:root[data-oscuro] .pl3-e{border:1.5px dashed #383d45}
+:root[data-oscuro] .k3-ck{border:1.6px solid #41454c}
+:root[data-oscuro] .k3-ck:hover{background:#1b2f27}
+:root[data-oscuro] .k3-d{color:#b8c1ce}
+:root[data-oscuro] .k3-d.bad{background:#311215}
+:root[data-oscuro] .k3-s{color:#a1a8b7}
+:root[data-oscuro] .k3-av{background:linear-gradient(135deg,#1e2e41,#324b6c)}
+:root[data-oscuro] .k3-a{background:linear-gradient(90deg,rgba(22,27,36,0),#1b1b1b 30%)}
+:root[data-oscuro] .k3-a button{color:#b8c1ce}
+:root[data-oscuro] .st-c{color:#c6cedc}
+:root[data-oscuro] .pv-hb button{color:#c6cedc}
+:root[data-oscuro] .pv-li button{background:#191d21;color:#c6cedc}
+:root[data-oscuro] .pv-li button:hover{background:#171f2b}
+:root[data-oscuro] .pv-ct > div{background:#191d21}
+:root[data-oscuro] .pv-ab i.pub{background:#c23265}
+:root[data-oscuro] .pv-sw > div{background:#191d21}
+:root[data-oscuro] .pv-sw button.vac{border:1.5px dashed #3e4249}
+:root[data-oscuro] .pv-slot > div{background:#191d21}
+:root[data-oscuro] .pv-slot > div.top{background:linear-gradient(160deg,#30141e,#1b1b1b)}
+:root[data-oscuro] .pv-slot span{color:#c6cedc}
+:root[data-oscuro] body.ui2{background:#1a1d22!important}
+:root[data-oscuro] .ui2 header.top .icon-btn{color:#b8c1ce}
+:root[data-oscuro] .ui2 .k2.go:hover,:root[data-oscuro] .ui2 .pv-s:hover,:root[data-oscuro] .ui2 .cb-s:hover,:root[data-oscuro] .ui2 .k3:hover,:root[data-oscuro] .ui2 .hm:hover{border-color:#3a434c!important}
+:root[data-oscuro] .ui2 .pl3-c{background:#1b1f25}
+:root[data-oscuro] .ui2 .pv-si{color:#b8c1ce}
+:root[data-oscuro] .ui2 .pv-h > .ico{color:#a1a8b7!important}
+:root[data-oscuro] .ui2 .wh > .ico:first-child,:root[data-oscuro] .ui2 .sec .sh > .ico:first-child,:root[data-oscuro] .ui2 .hm-ic{color:#a1a8b7!important}
+:root[data-oscuro] .ui2 .btn.sec:hover{border-color:#3a434c}
+:root[data-oscuro] .ui2 .pv-av,:root[data-oscuro] .ui2 .k3-av:not(.neg){background:var(--av-bg,#181f2e)!important;color:var(--av-fg,#a7badd)!important}
+:root[data-oscuro] .ui2 .pi-add{color:#b8c1ce}
+:root[data-oscuro] .ui2 .pi-more{color:#c6cedc}
+:root[data-oscuro] .ui2 .pv-ri .ei{color:#a1a8b7}
+:root[data-oscuro] .ui2 .pv-sw button .ico{color:#b8c1ce}
+:root[data-oscuro] .ui2 .pv-tp > span:first-child .ico{color:#a1a8b7}
+:root[data-oscuro] body.ui2{background:#191d25!important}
+:root[data-oscuro] .ui2 .pv-hero.hz .pv-ha .btn{background:rgba(22,27,36,.08);border:1px solid rgba(22,27,36,.16)}
+:root[data-oscuro] .ui2 .pv-hero.hz .pv-ha .btn:hover{background:rgba(22,27,36,.14)}
+:root[data-oscuro] .ui2 .pv-hero.hz #pvDia{background:#1b1b1b;color:#e7ebf3;border-color:#333333}
+:root[data-oscuro] .ui2 .pv-hero.hz #pvDia:hover{background:#1a212d}
+:root[data-oscuro] .ui2 .pv-hero.hz .hy-wx{background:rgba(22,27,36,.08)!important;border:1px solid rgba(22,27,36,.14)!important}
+:root[data-oscuro] .ui2 .pv-hero.hz{border:1px solid rgba(255,255,255,.06)!important}
+:root[data-oscuro] .ui2 .pv-hero.hz::before{background:linear-gradient(90deg,#2a67af,#324b6c 60%,rgba(97,152,223,0))}
+:root[data-oscuro] .ui2 .pv-hero.hz .pv-cnt{background:#1b1b1b}
+:root[data-oscuro] .ui2 .pv-steps .pv-s:hover{background:#171e24}
+:root[data-oscuro] .ui2 .kcol{background:#1d2025!important}
+:root[data-oscuro] .ui2 .kvac{border:1.5px dashed #3a3f48}
+:root[data-oscuro] .kc5-f{border-top:1px solid #32373e}
+:root[data-oscuro] .kc5.age1 .kc5-f > span:first-child{color:#f0b68b}
+:root[data-oscuro] .kc5.age2 .kc5-f > span:first-child{color:#eda081}
+:root[data-oscuro] #mf .hy-facts #mfPos,:root[data-oscuro] #mf .hy-facts #mfEsp,:root[data-oscuro] #mf .hy-facts #mfPlay{background:#1c2025;border-color:#31363e}
+:root[data-oscuro] .ui2 .ins,:root[data-oscuro] .ui2 .insight{border-left:3px solid #3a2a7d!important}
+:root[data-oscuro] .rz-f{border-top:1px solid #32373e}
+:root[data-oscuro] .cop-mic.rec{background:#d62a2f}
+:root[data-oscuro] .cm-acc .btn.ok{background:#1b2f27!important;border-color:#2b493d!important}
+:root[data-oscuro] .cop-dic{border-color:#592a2c!important;color:#df888c!important}
+:root[data-oscuro] .itn-h .ico{color:#a1a8b7}
+:root[data-oscuro] .itn-rb{border-top:1px solid #32373e}
+:root[data-oscuro] .itn-r{border-top:1px solid #32373e}
+:root[data-oscuro] .itn-o{background:#1d2229;color:#b8c1ce}
+:root[data-oscuro] .itn-o.bsale{background:#1d2d21;color:#bbe7cb}
+:root[data-oscuro] .itn-o.encargo{background:#372a13;color:#f8dca9}
+:root[data-oscuro] .itn-o.estimado{background:#151e2c;color:#a7badd}
+:root[data-oscuro] .itn-x:hover{background:#301416}
+:root[data-oscuro] .org-t td{border-bottom:1px solid #32373e}
+:root[data-oscuro] .kvac,:root[data-oscuro] .ui2 .kvac,:root[data-oscuro] .pl3-e,:root[data-oscuro] .ui2 .pv-s > .ico,:root[data-oscuro] .hint.kvac{color:#a1a8b7!important}
+@media (min-width:1000px){:root[data-oscuro] nav.bottom{background:rgba(22,27,36,.82);border-right:1px solid rgba(255,255,255,.06)}
+:root[data-oscuro] nav.bottom button{color:#c5cbd7}
+:root[data-oscuro] nav.bottom button span{color:#adb3bf}
+:root[data-oscuro] nav.bottom button.on{background:linear-gradient(90deg,var(--accent-soft),rgba(22,27,36,.35))}
+:root[data-oscuro] .ui2 nav.bottom{background:#171c22}
+:root[data-oscuro] .ui2 nav.bottom button{color:#c6cedc}
+:root[data-oscuro] .ui2 nav.bottom button span{color:#a1a8b7}
+:root[data-oscuro] .ui2 nav.bottom button:hover{background:#1b2027}
+:root[data-oscuro] .ui2 nav.bottom button.on{background:#1c2228}}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -2681,7 +3008,7 @@ function metaDiaria(){ return +params()['Meta diaria de tareas'] || 6; }
 function indicador(prefijo){ const ind = S.data.indicadores || {}; const k = Object.keys(ind).find(k => k.startsWith(prefijo)); return k ? ind[k] : undefined; }
 function vibrar(p){ try { navigator.vibrate && navigator.vibrate(p); } catch(e){} }
 function lsGet(k, def){ try { return JSON.parse(LS[k]) || def; } catch(e){ return def; } }
-function lsSet(k, v){ try { LS[k] = JSON.stringify(v); } catch(e){} }
+function lsSet(k, v){ try { LS[k] = JSON.stringify(v); } catch(e){ try { LS.removeItem(k); } catch(_){} if (typeof IDB !== 'undefined') IDB.set(k, v); } }
 
 /* colores y símbolos */
 const CAT_IC = { 'Ventas':'💰', 'Eventos':'🎪', 'Capacitaciones':'🎓', 'Marketing':'📣', 'Salidas con clientes':'🚵', 'Futuros proyectos':'🔭', 'Administración':'🗂️', 'Salud':'🩺', 'Finanzas':'💳', 'Hogar':'🏡', 'Aprendizaje':'📚', 'Familia y amigos':'👨‍👩‍👧' };
@@ -2738,7 +3065,7 @@ async function apiX(op, extra){
 // Nivel 2 del script Extras: recordatorios y base de contactos. Nivel 3: la base solo usa contacto@blacklinechile.cl. Nivel 4: eventos de varios días.
 function enCurso(k, fn){ S._p = S._p || {}; if (S._p[k]) return S._p[k]; const pr = Promise.resolve().then(fn).finally(() => { if (S._p[k] === pr) delete S._p[k]; }); S._p[k] = pr; return pr; }
 function extNivel(){ return S.extInactivo ? 0 : (S.ext && S.ext.nivel) || 1; }
-const APP_VER = 'v102', NIVEL_ULTIMO = 61;
+const APP_VER = 'v103', NIVEL_ULTIMO = 62;
 function necesitaActualizar(){ return !S.extInactivo && S.ext && extNivel() < NIVEL_ULTIMO; }
 let sincTimer = null;
 // Después de cambiar tareas, el script actualiza los recordatorios del calendario (en segundo plano).
@@ -2925,7 +3252,7 @@ function head(){
   if ($('#srvChip')) $('#srvChip').onclick = () => { toast('El script respondió: ' + S.srvErr.slice(0, 120) + ' · reintentando…'); load(); };
   $('#hSub').innerHTML = S.busy ? '<span class="spin"></span>Actualizando…' : fmtLong(hoy()) + (UI2() && PROPOSITO[S.tab] ? '<span class="h-prop"> · ' + PROPOSITO[S.tab] + '</span>' : '');
   $$('nav.bottom button').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab || (b.id === 'nbMas' && ['semana', 'compras', 'proy', 'redes', 'cerebro'].includes(S.tab))));
-  const hb = $('nav.bottom [data-tab=hoy]'); if (hb){ let n = 0; try { n = pendientesHoyN(); } catch(e){} let x = hb.querySelector('.nb'); if (!x){ x = document.createElement('i'); x.className = 'nb'; hb.appendChild(x); } x.textContent = n > 99 ? '99+' : n; x.style.display = n ? '' : 'none'; }
+  const hb = $('nav.bottom [data-tab=hoy]'); if (hb){ let n = 0; try { n = pendientesHoyN(); } catch(e){} let x = hb.querySelector('.nb'); if (!x){ x = document.createElement('i'); x.className = 'nb'; hb.appendChild(x); } x.textContent = n > 99 ? '99+' : n; x.style.display = n ? '' : 'none'; badgeApp(n); }
 }
 function capBanner(){ const v = $('#view'); if (!v || !['hoy', 'tareas', 'inicio'].includes(S.tab) || v.querySelector('.cap-av')) return; const h = avisoCapHTML(); if (h) v.insertAdjacentHTML('afterbegin', h); }
 /* ---------- Revisor de tareas (script nivel 61) ----------
@@ -3014,7 +3341,7 @@ document.addEventListener('click', async e => {
   } catch(err){ b.disabled = false; toast('No se pudo: ' + err.message); }
   rep();
 });
-function reabrirAjustes(){ const x = $$('.pop-bg').pop(); if (x && x.querySelector('#ajGasto')){ x.querySelector('.px').click(); setTimeout(showSettings, 30); } }
+function reabrirAjustes(){ const x = [...$$('.pop-bg')].pop(); if (x && x.querySelector('#ajGasto')){ x.querySelector('.px').click(); setTimeout(showSettings, 30); } }
 // Vuelta desde Canva (?code=…&state=…): el script canjea el código; el navegador nunca ve el secreto.
 async function canvaRetorno(){
   const q = new URLSearchParams(location.search), code = q.get('code'), state = q.get('state'), err = q.get('error');
@@ -3055,7 +3382,8 @@ async function canvaGaleria(alElegir){
   cargar();
 }
 
-function go(tab){ $$('.qpop').forEach(x => x.remove()); if (!tabPermitida(tab)) tab = 'hoy'; S.tab = tab; render(); window.scrollTo(0, 0); }
+function go(tab){ $$('.qpop').forEach(x => x.remove()); if (!tabPermitida(tab)) tab = 'hoy'; const cambio = () => { S.tab = tab; render(); window.scrollTo(0, 0); };
+  if (document.startViewTransition && S.tab !== tab && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(cambio); else cambio(); }
 $$('nav.bottom button[data-tab]').forEach(b => b.onclick = () => go(b.dataset.tab));
 // Celular: la barra muestra las 5 secciones del día a día; el resto queda en «Más».
 $('#nbMas').onclick = () => {
@@ -3619,7 +3947,7 @@ function noticiasHome(){
 // Texto corto de lo que trae la versión nueva del script (el banner de actualización del Inicio).
 function novedadScript(){
   const n = extNivel();
-  return n >= 61 ? 'Revisor de tareas: cada noche cierra lo que ya se resolvió, archiva lo que no aplica y ordena Tu día por importancia (todo con Deshacer). Además: reglas que aprende el Cerebro, tope de gasto de la IA y conexión con Canva.' : n >= 60 ? 'Empezar mi día ya no se traba: mientras el Cerebro piensa, la app puede seguir guardando (adiós al error del «candado»).' : n >= 59 ? 'Piso de venta ahora ve todo: ventas, costos, proveedores, Inicio, Compras y Cerebro.' : n >= 58 ? 'El Cerebro funciona también en la cuenta Piso de venta.' : n >= 57 ? 'Aviso cuando la hoja Tareas se llena y botón para liberar espacio (las hechas pasan a «Tareas archivadas»).' : n >= 56 ? 'Tu día limpia solo lo que no necesita de ti (tareas repetidas, viejas o de contactos cerrados) y se adapta al tiempo que tienes.' : n >= 55 ? 'Tu día renovado: una tarjeta por cliente, el Cerebro ejecuta lo que escribes en «¿Qué pasó?», silenciar contactos y el equipo y proveedores fuera de Hoy.' : n >= 54 ? 'La app abre más rápido: carga todo en una sola consulta al script en vez de siete.' : n >= 53 ? 'El Estudio investiga en la web (lanzamiento, prensa y ficha oficial) y escribe con el modelo experto; cada lámina recibe la foto oficial que corresponde.' : n >= 52 ? 'Redes renovado: Instagram en vivo con tus fotos reales, y el Estudio investiga la ficha oficial, las fotos del modelo y la prensa antes de crear una pieza.' : n >= 51 ? 'Noticias con su foto y link original.' : n >= 50 ? 'Guardar notas y mover negociaciones es más rápido: el script actualiza solo el contacto afectado.' : n >= 49 ? 'Recompra de consumibles: la app detecta quién debería cambiar pastillas, cadena o cubiertas según sus compras en Bsale, con el stock para ofrecer y el mensaje listo (Contactos → Campañas).' : n >= 48 ? 'La revisión de los 30 días sugiere los accesorios que el cliente no compró (asesoría, sin descuentos).' : n >= 47 ? 'Cada negociación tiene su lista de productos (desde Bsale o a mano) con precios, costo, ganancia y margen; el Cerebro también los puede agregar.' : n >= 46 ? 'Los contactos internos (Blackline Servicio Técnico, el equipo) ya no generan tareas, negociaciones ni «espera respuesta».' : n >= 45 ? 'El Cerebro responde más rápido (busca en varias fuentes a la vez y tiene un tope de tiempo) y no deja a la app esperando tanto.' : n >= 44 ? 'El Cerebro confirma en el catálogo de Andes Industrial si un repuesto Shimano o Continental existe en el distribuidor.' : n >= 43 ? 'El Cerebro entiende mejor el ciclismo (Di2, AXS, modelos) y busca opciones de compra cuando una tarea es conseguir un repuesto.' : n >= 42 ? 'Proveedores fuera del pipeline (el agente ya no les abre negociaciones) y el Cerebro puede agregar contactos nuevos cuando le dictas.' : n >= 41 ? 'Empezar de cero: la fecha de inicio se guarda en el script y la ven todos los equipos (Admin y Piso de venta).' : n >= 40 ? 'Ahora hay dos cuentas con contraseña: Admin (todo, como siempre) y Piso de venta (parte en un Hoy nuevo, sin cifras de la tienda). Créalas en ⚙️ Ajustes → Usuarios.' : n >= 39 ? 'La app ahora tiene un solo Cerebro con 9 skills (en vez de agentes sueltos): mira qué hace solo, cuánto gasta y paúsalo en la pestaña Cerebro.' : n >= 37 ? 'Las tareas automáticas ya no bloquean la app (por ejemplo, la lectura de ventas de Bsale).' : n >= 36 ? 'Cuando un cliente con negociación abierta compra en Bsale, la app te propone marcarla como ganada.' : n >= 35 ? 'Ventas del mes igual que en Bsale (solo boletas y facturas, menos notas de crédito) y noticias con foto de portada.' : n >= 34 ? 'Meta y gráfico de ventas del mes en el Inicio, con el avance diario desde Bsale.' : n >= 33 ? 'Une sola las negociaciones duplicadas de una venta ganada.' : n >= 32 ? 'Etapas después del pago: seguimiento, entrega y postventa.' : n >= 31 ? 'Venta perdida: cierra tareas, eventos y la idea de respuesta del Cerebro.' : 'Funciones nuevas para el Organizador.';
+  return n >= 62 ? 'Avisos al teléfono, Bsale en tiempo real, analista de ventas semanal, Voz Blackline, asesor experto para el Cerebro, modo oscuro y gestos en Tu día.' : n >= 61 ? 'Revisor de tareas: cada noche cierra lo que ya se resolvió, archiva lo que no aplica y ordena Tu día por importancia (todo con Deshacer). Además: reglas que aprende el Cerebro, tope de gasto de la IA y conexión con Canva.' : n >= 60 ? 'Empezar mi día ya no se traba: mientras el Cerebro piensa, la app puede seguir guardando (adiós al error del «candado»).' : n >= 59 ? 'Piso de venta ahora ve todo: ventas, costos, proveedores, Inicio, Compras y Cerebro.' : n >= 58 ? 'El Cerebro funciona también en la cuenta Piso de venta.' : n >= 57 ? 'Aviso cuando la hoja Tareas se llena y botón para liberar espacio (las hechas pasan a «Tareas archivadas»).' : n >= 56 ? 'Tu día limpia solo lo que no necesita de ti (tareas repetidas, viejas o de contactos cerrados) y se adapta al tiempo que tienes.' : n >= 55 ? 'Tu día renovado: una tarjeta por cliente, el Cerebro ejecuta lo que escribes en «¿Qué pasó?», silenciar contactos y el equipo y proveedores fuera de Hoy.' : n >= 54 ? 'La app abre más rápido: carga todo en una sola consulta al script en vez de siete.' : n >= 53 ? 'El Estudio investiga en la web (lanzamiento, prensa y ficha oficial) y escribe con el modelo experto; cada lámina recibe la foto oficial que corresponde.' : n >= 52 ? 'Redes renovado: Instagram en vivo con tus fotos reales, y el Estudio investiga la ficha oficial, las fotos del modelo y la prensa antes de crear una pieza.' : n >= 51 ? 'Noticias con su foto y link original.' : n >= 50 ? 'Guardar notas y mover negociaciones es más rápido: el script actualiza solo el contacto afectado.' : n >= 49 ? 'Recompra de consumibles: la app detecta quién debería cambiar pastillas, cadena o cubiertas según sus compras en Bsale, con el stock para ofrecer y el mensaje listo (Contactos → Campañas).' : n >= 48 ? 'La revisión de los 30 días sugiere los accesorios que el cliente no compró (asesoría, sin descuentos).' : n >= 47 ? 'Cada negociación tiene su lista de productos (desde Bsale o a mano) con precios, costo, ganancia y margen; el Cerebro también los puede agregar.' : n >= 46 ? 'Los contactos internos (Blackline Servicio Técnico, el equipo) ya no generan tareas, negociaciones ni «espera respuesta».' : n >= 45 ? 'El Cerebro responde más rápido (busca en varias fuentes a la vez y tiene un tope de tiempo) y no deja a la app esperando tanto.' : n >= 44 ? 'El Cerebro confirma en el catálogo de Andes Industrial si un repuesto Shimano o Continental existe en el distribuidor.' : n >= 43 ? 'El Cerebro entiende mejor el ciclismo (Di2, AXS, modelos) y busca opciones de compra cuando una tarea es conseguir un repuesto.' : n >= 42 ? 'Proveedores fuera del pipeline (el agente ya no les abre negociaciones) y el Cerebro puede agregar contactos nuevos cuando le dictas.' : n >= 41 ? 'Empezar de cero: la fecha de inicio se guarda en el script y la ven todos los equipos (Admin y Piso de venta).' : n >= 40 ? 'Ahora hay dos cuentas con contraseña: Admin (todo, como siempre) y Piso de venta (parte en un Hoy nuevo, sin cifras de la tienda). Créalas en ⚙️ Ajustes → Usuarios.' : n >= 39 ? 'La app ahora tiene un solo Cerebro con 9 skills (en vez de agentes sueltos): mira qué hace solo, cuánto gasta y paúsalo en la pestaña Cerebro.' : n >= 37 ? 'Las tareas automáticas ya no bloquean la app (por ejemplo, la lectura de ventas de Bsale).' : n >= 36 ? 'Cuando un cliente con negociación abierta compra en Bsale, la app te propone marcarla como ganada.' : n >= 35 ? 'Ventas del mes igual que en Bsale (solo boletas y facturas, menos notas de crédito) y noticias con foto de portada.' : n >= 34 ? 'Meta y gráfico de ventas del mes en el Inicio, con el avance diario desde Bsale.' : n >= 33 ? 'Une sola las negociaciones duplicadas de una venta ganada.' : n >= 32 ? 'Etapas después del pago: seguimiento, entrega y postventa.' : n >= 31 ? 'Venta perdida: cierra tareas, eventos y la idea de respuesta del Cerebro.' : 'Funciones nuevas para el Organizador.';
 }
 
 /* ---------- Ventas del mes: avance diario acumulado contra el mes anterior y la meta ---------- */
@@ -6500,7 +6828,7 @@ function viewCerebro(){
   if (!d){ v.innerHTML = cbHero(null) + '<div class="empty"><span class="spin"></span>Leyendo el Cerebro…</div>'; loadSkills(); return; }
   if (d.error){ v.innerHTML = cbHero(null) + '<div class="empty">No pude leer el Cerebro (' + esc(d.error) + ').<br><br><button class="btn sm" id="cbRe">Reintentar</button></div>'; $('#cbRe').onclick = () => { S.skills = null; render(); }; return; }
   const auto = d.skills.filter(s => s.modo === 'auto'), man = d.skills.filter(s => s.modo !== 'auto'), max = Math.max(0.0001, ...d.serie.map(x => x.usd));
-  v.innerHTML = cbHero(d) +
+  v.innerHTML = cbHero(d) + analistaHTML() +
     '<div class="cb-sec"><h3>Trabajan solas</h3><span>Se activan sin que hagas nada. Puedes pausarlas.</span></div><div class="cb-g g4">' + auto.map(cbSkill).join('') + '</div>' +
     '<div class="cb-sec"><h3>Cuando tú las pides</h3><span>Botones dentro de cada pestaña, o pregúntale al Cerebro.</span></div><div class="cb-g">' + man.map(cbSkill).join('') + '</div>' +
     '<div class="cb-sec"><h3>Consumo y control</h3><span>Calculado con los precios de la API de Claude</span></div><div class="cb-row">' +
@@ -7332,7 +7660,7 @@ function openDeal(n, opt){
         '<div class="shint">🏆 Ganada el ' + fmt(fechaCierre(n)) + (fechaEtapa(n, 'Entregada') ? ' · entregada el ' + fmt(fechaEtapa(n, 'Entregada')) : ' · aún no se entrega') + '. Toca una etapa para moverla.</div>' +
         '<div class="nextc"><div class="tx"><small>Próximo paso</small>' + (n.proxima ? '<b>' + esc(n.proxima) + '</b><span>' + (n.fechaProx ? fmtLong(n.fechaProx) : 'sin fecha') + '</span>' : '<b>Sin próximo paso</b><span>' + (n.etapa === 'Ganada' ? 'Define cuándo y cómo se entrega' : 'Postventa: revisión de los 30 días y reseña') + '</span>') + '</div>' +
         (n.proxima ? '<button class="btn sm" id="dx_done">✓ Hecho</button>' : '<button class="btn sm" id="dx_prox2">Definir</button>') + '</div>' +
-        '<div class="btns">' + (n.etapa === 'Ganada' ? '<button class="btn" id="ng_ent">✅ Marcar entregada</button>' : '') + '<button class="btn sm sec" id="ng_reopen">Reabrir</button></div>';
+        '<div class="btns">' + (n.etapa === 'Ganada' ? '<button class="btn" id="ng_ent">✅ Marcar entregada</button>' : '') + resenaLink(n, c) + '<button class="btn sm sec" id="ng_reopen">Reabrir</button></div>';
     } else if (esArchivada(n)) html += '<div class="nextc"><div class="tx"><small>Estado</small><b>🗄️ Archivada</b><span>' + esc(n.motivo || '') + '</span></div><button class="btn sm sec" id="ng_reopen">Reabrir</button></div>';
     else html += '<div class="nextc bad"><div class="tx"><small>Estado</small><b>❌ Perdida</b><span>' + (n.motivo ? esc(n.motivo) : fmt(fechaCierre(n))) + '</span></div><button class="btn sm sec" id="ng_reopen">Reabrir</button></div>';
   }
@@ -8818,6 +9146,7 @@ function modoEnfoque(){
         '</div></div>' +
       '<div class="md-foot"><button class="btn sec" id="mfSk">Saltar</button><button class="btn" id="mfOk">Guardar y siguiente →</button></div>';
     const $b = s => box.querySelector(s);
+    mdSwipe(box.querySelector('.md-card'), d => { const b = box.querySelector(d > 0 ? '[data-md=listo],[data-md=resp]' : '[data-md=man]'); if (b) b.click(); else { const c0 = box.querySelector('.md-card'); if (c0) c0.style.transform = ''; toast(d > 0 ? 'Esta tarjeta no tiene «listo»: usa los botones' : 'Esta tarjeta no se puede pasar a mañana'); } });
     const marcadas = () => [...box.querySelectorAll('[data-mdt]:checked')].map(x => +x.dataset.mdt);
     $b('#mfSk').onclick = () => sig(false);
     if ($b('#mdFi')) $b('#mdFi').onclick = () => openCto(c);
@@ -9942,7 +10271,7 @@ function showSettings(){
     '<div class="card"><b>🧹 Empezar de cero</b><div class="hint">' + (inicioApp() ? 'Partiste de cero el ' + esc(fmtLong(inicioApp())) + '. ' : '') + 'Archiva las tareas viejas, archiva los negocios chicos o sin movimiento y deja como al día los mensajes anteriores. Antes de hacer nada te muestra la lista para que elijas.</div><div class="btns"><button class="btn sec" id="s_rein">Revisar qué se limpia</button></div></div>' +
     (S.ext && !S.ext.waHist && extNivel() >= 24 ? '<div class="card"><b>💬 Historial de WhatsApp</b><div class="hint">Todavía no llega el historial. Al conectar el número con «compartir historial», Meta lo envía por partes durante las primeras 24 horas y aquí verás el avance.</div></div>' : '') +
     (S.ext && S.ext.waHist ? '<div class="card"><b>💬 Historial de WhatsApp</b><div class="hint">' + (S.ext.waHist.rechazado ? 'No se compartió el historial al conectar el número (' + esc(S.ext.waHist.rechazado) + '). Para recibirlo hay que desconectar y volver a conectar el número aceptando «compartir historial».' : 'Recibidos ' + (S.ext.waHist.mensajes || 0).toLocaleString('es-CL') + ' mensajes de ' + (S.ext.waHist.chats || 0) + ' chats' + (S.ext.waHist.fases ? ' · avance por etapa: ' + Object.keys(S.ext.waHist.fases).sort().map(f => ['último día', 'hasta 90 días', 'hasta 180 días'][+f] + ' ' + S.ext.waHist.fases[f] + '%').join(', ') : S.ext.waHist.progreso != null ? ' · avance ' + S.ext.waHist.progreso + '%' : '') + ' · último envío ' + esc(haceTxt(String(S.ext.waHist.ultimo || '').slice(0, 10))) + '. El Cerebro arma el perfil de cada contacto en modo masivo (sin tareas ni negocios antiguos).') + '</div></div>' : '') +
-    (function(){ try { const u = LS.ultErr && JSON.parse(LS.ultErr); return u ? '<div class="card"><b>🐞 Último error</b><div class="hint">' + esc(u.f.replace('T', ' ') + ' · ' + u.tab + ' · ' + u.v) + '<br>' + esc(u.m) + '</div>' + (u.s ? '<pre class="err-st">' + esc(u.s) + '</pre>' : '') + '<div class="hint">Si se repite, mándale un pantallazo de esto a Claude.</div><div class="btns"><button class="btn sm sec" id="errBorrar">Borrar este registro</button></div></div>' : ''; } catch(e){ return ''; } })() + (tareasCap() && !esPiso() ? '<div class="card"><b>🗂️ Espacio en la hoja Tareas</b><div class="hint">' + tareasCap().usadas + ' de ' + tareasCap().total + ' filas usadas (' + tareasCap().hechas + ' son tareas ya hechas) · ' + tareasCap().libres + ' libres.</div><div class="btns"><button class="btn sm sec" data-liberar="1">Liberar espacio</button></div></div>' : '') + ajustesIA() + '<div class="card"><b>🔢 Versiones</b><div class="hint">App: ' + esc(APP_VER) + ' · Script: ' + (S.extInactivo ? 'funciones extra no activadas' : 'versión ' + esc((S.ext && S.ext.version) || '?') + ' (nivel ' + extNivel() + ')') + (extNivel() < NIVEL_ULTIMO ? ' · <b style="color:var(--bad-ink)">hay una versión nueva del script</b>: pega el Extras.gs nuevo y crea una Nueva versión de la implementación.' : ' · al día ✓') + '</div></div>' +
+    (function(){ try { const u = LS.ultErr && JSON.parse(LS.ultErr); return u ? '<div class="card"><b>🐞 Último error</b><div class="hint">' + esc(u.f.replace('T', ' ') + ' · ' + u.tab + ' · ' + u.v) + '<br>' + esc(u.m) + '</div>' + (u.s ? '<pre class="err-st">' + esc(u.s) + '</pre>' : '') + '<div class="hint">Si se repite, mándale un pantallazo de esto a Claude.</div><div class="btns"><button class="btn sm sec" id="errBorrar">Borrar este registro</button></div></div>' : ''; } catch(e){ return ''; } })() + (tareasCap() && !esPiso() ? '<div class="card"><b>🗂️ Espacio en la hoja Tareas</b><div class="hint">' + tareasCap().usadas + ' de ' + tareasCap().total + ' filas usadas (' + tareasCap().hechas + ' son tareas ya hechas) · ' + tareasCap().libres + ' libres.</div><div class="btns"><button class="btn sm sec" data-liberar="1">Liberar espacio</button></div></div>' : '') + ajustesIA() + ajustes103() + '<div class="card"><b>🔢 Versiones</b><div class="hint">App: ' + esc(APP_VER) + ' · Script: ' + (S.extInactivo ? 'funciones extra no activadas' : 'versión ' + esc((S.ext && S.ext.version) || '?') + ' (nivel ' + extNivel() + ')') + (extNivel() < NIVEL_ULTIMO ? ' · <b style="color:var(--bad-ink)">hay una versión nueva del script</b>: pega el Extras.gs nuevo y crea una Nueva versión de la implementación.' : ' · al día ✓') + '</div></div>' +
     (deferredInstall ? '<div class="btns"><button class="btn" id="s_inst">📲 Instalar app en este dispositivo</button></div>' : '') +
     '<div class="card"><b>🧠 Cerebro y fuentes</b><div class="hint">' + (extNivel() >= 16 ? 'Activo ✓ Un solo cerebro con 9 skills: arma el plan del día a las 7:00, sigue a tus clientes, planifica tareas, busca compras y elige fotos. Su chat (botón ✨ o la tecla /) responde con tus datos.' : 'Actualiza el script para activar el plan del día, el chat del Cerebro, Specialized Chile, noticias y avisos.') + '</div><div class="btns" style="margin-top:8px"><button class="btn sm" id="s_cb">🧠 Abrir el Cerebro</button><button class="btn sm sec" id="s_gd">❓ Guía de la app</button><button class="btn sm sec" id="s_fz">📊 Fuentes de información</button>' + (extNivel() >= 16 ? '<button class="btn sm sec" id="s_av">📣 Avisos</button>' : '') + '</div></div>' +
     '<div class="card"><b>✨ Funciones extra</b> <span class="hint">(calendario, correo, subtareas, repetir)</span><div class="hint">' + esc(gTxt) + '</div><button class="btn sm sec" id="s_g">' + (g && !g.inactivo ? 'Ver sugerencias' : 'Cómo activarlas') + '</button></div>' +
@@ -9977,6 +10306,152 @@ window.addEventListener('unhandledrejection', e => toast('Error: ' + (e.reason &
 document.addEventListener('visibilitychange', () => { if (!document.hidden && LS.url && S.data){ if (Date.now() - (S._visAt || 0) > 60000){ S._visAt = Date.now(); load(); } focusPill(); } });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
+/* ---------- v103 · Avisos al teléfono, Bsale en tiempo real, analista, voz, reseñas, tema y gestos ---------- */
+// Avisos (push): el teléfono se suscribe con la llave pública del puente; el script decide cuándo avisar.
+function pushInfo(){ return (S.ext && S.ext.push) || null; }
+function pushSoportado(){ return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+function esIOS(){ return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+function instalada(){ return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
+function b64uBytes(s){ s = s.replace(/-/g, '+').replace(/_/g, '/'); const p = s + '==='.slice((s.length + 3) % 4), b = atob(p), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+async function pushSubActual(){ try { const r = await navigator.serviceWorker.ready; return await r.pushManager.getSubscription(); } catch(e){ return null; } }
+async function pushActivar(btn){
+  if (!pushSoportado()) return toast(esIOS() && !instalada() ? 'En iPhone primero agrega la app a la pantalla de inicio (Compartir → Agregar a inicio) y ábrela desde ahí' : 'Este navegador no permite avisos');
+  const t0 = btn ? btn.innerHTML : ''; if (btn){ btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Activando…'; }
+  try {
+    const st = await apiX('push', {}); const clave = st.push && st.push.clave;
+    if (!st.push || !st.push.puente) throw new Error('falta PUENTE_URL en las propiedades del script');
+    if (!clave) throw new Error('el puente no tiene llaves VAPID todavía (revisa los pasos en Ajustes)');
+    const perm = await Notification.requestPermission(); if (perm !== 'granted') throw new Error('no diste permiso para avisos');
+    const reg = await navigator.serviceWorker.ready; let sub = await reg.pushManager.getSubscription();
+    if (sub && lsGet('pushClave', '') !== clave){ try { await sub.unsubscribe(); } catch(_){} sub = null; }
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uBytes(clave) });
+    lsSet('pushClave', clave);
+    const nombre = (esIOS() ? 'iPhone' : /Android/i.test(navigator.userAgent) ? 'Android' : 'Computador') + (esPiso() ? ' · Piso' : '');
+    const r = await apiX('push', { suscribir: sub.toJSON(), nombre, probar: true }); if (S.ext) S.ext.push = r.push;
+    toast(r.envio && r.envio.enviados ? '🔔 Listo: te mandé un aviso de prueba' : '🔔 Activado' + (r.envio && r.envio.error ? ' (la prueba falló: ' + r.envio.error + ')' : ''));
+  } catch(e){ toast('Avisos: ' + e.message); }
+  if (btn){ btn.disabled = false; btn.innerHTML = t0; }
+  reabrirAjustes2();
+}
+async function pushDesactivar(){
+  const sub = await pushSubActual(); if (sub){ try { await apiX('push', { quitar: sub.endpoint }).then(r => { if (S.ext) S.ext.push = r.push; }); await sub.unsubscribe(); } catch(e){} }
+  toast('Avisos desactivados en este teléfono'); reabrirAjustes2();
+}
+function reabrirAjustes2(){ const x = [...$$('.pop-bg')].pop(); if (x && x.querySelector('#ajAvisos')){ x.querySelector('.px').click(); setTimeout(showSettings, 30); } }
+// Número de pendientes en el ícono de la app (Android, iPhone con la app instalada y avisos activos, computador).
+function badgeApp(n){ if (S._badge === n || !('setAppBadge' in navigator)) return; S._badge = n; try { (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {}); } catch(e){} }
+
+// Tema: claro, oscuro o automático (sigue al teléfono).
+const TEMAS = [['claro', '☀️ Claro'], ['auto', '🌗 Automático'], ['oscuro', '🌙 Oscuro']];
+function temaAplicar(){
+  const t = LS.tema || 'claro', osc = t === 'oscuro' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.toggleAttribute('data-oscuro', osc);
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', osc ? '#12161F' : '#F4F5F7');
+}
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', temaAplicar); } catch(e){}
+temaAplicar();
+
+// Tarjetas de Ajustes (v103).
+function ajustes103(){
+  const p = pushInfo(), wh = (S.ext && S.ext.bsaleWh) || {}, voz = (S.ext && S.ext.voz) || {}, n62 = extNivel() >= 62, t = LS.tema || 'claro';
+  let h = '<div class="card" id="ajTema"><b>🎨 Apariencia</b><div class="hint">El modo oscuro descansa la vista de noche. «Automático» sigue la configuración del teléfono.</div><div class="cb-seg" style="margin-top:8px">' + TEMAS.map(([k, l]) => '<button type="button" data-ia="tema" data-t="' + k + '" class="' + (t === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div></div>';
+  if (!n62) return h;
+  const sopo = pushSoportado(), iosSin = esIOS() && !instalada();
+  h += '<div class="card" id="ajAvisos"><b>🔔 Avisos al teléfono</b><div class="hint">' +
+    (!p || !p.puente ? 'Falta conectar el puente: en las propiedades del script agrega <b>PUENTE_URL</b> (el link de tu puente de Cloudflare con la clave al final) y, en Cloudflare, las llaves VAPID (abre tu link del puente agregando <code>?llaves=1</code> y sigue lo que dice).'
+      : iosSin ? 'En iPhone los avisos funcionan solo con la app instalada: Compartir → «Agregar a pantalla de inicio», y ábrela desde ese ícono.'
+      : !sopo ? 'Este navegador no permite avisos.'
+      : (p.n ? 'Activos en ' + p.n + (p.n === 1 ? ' equipo' : ' equipos') + ' (' + p.dispositivos.map(d => esc(d.nombre)).join(', ') + '). ' : '') + 'Nunca se escribe a clientes: son avisos para ti, en silencio de 21:00 a 8:00.') + '</div>' +
+    (p && p.puente && sopo && !iosSin ? '<div class="btns"><button class="btn sm" data-ia="pushon">' + (p.n ? 'Activar en este teléfono / probar' : 'Activar avisos') + '</button>' + (p.n ? '<button class="btn sm sec" data-ia="pushoff">Desactivar aquí</button>' : '') + '</div>' +
+      (p.n ? '<div class="pf-l">' + Object.keys(p.tipos || {}).map(k => '<label class="pf-it"><input type="checkbox" data-pf="' + k + '"' + (p.pref[k] ? ' checked' : '') + '><span>' + esc(p.tipos[k]) + '</span></label>').join('') + '</div>' : '') : '') + '</div>';
+  h += '<div class="card" id="ajBsWh"><b>⚡ Bsale en tiempo real</b><div class="hint">' + (wh.ultimo ? 'Conectado: último aviso de Bsale ' + esc(fmtRel(String(wh.ultimo).slice(0, 10)).toLowerCase()) + ' a las ' + esc(new Date(wh.ultimo).toTimeString().slice(0, 5)) + '. Ventas, stock y «llegó lo que esperaba» se actualizan en 1–2 minutos.'
+      : 'Aún no llegan avisos de Bsale (la app sigue revisando cada hora). Para activarlo, escribe a <b>ayuda@bsale.app</b> pidiendo los webhooks de <b>documentos</b> y <b>stock</b> hacia el link de tu puente terminado en <code>/bsale</code> (el mismo link del puente de WhatsApp, con su clave, más <code>/bsale</code> al final). Incluye el RUT de la empresa.') + '</div>' +
+    (wh.ultimo ? '' : '<div class="btns"><button class="btn sm sec" data-ia="bscorreo">Copiar texto del correo</button></div>') + '</div>';
+  h += '<div class="card" id="ajVoz"><b>🗣️ Voz Blackline</b><div class="hint">Guía de cómo escribes, sacada de tus mensajes reales de WhatsApp. La usan las respuestas sugeridas, el Cerebro y el contenido para sonar a ti. Se renueva sola cada mes' + (voz.fecha ? ' · última: ' + esc(voz.fecha) : '') + '.</div>' +
+    (voz.texto ? '<textarea id="ajVozT" rows="8" style="width:100%;margin-top:8px;font-size:13.5px">' + esc(voz.texto) + '</textarea><div class="btns"><button class="btn sm" data-ia="vozsave">Guardar cambios</button><button class="btn sm sec" data-ia="vozgen">Volver a generar</button></div>'
+      : '<div class="btns"><button class="btn sm" data-ia="vozgen">Generar mi voz</button></div>') + '</div>';
+  h += '<div class="card"><b>⭐ Reseñas de Google</b><div class="hint">' + (S.ext.resena ? 'Listo: en las ventas entregadas aparece «⭐ Pedir reseña», que abre WhatsApp con el mensaje y tu link. Tú decides si lo envías.' : 'Agrega <b>GOOGLE_RESENA_URL</b> en las propiedades del script con el link «Pedir reseñas» de tu Perfil de Empresa de Google (Google → tu negocio → «Pedir reseñas»). Así las ventas entregadas tendrán el botón «⭐ Pedir reseña».') + '</div></div>';
+  return h;
+}
+const CORREO_BSALE = 'Hola, equipo Bsale:\n\nQuisiera activar los webhooks (notificaciones) de nuestra cuenta para los tópicos «document» y «stock».\n\nURL de destino: [pega aquí el link de tu puente terminado en /bsale]\nRUT de la empresa: [RUT]\n\nMuchas gracias,\nGustavo · Blackline Puerto Varas';
+document.addEventListener('change', async e => {
+  const x = e.target.closest('[data-pf]'); if (!x) return;
+  try { const r = await apiX('push', { pref: { [x.dataset.pf]: x.checked } }); if (S.ext) S.ext.push = r.push; toast(x.checked ? 'Aviso activado' : 'Aviso desactivado'); } catch(err){ x.checked = !x.checked; toast('No se pudo: ' + err.message); }
+});
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-ia]'); if (!b) return; const a = b.dataset.ia;
+  try {
+    if (a === 'tema'){ LS.tema = b.dataset.t; temaAplicar(); b.parentNode.querySelectorAll('button').forEach(z => z.classList.toggle('on', z === b)); return; }
+    if (a === 'pushon') return pushActivar(b);
+    if (a === 'pushoff') return pushDesactivar();
+    if (a === 'bscorreo'){ try { await navigator.clipboard.writeText(CORREO_BSALE); toast('📋 Texto copiado: completa el link y el RUT'); } catch(_){ modal('Correo para Bsale', '<pre class="err-st" style="white-space:pre-wrap">' + esc(CORREO_BSALE) + '</pre>'); } return; }
+    if (a === 'vozgen'){ b.disabled = true; b.innerHTML = '<span class="spin"></span>Leyendo tus mensajes…'; const r = await apiX('voz', { generar: true }); S.ext.voz = r.voz; toast('🗣️ Voz Blackline lista'); reabrirAjustes3(); return; }
+    if (a === 'vozsave'){ const r = await apiX('voz', { texto: ($('#ajVozT') || {}).value || '' }); S.ext.voz = r.voz; toast('Guardado'); return; }
+    if (a === 'anagen'){ b.disabled = true; b.innerHTML = '<span class="spin"></span>Calculando (≈1 min)…'; const r = await apiX('analista', { generar: true }); S.ext.analista = r.informe; toast('📊 Informe listo'); render(); return; }
+    if (a === 'anapreg'){ const q = (($('#anaQ') || {}).value || '').trim(); if (!q) return; const out = $('#anaR'); b.disabled = true; out.innerHTML = '<div class="hint"><span class="spin"></span>Calculando con tus ventas de Bsale…</div>';
+      const r = await apiX('analista', { pregunta: q }); out.innerHTML = '<div class="ana-tx">' + mdLite(r.respuesta) + '</div>'; b.disabled = false; return; }
+  } catch(err){ b.disabled = false; toast('No se pudo: ' + err.message); if (a === 'anapreg' && $('#anaR')) $('#anaR').innerHTML = ''; }
+});
+function reabrirAjustes3(){ const x = [...$$('.pop-bg')].pop(); if (x && x.querySelector('#ajVoz')){ x.querySelector('.px').click(); setTimeout(showSettings, 30); } }
+// Markdown mínimo (negritas, viñetas, títulos) para los informes del analista. Se escapa todo antes.
+function mdLite(t){
+  const L = esc(String(t || '')).split('\n'); let h = '', ul = false;
+  L.forEach(l => {
+    const li = /^\s*[-•*]\s+(.*)/.exec(l), hd = /^\s*#{1,4}\s+(.*)/.exec(l);
+    if (li){ if (!ul){ h += '<ul>'; ul = true; } h += '<li>' + li[1] + '</li>'; return; }
+    if (ul){ h += '</ul>'; ul = false; }
+    if (hd) h += '<h4>' + hd[1] + '</h4>'; else if (l.trim()) h += '<p>' + l + '</p>';
+  });
+  if (ul) h += '</ul>';
+  return h.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+}
+// Cerebro → Analista de ventas.
+function analistaHTML(){
+  if (extNivel() < 62 || pisoLimitado() || !bsaleActivo()) return '';
+  const a = S.ext && S.ext.analista;
+  return '<div class="cb-sec"><h3>📊 Analista de ventas</h3><span>Calcula con código sobre tus ventas y stock de Bsale. Cada lunes deja el informe de la semana.</span></div>' +
+    '<div class="cb-card ana">' + (a && a.texto ? '<div class="cb-ch"><b>Informe del ' + esc(fmt(a.fecha)) + '</b><button class="btn sm sec" data-ia="anagen">Actualizar</button></div><div class="ana-tx' + (S.anaAbierto ? '' : ' corto') + '" id="anaTx">' + mdLite(a.texto) + '</div>' + (S.anaAbierto ? '' : '<button class="btn sm sec" id="anaMas">Ver informe completo</button>')
+      : '<div class="hint">Todavía no hay informe. El primero sale el lunes temprano, o genéralo ahora.</div><div class="btns"><button class="btn sm" data-ia="anagen">Generar informe ahora</button></div>') +
+    '<div class="ana-q"><input type="text" id="anaQ" placeholder="Pregunta sobre tus ventas: «¿cuánto vendí en repuestos Shimano en noviembre?»"><button class="btn sm" data-ia="anapreg">Calcular</button></div><div id="anaR"></div></div>';
+}
+document.addEventListener('click', e => { if (e.target.id === 'anaMas'){ S.anaAbierto = true; const t = $('#anaTx'); if (t) t.classList.remove('corto'); e.target.remove(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'anaQ'){ const b = document.querySelector('[data-ia=anapreg]'); if (b) b.click(); } });
+
+// Reseña de Google: mensaje listo en WhatsApp (lo envías tú).
+function resenaLink(n, c){
+  const u = S.ext && S.ext.resena, tel = c ? telWA(c) : ''; if (!u || !tel || !n || !['Entregada', 'Postventa'].includes(n.etapa)) return '';
+  const nom = String((c && c.nombre) || '').split(' ')[0], txt = '¡Hola' + (nom ? ' ' + nom : '') + '! Gracias por confiar en Blackline 🙌 ¿Cómo te ha ido con tu compra? Si tienes un minuto, nos ayudaría mucho que dejaras tu opinión en Google: ' + u;
+  return '<a class="btn sm sec" target="_blank" rel="noopener" href="https://wa.me/' + esc(tel) + '?text=' + encodeURIComponent(txt) + '">⭐ Pedir reseña</a>';
+}
+
+// Gestos en Tu día: deslizar la tarjeta → derecha = listo, izquierda = mañana.
+function mdSwipe(card, accion){
+  if (!card) return; let x0 = 0, y0 = 0, dx = 0, on = false, id = null;
+  card.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || e.target.closest('textarea,input,details,a,button,select,label')) return; on = true; id = e.pointerId; x0 = e.clientX; y0 = e.clientY; dx = 0; card.style.transition = 'none'; });
+  card.addEventListener('pointermove', e => { if (!on || e.pointerId !== id) return; dx = e.clientX - x0; const dy = e.clientY - y0; if (Math.abs(dy) > Math.abs(dx) && Math.abs(dx) < 12){ on = false; card.style.transform = ''; return; }
+    card.style.transform = 'translateX(' + dx + 'px) rotate(' + (dx / 40) + 'deg)'; card.classList.toggle('sw-ok', dx > 60); card.classList.toggle('sw-man', dx < -60); });
+  const fin = () => { if (!on) return; on = false; card.style.transition = ''; const d = dx; card.classList.remove('sw-ok', 'sw-man');
+    if (Math.abs(d) > 100){ card.style.transform = 'translateX(' + (d > 0 ? 120 : -120) + '%)'; vibrar && vibrar(20); setTimeout(() => accion(d > 0 ? 1 : -1), 160); } else card.style.transform = ''; };
+  card.addEventListener('pointerup', fin); card.addEventListener('pointercancel', fin);
+}
+
+// Botón «Atrás» del teléfono: cierra la ventana abierta en vez de salir de la app.
+(function(){
+  let ignorar = 0;
+  const obs = new MutationObserver(ms => ms.forEach(m => {
+    m.addedNodes.forEach(n => { if (n.classList && n.classList.contains('pop-bg')){ try { history.pushState({ pop: 1 }, ''); } catch(e){} } });
+    m.removedNodes.forEach(n => { if (n.classList && n.classList.contains('pop-bg') && !n._porAtras && history.state && history.state.pop){ ignorar++; history.back(); } });
+  }));
+  obs.observe(document.body, { childList: true });
+  window.addEventListener('popstate', () => { if (ignorar){ ignorar--; return; } const x = [...$$('.pop-bg')].pop(); if (x){ x._porAtras = true; x.remove(); } });
+})();
+
+// Copia de seguridad de los datos en el teléfono (IndexedDB) cuando no caben en el almacenamiento rápido.
+const IDB = { db: null,
+  abrir(){ return this.db || (this.db = new Promise((ok, mal) => { const r = indexedDB.open('organizador', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error); })); },
+  async set(k, v){ try { const d = await this.abrir(); d.transaction('kv', 'readwrite').objectStore('kv').put(v, k); } catch(e){} },
+  async get(k){ try { const d = await this.abrir(); return await new Promise(ok => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => ok(q.result); q.onerror = () => ok(null); }); } catch(e){ return null; } } };
+
 /* ---------- inicio ---------- */
 if (LS.cache) { try { S.data = JSON.parse(LS.cache); } catch(e){} }
 S.google = lsGet('googleCache', null);
@@ -9984,7 +10459,10 @@ S.ext = lsGet('extCache', null);
 S.base = lsGet('baseCache', null);
 { const c = lsGet('igCache', null); if (c){ S.ig = c.ig; S.cont = c.cont; } }
 S.neg = lsGet('negCache', null);
+// Lo que no cupo en el almacenamiento rápido se recupera de IndexedDB (la app ya está dibujada; se vuelve a pintar).
+[['baseCache', 'base'], ['negCache', 'neg']].forEach(([k, p]) => { if (!S[p]) IDB.get(k).then(v => { if (v && !S[p]){ S[p] = v; try { if (!$('.pop-bg')) render(); } catch(e){} } }); });
 // Arranca cuando todo el código ya está definido (con datos guardados, render() corre de inmediato y usa funciones de más abajo).
+{ const t = new URLSearchParams(location.search).get('tab'); if (t && TITLES[t]){ S.tab = t; try { history.replaceState(null, '', location.pathname); } catch(e){} } }
 setTimeout(() => { if (!LS.url || !LS.token) { render(); showSetup(); } else if (LS.usrActivos === '1' && !LS.ses) { pantallaLogin(); } else { render(); load(); revisarCompartido(); } }, 0);
 if (LS.usrActivos === '1' && LS.ses){ const bs = $('nav.bottom .brand small'); if (bs) bs.textContent = esPiso() ? 'Piso de venta' : 'Blackline · Admin'; }
 
