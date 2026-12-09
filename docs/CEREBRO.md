@@ -629,3 +629,6 @@ Revisión con tres análisis en paralelo (diseño y uso, eficiencia y errores, u
 - **Voz Blackline**: guía de estilo aprendida de tus últimos mensajes enviados. La usan seguimiento, conversar y contenido. Se edita en Ajustes → Voz y se regenera mensual si no la tocaste.
 - **Reseñas Google**: con `GOOGLE_RESENA_URL`, las negociaciones entregadas muestran «⭐ Pedir reseña» (abre WhatsApp con el texto; lo envías tú).
 - **App**: modo oscuro (Ajustes → Apariencia; CSS generado por `tools/oscuro.py`, volver a correrlo tras cambiar estilos), transiciones entre pestañas, deslizar tarjetas en Tu día (derecha = listo, izquierda = mañana), botón Atrás cierra ventanas, respaldo en IndexedDB cuando localStorage se llena.
+
+### v104 · Sin avisos al teléfono
+Por decisión de Gustavo, los avisos push quedaron apagados (`EX_PUSH_ON = false` en Extras.gs): el script no encola ni envía nada, borra suscripciones guardadas, la tarjeta «Avisos» salió de Ajustes, la app anula cualquier suscripción que haya quedado en el teléfono y el service worker ya no recibe avisos. Las rutas `/vapid` y `/push` del puente quedan sin uso (no hace falta configurar VAPID ni `PUENTE_URL`). Bsale en tiempo real, analista, voz y reseñas siguen igual.

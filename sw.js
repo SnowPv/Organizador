@@ -1,6 +1,6 @@
 // Guarda la "cáscara" de la app para que abra rápido y sin conexión.
 // Los datos siempre se piden a tu Sheet (nunca se guardan aquí).
-const CACHE = 'organizador-v103';
+const CACHE = 'organizador-v104';
 const COMPARTIDO = 'compartido';   // chat de WhatsApp compartido con la app, mientras la app lo lee
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 
@@ -34,20 +34,3 @@ self.addEventListener('fetch', e => {
   );
 });
 
-// Avisos al teléfono (push): el script los envía por el puente de Cloudflare, cifrados para este teléfono.
-self.addEventListener('push', e => {
-  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { title: 'Organizador', body: e.data ? e.data.text() : '' }; }
-  e.waitUntil((async () => {
-    await self.registration.showNotification(d.title || 'Organizador', { body: d.body || '', tag: d.tag || 'org', renotify: true, icon: 'icon-192.png', badge: 'icon-192.png', data: { url: d.url || './' } });
-    try { if (self.navigator.setAppBadge) { const L = await self.registration.getNotifications(); await self.navigator.setAppBadge(L.length || 1); } } catch (x) {}
-  })());
-});
-self.addEventListener('notificationclick', e => {
-  e.notification.close();
-  const url = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
-  e.waitUntil((async () => {
-    const L = await clients.matchAll({ type: 'window', includeUncontrolled: true });
-    for (const c of L) { if (c.url.startsWith(self.registration.scope)) { await c.focus(); try { await c.navigate(url); } catch (x) {} return; } }
-    await clients.openWindow(url);
-  })());
-});

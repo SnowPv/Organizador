@@ -15,7 +15,7 @@
  * Para actualizar este archivo más adelante: reemplaza todo su contenido y repite los dos pasos anteriores.
  */
 
-const EX_VERSION = '2027-05-10';
+const EX_VERSION = '2027-05-11';
 const EX_NIVEL = 62;      // la app lo usa para saber qué funciones tiene este script
 const EX_HOJA = 'Tareas';
 const EX_PRIMERA = 4;
@@ -348,7 +348,7 @@ function ex_leer_() {
     agente: { activo: !!pr.getProperty('ANTHROPIC_API_KEY'), modelo: pr.getProperty('AGENTE_MODELO') || EX_AG_MODELO, ultimo: pr.getProperty('EX_AG_ULTIMO') || '' },
     silencio: ex_silencio_(), equipo: ex_equipoNombres_(), tareasCap: ex_tareasCap_(),
     revisor: ex_revisorApp_(), reglas: ex_reglas_(), gasto: ex_gasto_(), canva: ex_canvaEstado_(),
-    push: ex_pushEstado_(true), bsaleWh: ex_bsaleWebhookEstado_(), voz: { texto: ex_voz_(), fecha: pr.getProperty('EX_VOZ_F') || '' }, analista: ex_analistaUltimo_(), resena: ex_resenaUrl_() };
+    push: EX_PUSH_ON ? ex_pushEstado_(true) : null, bsaleWh: ex_bsaleWebhookEstado_(), voz: { texto: ex_voz_(), fecha: pr.getProperty('EX_VOZ_F') || '' }, analista: ex_analistaUltimo_(), resena: ex_resenaUrl_() };
 }
 // Espacio de la hoja Tareas (filas 4 a 400): cuántas están ocupadas y cuántas de esas ya están hechas.
 function ex_tareasCap_() {
@@ -5201,6 +5201,7 @@ function ex_pushEstado_(ligero) {
   return { puente: !!u, clave: clave, n: ex_pushSubs_().length, pref: ex_pushPref_(), tipos: EX_PUSH_TIPOS, dispositivos: ex_pushSubs_().map(function (s) { return { nombre: s.nombre, f: s.f, fin: String(s.endpoint).slice(-12) }; }) };
 }
 function ex_pushOp_(p) {
+  if (!EX_PUSH_ON) return { ok: true, apagado: true, push: null };
   const pr = PropertiesService.getScriptProperties();
   if (p.suscribir) {
     const s = p.suscribir; if (!s || !/^https:\/\//.test(s.endpoint || '') || !s.keys || !s.keys.p256dh || !s.keys.auth) return { ok: false, error: 'suscripción inválida' };
@@ -5215,7 +5216,10 @@ function ex_pushOp_(p) {
   return { ok: true, push: ex_pushEstado_() };
 }
 // Deja un aviso en la cola (se envía al final de cada ronda). `clave` evita repetir el mismo aviso durante `horas`.
+// Avisos al teléfono APAGADOS por decisión de Gustavo (v104): no se encola ni se envía nada.
+const EX_PUSH_ON = false;
 function ex_pushAviso_(tipo, titulo, cuerpo, opt) {
+  if (!EX_PUSH_ON) return false;
   opt = opt || {};
   try {
     if (!ex_puente_() || !ex_pushSubs_().length) return false;
@@ -5236,6 +5240,7 @@ function ex_pushAviso_(tipo, titulo, cuerpo, opt) {
   } catch (e) { console.log('push cola: ' + e.message); return false; }
 }
 function ex_pushEnviar_() {
+  if (!EX_PUSH_ON) { const p0 = PropertiesService.getScriptProperties(); ['EX_PUSH_COLA', 'EX_PUSH_SUBS'].forEach(function (k) { if (p0.getProperty(k)) p0.deleteProperty(k); }); return { enviados: 0, apagado: true }; }
   const pr = PropertiesService.getScriptProperties(), C = JSON.parse(pr.getProperty('EX_PUSH_COLA') || '[]'), u = ex_puente_(), S = ex_pushSubs_();
   if (!C.length) return { enviados: 0 };
   pr.deleteProperty('EX_PUSH_COLA');
@@ -5460,7 +5465,6 @@ function ex_tareaHoraria() {
   try { ex_rondaProveedores_(); } catch (e) { console.log('Proveedores: ' + e.message); }
   try { ex_rondaCerebro_(); } catch (e) { console.log('Cerebro: ' + e.message); }
   try { ex_revisorRonda_(); } catch (e) { console.log('Revisor: ' + e.message); }
-  try { ex_resumenManana_(); } catch (e) { console.log('Resumen mañana: ' + e.message); }
   try { ex_analistaRonda_(); } catch (e) { console.log('Analista: ' + e.message); }
   try { ex_fotosSync_(90000); } catch (e) { console.log('Fotos: ' + e.message); }
   if (ex_bsaleToken_()) { try { ex_bsaleVentasSinc_(150000); } catch (e) { console.log('Bsale ventas: ' + e.message); } }
