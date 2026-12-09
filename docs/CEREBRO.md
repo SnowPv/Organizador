@@ -606,3 +606,16 @@ Revisión con tres análisis en paralelo (diseño y uso, eficiencia y errores, u
 - **Script**: `ex_sinCandado_` suelta el candado del script mientras se espera a Claude (en `ex_ia_`, solo en consultas de la app, no en tareas de fondo) y lo vuelve a tomar antes de seguir.
 - **App**: `api()` reintenta sola los cambios (add/update/toggle/delete) hasta 4 veces (2,5 · 6 · 12 · 20 s) si el error es de candado u ocupado; `apiX` suma un 4.º reintento. Es seguro: si falla el candado, la consulta no se ejecutó.
 - **Tu día**: posponer y eliminar tareas de un cliente van en una sola consulta (`tareasLote`) en vez de una por tarea (nivel ≥ 56).
+
+## v102 · Revisor de tareas, reglas aprendidas, tope de gasto y Canva (script nivel 61)
+- **Revisor de tareas** (skill `revisor`, modelo rápido; `REVISOR_MODELO` para cambiarlo): agrupa las tareas pendientes por cliente y las compara con WhatsApp (45 días), interacciones, negociaciones y Bsale (90 días). Cada tarea recibe un veredicto (resuelta, no aplica, duda o vigente), una confianza y una importancia de 0 a 100.
+  - Con confianza ≥ 0,85 cierra las resueltas y archiva las que no aplican, con una nota «🤖 Cerrada por el revisor» en la tarea. Todo se puede deshacer en Tu día → «Ver».
+  - Las dudas aparecen como preguntas de un toque al empezar el día («Sí, ya está» cierra la tarea).
+  - La importancia ordena las tarjetas de Tu día (mezclada con el puntaje urgente/importante de siempre).
+  - Corre de noche (3–7 AM) como lote de la API a mitad de precio; si no corrió, la app lo pide al abrir Tu día. Historial en la hoja «Revisor historial».
+- **Reglas aprendidas**: cuando en «¿Qué pasó?» escribes una preferencia general, el Cerebro la guarda como regla (máximo 40, Ajustes → Reglas). El agente y el revisor las respetan siempre.
+- **Gasto de la IA**: Ajustes → Gasto muestra el mes y permite fijar un tope (`CEREBRO_TOPE_MES_USD`). Al 80% aparece un aviso; al llegar al tope se pausan solo las tareas automáticas. Si se acaba el saldo de Anthropic, la app lo dice claro con el botón «Recargar saldo».
+- **Conversaciones más rápidas**: el Cerebro usa hilos de mensajes (manda solo lo nuevo en cada turno); si un hilo vence, rehace la conversación solo.
+- **Estudio**: búsqueda y lectura web de la versión nueva (filtra resultados antes de leerlos: más preciso y más barato).
+- **Arribos de Bsale → tareas**: cuando llega stock de un producto que una negociación abierta está esperando, se crea la tarea «📦 Avisar a …: llegó …» (el mensaje lo mandas tú).
+- **Canva (cuenta de la tienda)**: integración propia con OAuth. Propiedades `CANVA_CLIENT_ID` y `CANVA_CLIENT_SECRET`; Redirect URL `https://snowpv.github.io/Organizador/`. Con Canva conectado: Estudio → «🎨 Abrir en Canva» (sube las láminas y abre la portada como diseño editable), Kit de marca → «Traer de Canva», y Ajustes → «Ver diseños de la tienda».

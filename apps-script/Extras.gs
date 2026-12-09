@@ -15,8 +15,8 @@
  * Para actualizar este archivo más adelante: reemplaza todo su contenido y repite los dos pasos anteriores.
  */
 
-const EX_VERSION = '2027-04-04';
-const EX_NIVEL = 60;      // la app lo usa para saber qué funciones tiene este script
+const EX_VERSION = '2027-04-05';
+const EX_NIVEL = 61;      // la app lo usa para saber qué funciones tiene este script
 const EX_HOJA = 'Tareas';
 const EX_PRIMERA = 4;
 const EX_ULTIMA = 400;
@@ -288,6 +288,19 @@ function ex_ruta_(p) {
     case 'igVivo':     return ex_igVivo_(p);
     case 'silenciar':  return ex_silenciar_(p);
     case 'tareasLote': return ex_tareasLote_(p);
+    case 'revisor':    return ex_revisorAhora_();
+    case 'revisorDeshacer': return ex_revisorDeshacer_(p);
+    case 'revisorDuda': return ex_revisorDuda_(p);
+    case 'reglas':     return ex_reglasOp_(p);
+    case 'gasto':      return { ok: true, gasto: ex_gasto_() };
+    case 'topeMes':    return ex_topeMes_(p);
+    case 'canvaInicio': return ex_canvaInicio_();
+    case 'canvaToken': return ex_canvaToken_(p);
+    case 'canvaEstado': return { ok: true, canva: ex_canvaEstado_() };
+    case 'canvaDesconectar': return ex_canvaDesconectar_();
+    case 'canvaPieza': return ex_canvaPieza_(p);
+    case 'canvaItems': return ex_canvaItems_(p);
+    case 'canvaImagen': return ex_canvaImagen_(p);
     case 'liberarTareas': return ex_liberarTareas_(p);
     case 'resolverPaso': return ex_resolverPaso_(p);
     case 'recompra':   return ex_recompra_(p);
@@ -329,7 +342,8 @@ function ex_leer_() {
     bsale: { activo: !!pr.getProperty('BSALE_TOKEN'), sinc: pr.getProperty('EX_BSALE_SINC') || '' },
     instagram: { activo: !!pr.getProperty('IG_TOKEN'), usuario: pr.getProperty('IG_USUARIO') || '', sinc: pr.getProperty('EX_IG_SINC') || '' },
     agente: { activo: !!pr.getProperty('ANTHROPIC_API_KEY'), modelo: pr.getProperty('AGENTE_MODELO') || EX_AG_MODELO, ultimo: pr.getProperty('EX_AG_ULTIMO') || '' },
-    silencio: ex_silencio_(), equipo: ex_equipoNombres_(), tareasCap: ex_tareasCap_() };
+    silencio: ex_silencio_(), equipo: ex_equipoNombres_(), tareasCap: ex_tareasCap_(),
+    revisor: ex_revisorApp_(), reglas: ex_reglas_(), gasto: ex_gasto_(), canva: ex_canvaEstado_() };
 }
 // Espacio de la hoja Tareas (filas 4 a 400): cuántas están ocupadas y cuántas de esas ya están hechas.
 function ex_tareasCap_() {
@@ -2356,10 +2370,11 @@ const EX_PASO_SIS = [
   '- Siempre agrega una nota breve con lo que pasó (para la ficha del cliente), salvo que el texto sea solo «ya respondí».',
   '- Si el contacto es del equipo de la tienda o un proveedor, usa clasificar (Equipo o Proveedor) + eliminar_tareas + silenciar.',
   '- resumen: una línea en español de Chile con lo que vas a hacer, para mostrarle (ej.: «Negociación cerrada (no compra), 2 tareas eliminadas y contacto silenciado»).',
+  '- regla: si el encargado expresa una preferencia GENERAL que debería aplicarse a futuro con otros clientes o tareas (ej.: «no me crees tareas de pedir reseñas», «los que preguntan solo por arriendo no son negociaciones», «las consultas de Argentina sin fecha de viaje no son prioridad»), escríbela como una regla breve e impersonal. Si solo habla de este cliente, deja regla vacía.',
   'Responde solo con el JSON pedido.'
 ].join('\n');
-const EX_PASO_ESQ = { type: 'object', additionalProperties: false, required: ['resumen', 'acciones'], properties: {
-  resumen: { type: 'string' },
+const EX_PASO_ESQ = { type: 'object', additionalProperties: false, required: ['resumen', 'acciones', 'regla'], properties: {
+  resumen: { type: 'string' }, regla: { type: 'string', description: 'preferencia general para el futuro, o vacío' },
   acciones: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['tipo', 'filas', 'fecha', 'texto', 'etapa', 'motivo', 'clase'], properties: {
     tipo: { type: 'string', enum: ['marcar_respondido', 'cerrar_tareas', 'eliminar_tareas', 'posponer_tareas', 'nota', 'mover_etapa', 'proximo_paso', 'crear_tarea', 'cerrar_perdida', 'ganada', 'archivar_negocio', 'silenciar', 'clasificar'] },
     filas: { type: 'array', items: { type: 'integer' } }, fecha: { type: 'string', description: 'AAAA-MM-DD o vacío' }, texto: { type: 'string' },
@@ -2368,9 +2383,11 @@ const EX_PASO_ESQ = { type: 'object', additionalProperties: false, required: ['r
 function ex_resolverPaso_(p) {
   const tx = String(p.texto || '').trim(); if (!tx) return { ok: false, error: 'escribe qué pasó' };
   const tz = ex_tz_(), hoy = ex_hoyYmd_(tz), dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
-  const ctx = 'HOY: ' + hoy + ' (' + dias[new Date(hoy + 'T12:00:00').getDay()] + ')\n' + String(p.contexto || '').slice(0, 6000) + '\n\nLO QUE ESCRIBIÓ EL ENCARGADO: ' + tx.slice(0, 1000);
+  const reglas = ex_reglasTexto_();
+  const ctx = 'HOY: ' + hoy + ' (' + dias[new Date(hoy + 'T12:00:00').getDay()] + ')\n' + (reglas ? reglas + '\n' : '') + String(p.contexto || '').slice(0, 6000) + '\n\nLO QUE ESCRIBIÓ EL ENCARGADO: ' + tx.slice(0, 1000);
   const r = ex_llamarClaude_(ctx, EX_PASO_SIS, EX_PASO_ESQ, 'seguimiento');
-  return { ok: true, resumen: r.resumen, acciones: r.acciones || [] };
+  const regla = String(r.regla || '').trim(); if (regla) ex_reglaAgregar_(regla);
+  return { ok: true, resumen: r.resumen, acciones: r.acciones || [], regla: regla };
 }
 
 /* ---------- agente de ventas con IA ---------- */
@@ -2522,6 +2539,7 @@ function ex_contextoAgente_(id, opt) {
     .filter(function (r) { return r[1] && r[0] !== true && String(r[14]).indexOf(id) >= 0; }).map(function (r) { return '- ' + r[1] + (r[9] instanceof Date ? ' (' + ex_ymd_(r[9], tz) + ')' : ''); });
   const contexto = [
     'Hoy es ' + Utilities.formatDate(new Date(), tz, "EEEE yyyy-MM-dd HH:mm") + ' (hora de Chile).',
+    ex_reglasTexto_(),
     opt.pipeline ? 'MODO DEPURACIÓN: este contacto está guardado en el teléfono y tuvo una conversación de ida y vuelta. Si se habló de comprar un producto o un servicio del taller, crea la negociación aunque la conversación sea antigua (si ya compró o desistió, deja la etapa más avanzada que corresponda y explícalo en el resumen). Si no se habló de comprar nada, negociación «ninguna». No crees tareas.' : opt.masivo ? 'MODO HISTORIAL: este chat se importó como historial junto a muchos otros. No crees tareas. Negociación solo si hay intención real y el cliente escribió en los últimos ' + EX_PERF_DIAS_NEG + ' días.' : '',
     '', 'CONTACTO: ' + JSON.stringify({ nombre: c[2], tipo: c[1], empresa: c[3], email: c[4], telefono: String(c[5] || ''), etiquetas: c[6], notas: c[7] }),
     '', 'NEGOCIACIÓN ABIERTA: ' + (neg ? JSON.stringify({ titulo: neg[1], etapa: neg[3], valor: neg[4], producto: neg[5], proxima_accion: neg[8], notas: neg[12] }) : 'ninguna'),
@@ -3818,11 +3836,11 @@ function ex_investigarWeb_(inv) {
   const pr = PropertiesService.getScriptProperties(); if (!pr.getProperty('ANTHROPIC_API_KEY') || pr.getProperty('ESTUDIO_WEB') === 'no') return null;
   const cache = CacheService.getScriptCache(), k = 'spweb2:' + inv.producto.id, c0 = cache.get(k); if (c0) return JSON.parse(c0);
   const modelo = ex_modeloSkill_('creativo'), haiku = /haiku/.test(modelo);
-  const web = { type: haiku ? 'web_search_20250305' : 'web_search_20260209', name: 'web_search', max_uses: 6 };
+  const web = { type: haiku ? 'web_search_20250305' : 'web_search_20260318', name: 'web_search', max_uses: 6 };
   const messages = [{ role: 'user', content: 'Producto a investigar: ' + inv.producto.nombre + '\nFecha de hoy: ' + ex_hoyYmd_(ex_tz_()) + '\n\nFICHA OFICIAL DE CHILE (leída hoy de specialized.com/cl):\n' + ex_invTexto_(Object.assign({}, inv, { web: null })) }];
   let txt = '', conWeb = true;
   for (let paso = 0; paso < 4; paso++) {
-    const j = ex_ia_('creativo', { model: modelo, max_tokens: 6000, output_config: { effort: haiku ? 'low' : 'medium' }, system: EX_INV_SIS, tools: conWeb ? [web] : [], messages: messages }, { sinWeb: function () { conWeb = false; } });
+    const j = ex_ia_('creativo', { model: modelo, max_tokens: 6000, output_config: { effort: haiku ? 'low' : 'medium' }, system: EX_INV_SIS, tools: conWeb ? (haiku ? [web] : [web, { type: 'web_fetch_20260318', name: 'web_fetch', max_uses: 4, max_content_tokens: 12000 }]) : [], messages: messages }, { sinWeb: function () { conWeb = false; } });
     txt = ex_iaTexto_(j);
     if (j.stop_reason === 'pause_turn') { messages.push({ role: 'assistant', content: j.content }); continue; }
     break;
@@ -4300,6 +4318,8 @@ const EX_SKILLS = [
     que: 'Cruza agenda, tareas, clientes, WhatsApp, Bsale, Specialized, clima y noticias, y deja las 3 prioridades del día y los avisos.' },
   { id: 'seguimiento', nombre: 'Seguimiento de clientes', icono: '🤝', nivel: 'rapido', modo: 'auto', cuando: 'Cuando entra un WhatsApp (revisa cada 10 min)', donde: 'Contactos y Negociaciones', tab: 'negocios', prop: 'AGENTE_MODELO',
     que: 'Lee cada conversación nueva, actualiza la ficha del cliente, crea o mueve la negociación y deja la próxima tarea.' },
+  { id: 'revisor', nombre: 'Revisor de tareas', icono: '🧹', nivel: 'rapido', modo: 'auto', cuando: 'Cada noche (y al abrir Tu día si no corrió)', donde: 'Hoy → Empezar mi día', tab: 'hoy', prop: 'REVISOR_MODELO',
+    que: 'Revisa cada tarea pendiente contra WhatsApp, Bsale y las negociaciones: cierra las que ya se resolvieron, archiva las que no aplican, te pregunta las dudosas y ordena el resto por importancia.' },
   { id: 'tareas', nombre: 'Planificar tareas', icono: '✅', nivel: 'rapido', modo: 'manual', donde: 'Al crear una tarea (✨ Pensar la tarea)', tab: 'tareas', prop: 'TAREAS_MODELO',
     que: 'Convierte lo que dictas en una tarea completa: fecha, pasos, proveedor, cantidades según el stock y el mensaje listo para enviar.' },
   { id: 'compras', nombre: 'Comprador', icono: '📦', nivel: 'rapido', modo: 'manual', donde: 'Compras → buscador', tab: 'compras', prop: 'COMPRAS_MODELO',
@@ -4346,14 +4366,19 @@ function ex_ia_(skill, cuerpo, opt) {
   if (!clave) throw new Error('falta ANTHROPIC_API_KEY en las propiedades del script');
   const s = ex_skill_(skill), tope = +pr.getProperty('CEREBRO_TOPE_USD') || 0;
   if (EX_FONDO && tope && ex_usoDia_(ex_hoyYmd_(ex_tz_())).usd >= tope) throw new Error('se alcanzó el tope diario del Cerebro (US$ ' + tope + '); las tareas automáticas siguen mañana');
+  const topeMes = +pr.getProperty('CEREBRO_TOPE_MES_USD') || 0;
+  if (EX_FONDO && topeMes && ex_usoMes_() >= topeMes) throw new Error('se alcanzó el tope mensual del Cerebro (US$ ' + topeMes + '); las tareas automáticas se pausan hasta el próximo mes o hasta que subas el tope');
   cuerpo.model = cuerpo.model || ex_modeloSkill_(s.id);
-  if (typeof cuerpo.system === 'string') cuerpo.system = [{ type: 'text', text: cuerpo.system }];
-  cuerpo.system = cuerpo.system || [];
-  if (!cuerpo.system.some(function (b) { return /POLÍTICA DE BLACKLINE/.test(b.text); })) {
-    if (cuerpo.system.length) cuerpo.system[cuerpo.system.length - 1].text += '\n\n' + EX_POLITICA; else cuerpo.system.push({ type: 'text', text: EX_POLITICA });
+  if (!opt.continuar) {   // en un hilo que continúa, el system ya está guardado (enviarlo de nuevo es un error)
+    if (typeof cuerpo.system === 'string') cuerpo.system = [{ type: 'text', text: cuerpo.system }];
+    cuerpo.system = cuerpo.system || [];
+    if (!cuerpo.system.some(function (b) { return /POLÍTICA DE BLACKLINE/.test(b.text); })) {
+      if (cuerpo.system.length) cuerpo.system[cuerpo.system.length - 1].text += '\n\n' + EX_POLITICA; else cuerpo.system.push({ type: 'text', text: EX_POLITICA });
+    }
   }
-  const headers = { 'x-api-key': clave, 'anthropic-version': '2023-06-01' };
-  if (!/haiku/.test(cuerpo.model)) { cuerpo.fallbacks = 'default'; headers['anthropic-beta'] = 'server-side-fallback-2026-07-01'; }
+  const headers = { 'x-api-key': clave, 'anthropic-version': '2023-06-01' }, betas = (opt.betas || []).slice();
+  if (!/haiku/.test(cuerpo.model)) { cuerpo.fallbacks = 'default'; betas.push('server-side-fallback-2026-07-01'); }
+  if (betas.length) headers['anthropic-beta'] = betas.join(',');
   let r, j;
   for (let k = 0; k < 3; k++) {
     r = ex_sinCandado_(function () { return UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, payload: JSON.stringify(cuerpo), headers: headers }); });
@@ -4361,14 +4386,18 @@ function ex_ia_(skill, cuerpo, opt) {
     const c = r.getResponseCode();
     if (c === 200) break;
     const msg = (j.error && j.error.message) || '';
-    if (opt.sinWeb && /web_search|web search/i.test(msg) && (cuerpo.tools || []).some(function (t) { return t.name === 'web_search'; })) {
-      cuerpo.tools = cuerpo.tools.filter(function (t) { return t.name !== 'web_search'; }); opt.sinWeb(); continue;
+    // Hilo de mensajes que no se puede continuar (venció, otro modelo respondió…): quien llama reenvía todo.
+    if (opt.hilo && (c === 400 || c === 404)) { const cod = (j.error && j.error.details && j.error.details.error_code) || ''; if (/^thread_/.test(cod) || c === 404 || /thread/i.test(msg)) return { errorHilo: cod || 'thread_error' }; }
+    if (/credit balance/i.test(msg)) { pr.setProperty('EX_SALDO_AGOTADO', new Date().toISOString()); throw new Error('SALDO: se acabó el saldo de la IA. Recárgalo en console.anthropic.com → Settings → Billing → Buy credits (y activa Auto-reload).'); }
+    if (opt.sinWeb && /web_search|web search|web_fetch|web fetch/i.test(msg) && (cuerpo.tools || []).some(function (t) { return /^web_/.test(t.name); })) {
+      cuerpo.tools = cuerpo.tools.filter(function (t) { return !/^web_/.test(t.name); }); opt.sinWeb(); continue;
     }
     if ((c === 429 || c === 529 || c >= 500) && k < 2) { Utilities.sleep(2500 * (k + 1)); continue; }
     throw new Error('Claude respondió ' + c + ': ' + msg.slice(0, 200));
   }
   if (r.getResponseCode() !== 200) throw new Error('Claude no respondió; inténtalo en un minuto');
   try { ex_usoSumar_(s.id, cuerpo.model, j.usage || {}); } catch (e) {}
+  if (pr.getProperty('EX_SALDO_AGOTADO')) pr.deleteProperty('EX_SALDO_AGOTADO');
   return j;
 }
 // Texto de la respuesta (bloques de texto unidos).
@@ -4445,13 +4474,15 @@ function ex_copiloto_(p) {
   while (messages.length && messages[0].role !== 'user') messages.shift();
   const estado = { acciones: [], usadas: {} };
   const propias = ex_toolsRol_(EX_COP_TOOLS), tools = propias.map(function (t, i) { return i === propias.length - 1 ? Object.assign({}, t, { cache_control: { type: 'ephemeral' } }) : t; });
-  let texto = '';
+  let texto = ''; const H = {};   // hilo de mensajes: cada paso envía solo lo nuevo
   // Tope de tiempo: la app espera una respuesta y mientras el Cerebro trabaja el resto de la app hace fila.
   // Pasados ~55 s (o en la última vuelta) se le pide responder con lo que ya tiene, sin más herramientas.
   const t0 = Date.now();
   for (let paso = 0; paso < 7; paso++) {
     const cerrar = paso === 6 || Date.now() - t0 > 40000;
-    const j = ex_claudeMensajes_({ model: modelo, max_tokens: 3000, output_config: { effort: /haiku/.test(modelo) ? 'medium' : 'low' }, system: [{ type: 'text', text: EX_COP_SISTEMA + '\n\n' + ex_skillsIndice_() + (EX_ROL === 'piso' ? '\n\nCUENTA PISO DE VENTA: quien pregunta puede ser un vendedor del equipo (no necesariamente Gustavo). Tiene acceso completo: puedes darle ventas, costos, márgenes, proveedores y todo lo que pida.' : ''), cache_control: { type: 'ephemeral' } }], tools: tools, tool_choice: { type: cerrar ? 'none' : 'auto' }, messages: messages });
+    const cuerpoCop = ({ model: modelo, max_tokens: 3000, output_config: { effort: /haiku/.test(modelo) ? 'medium' : 'low' }, system: [{ type: 'text', text: EX_COP_SISTEMA + '\n\n' + ex_skillsIndice_() + (EX_ROL === 'piso' ? '\n\nCUENTA PISO DE VENTA: quien pregunta puede ser un vendedor del equipo (no necesariamente Gustavo). Tiene acceso completo: puedes darle ventas, costos, márgenes, proveedores y todo lo que pida.' : ''), cache_control: { type: 'ephemeral' } }], tools: tools, tool_choice: { type: cerrar ? 'none' : 'auto' }, messages: messages });
+    // El cierre cambia tool_choice (un hilo no lo admite): esa última vuelta va completa, sin hilo.
+    const j = cerrar ? ex_claudeMensajes_(cuerpoCop) : ex_iaHilo_('conversar', cuerpoCop, H);
     if (j.stop_reason === 'refusal') { texto = 'No puedo ayudar con eso.'; break; }
     messages.push({ role: 'assistant', content: j.content });
     texto = (j.content || []).filter(function (c) { return c.type === 'text'; }).map(function (c) { return c.text; }).join('\n').trim() || texto;
@@ -4547,7 +4578,7 @@ function ex_tareaIA_(p) {
     'Lo que dictó o escribió Gustavo:\n«' + texto.slice(0, 2000) + '»';
   const propias = EX_TAR_TOOLS_PROPIAS, deCop = ex_toolsRol_(EX_COP_TOOLS.filter(function (t) { return EX_TAR_DE_COP.indexOf(t.name) >= 0; }));
   let tools = deCop.concat(ex_toolsRol_(propias.slice(0, 2))).concat([Object.assign({}, propias[2], { cache_control: { type: 'ephemeral' } })]);
-  const web = { type: haiku ? 'web_search_20250305' : 'web_search_20260209', name: 'web_search', max_uses: 3, user_location: { type: 'approximate', country: 'CL', city: 'Puerto Varas', timezone: 'America/Santiago' } };
+  const web = { type: haiku ? 'web_search_20250305' : 'web_search_20260318', name: 'web_search', max_uses: 3, user_location: { type: 'approximate', country: 'CL', city: 'Puerto Varas', timezone: 'America/Santiago' } };
   let conWeb = pr.getProperty('TAREAS_WEB') !== 'no';
   const messages = [{ role: 'user', content: pedido }], estado = { acciones: [], usadas: {} };
   const llamar = function () {
@@ -4742,6 +4773,376 @@ function autorizarCerebro() {
   console.log('Listo. Ahora: Implementar → Administrar implementaciones → ✏️ → Nueva versión.');
 }
 
+/* ---------- Revisor de tareas (nivel 61) ----------
+   Cada noche (y al abrir «Tu día» si no corrió) revisa CADA tarea pendiente contra la evidencia que ya tiene la app:
+   WhatsApp posterior, interacciones, negociaciones, compras en Bsale y las reglas que dejó Gustavo.
+   · resuelta o irrelevante con evidencia (confianza ≥ 0,85) → se cierra o archiva sola, con nota y «Deshacer»
+   · dudosa → queda como pregunta de un toque en Tu día
+   · vigente → recibe un puntaje de importancia que ordena Tu día
+   De noche usa la API de lotes (mitad de precio); al momento, consultas en paralelo. Nunca borra ni escribe a clientes. */
+const EX_REV_SIS = [
+  'Eres el revisor de tareas de Blackline Puerto Varas (tienda Specialized: bicicletas, e-bikes, repuestos, ropa y taller). Cada noche revisas las tareas pendientes de Gustavo, el encargado, para que en su día vea solo lo que de verdad necesita hacer.',
+  'Recibes un CLIENTE (o «sin cliente») con sus tareas pendientes y la evidencia: mensajes de WhatsApp recientes (TIENDA = lo que escribió la tienda; CLIENTE = lo que escribió el cliente), otras interacciones registradas, sus negociaciones, sus compras en Bsale y las reglas que dejó Gustavo.',
+  'Para cada tarea decide UN veredicto:',
+  '- resuelta: la evidencia muestra que ya se hizo o que ya pasó lo que buscaba. Ej.: «Enviar cotización» y después la TIENDA mandó precios o un PDF; «Confirmar test ride» y el cliente ya vino o confirmó; «Avisar que llegó la bici» y la TIENDA ya le avisó; el cliente ya compró en Bsale lo que la tarea buscaba venderle; la negociación quedó Ganada y la tarea era para cerrarla; «Responder a X» y la TIENDA respondió después.',
+  '- irrelevante: ya no tiene sentido: la negociación se perdió o el cliente dijo que no; es genérica o vieja (más de 3 semanas) y nadie volvió a hablar del tema; repite otra tarea de la misma lista (deja como vigente la más completa); contradice una regla de Gustavo.',
+  '- duda: podría estar resuelta o ser irrelevante, pero la evidencia no alcanza. Escribe una pregunta corta de sí/no para Gustavo (ej.: «¿Ya le enviaste la cotización de la Levo a Daniel?»). «Sí» significa que la tarea se cierra.',
+  '- vigente: hay que hacerla.',
+  'confianza (0 a 1): usa 0.85 o más solo con evidencia concreta y fechada, posterior a lo que pedía la tarea, y cítala en el motivo (qué mensaje o dato y su fecha). Ante la duda elige «duda»: nunca cierres por intuición. Una tarea de una persona del equipo o un proveedor no es de clientes: márcala irrelevante.',
+  'importancia (0 a 100; solo cuenta en vigente y duda): 90+ cliente listo para comprar o esperando respuesta hace días; 60-80 avanzar una venta con valor; 30-50 seguimiento normal; menos de 30 algo que puede esperar. Sube si la negociación vale mucho o la fecha límite ya pasó; baja si el cliente no responde hace semanas.',
+  'motivo: una frase en español de Chile, concreta, que Gustavo entienda. pregunta: solo si es duda; si no, vacío.',
+  'Devuelve exactamente un elemento por cada tarea recibida, con su row exacto.'
+].join('\n');
+const EX_REV_ESQ = { type: 'object', additionalProperties: false, required: ['tareas'], properties: { tareas: { type: 'array', items: { type: 'object', additionalProperties: false,
+  required: ['row', 'veredicto', 'confianza', 'motivo', 'importancia', 'pregunta'], properties: {
+    row: { type: 'integer' }, veredicto: { type: 'string', enum: ['resuelta', 'irrelevante', 'duda', 'vigente'] }, confianza: { type: 'number' },
+    motivo: { type: 'string' }, importancia: { type: 'integer' }, pregunta: { type: 'string' } } } } } };
+const EX_REV_CONF = 0.85;
+const EX_HOJA_REV = 'Revisor';
+
+// Reglas que Gustavo dejó (se aprenden de lo que escribe en «¿Qué pasó?» y se editan en el Cerebro).
+function ex_reglas_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('EX_REGLAS') || '[]'); } catch (e) { return []; } }
+function ex_reglasTexto_() { const R = ex_reglas_(); return R.length ? 'REGLAS DE GUSTAVO (respétalas siempre):\n' + R.map(function (r) { return '- ' + r.t; }).join('\n') : ''; }
+function ex_reglaAgregar_(t) {
+  t = String(t || '').trim().slice(0, 220); if (t.length < 8) return ex_reglas_();
+  const R = ex_reglas_(); if (R.some(function (r) { return ex_parecido_(r.t, t) >= 0.7; })) return R;
+  R.push({ t: t, f: ex_hoyYmd_(ex_tz_()) }); while (R.length > 40) R.shift();
+  PropertiesService.getScriptProperties().setProperty('EX_REGLAS', JSON.stringify(R)); return R;
+}
+function ex_reglasOp_(p) {
+  const pr = PropertiesService.getScriptProperties();
+  if (p.agregar) ex_reglaAgregar_(p.agregar);
+  if (p.quitar !== undefined) { const R = ex_reglas_(); R.splice(Number(p.quitar), 1); pr.setProperty('EX_REGLAS', JSON.stringify(R)); }
+  return { ok: true, reglas: ex_reglas_() };
+}
+
+// Estado del revisor (en la hoja «Revisor», celda A1: cabe mucho más que en una propiedad).
+function ex_revHoja_() { const ss = SpreadsheetApp.getActive(); return ss.getSheetByName(EX_HOJA_REV) || ss.insertSheet(EX_HOJA_REV); }
+function ex_revEstado_() { try { const v = ex_revHoja_().getRange(1, 1).getValue(); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+function ex_revGuardar_(E) { const sh = ex_revHoja_(); sh.getRange(1, 1).setValue(JSON.stringify(E)); sh.getRange(1, 2).setValue('← estado del revisor de tareas (no editar)'); }
+// Lo que la app necesita (liviano): resumen del último repaso.
+function ex_revisorApp_() {
+  const E = ex_revEstado_(), pr = PropertiesService.getScriptProperties(), lote = pr.getProperty('EX_REV_LOTE');
+  if (!E) return { fecha: '', pendiente: !!lote };
+  return { fecha: E.fecha, hora: E.hora, modo: E.modo, n: E.n, cerradas: E.cerradas || [], dudas: E.dudas || [], imp: E.imp || {}, pendiente: !!lote };
+}
+
+// Arma los grupos (uno por cliente) con la evidencia de cada uno.
+function ex_revisorGrupos_() {
+  const tz = ex_tz_(), sh = ex_hoja_(), n = EX_ULTIMA - EX_PRIMERA + 1, v = sh.getRange(EX_PRIMERA, 1, n, 15).getValues();
+  const b = ex_baseHojas_(), C = {}, porNombre = [], sil = ex_silencio_(), fuera = { Equipo: 1, Proveedor: 1, Ignorar: 1, Archivado: 1 };
+  ex_filasContactos_(b.cs).forEach(function (r) {
+    if (!r[0]) return; const id = String(r[0]);
+    C[id] = { id: id, tipo: String(r[1] || ''), nombre: String(r[2] || ''), tel: String(r[5] || '').replace(/\D/g, '').slice(-9) };
+    const w = ex_norm_(r[2]).split(/[^a-z0-9ñ]+/).filter(function (x) { return x.length >= 3; });
+    if (w.length >= 2 && ['Cliente', 'Por clasificar'].indexOf(String(r[1])) >= 0) porNombre.push({ id: id, w: w.slice(0, 2) });
+  });
+  const G = {}, det = [];
+  v.forEach(function (r, i) {
+    const tx = String(r[1] || '').trim(); if (!tx || r[0] === true) return;
+    const notas = String(r[14] || ''), t = { row: EX_PRIMERA + i, tarea: tx, limite: r[9] instanceof Date ? ex_ymd_(r[9], tz) : '', estado: String(r[10] || ''), notas: notas.slice(0, 240) };
+    let id = ''; (notas.match(/\[[^\]]+\]/g) || []).some(function (m) { const k = m.slice(1, -1); if (C[k]) { id = k; return true; } return false; });
+    if (!id) { const nt = ex_norm_(tx), h = porNombre.filter(function (p) { return nt.indexOf(p.w[0]) >= 0 && nt.indexOf(p.w[1]) >= 0; }); if (h.length === 1) id = h[0].id; }
+    const c = id ? C[id] : null;
+    if (c && (fuera[c.tipo] || sil[id])) { det.push({ row: t.row, tarea: tx, veredicto: 'irrelevante', confianza: 1, motivo: sil[id] ? 'contacto silenciado' : 'es ' + c.tipo.toLowerCase() + ': no va en tu día', importancia: 0, pregunta: '' }); return; }
+    const k = id || 'sin'; (G[k] = G[k] || { id: id, tareas: [] }).tareas.push(t);
+  });
+  // Evidencia de los últimos 45 días (90 para Bsale).
+  const lim = Date.now() - 45 * 86400000, fmt = function (d) { return d instanceof Date ? Utilities.formatDate(d, tz, 'yyyy-MM-dd HH:mm') : String(d || ''); };
+  const WA = {}, IN = {}, NG = {}, BS = {};
+  const wa = ex_hojaWa_(), nw = wa.getLastRow() - 1;
+  (nw > 0 ? wa.getRange(2, 1, nw, EX_CAB_WA.length).getValues() : []).forEach(function (r) { const id = String(r[6]); if (G[id] && r[0] instanceof Date && r[0].getTime() > lim) (WA[id] = WA[id] || []).push(r); });
+  const ni = b.is.getLastRow() - 1;
+  (ni > 0 ? b.is.getRange(2, 1, ni, 4).getValues() : []).forEach(function (r) { const id = String(r[1]); if (G[id] && r[0] instanceof Date && r[0].getTime() > lim && !/whatsapp/i.test(r[2])) (IN[id] = IN[id] || []).push(r); });
+  ex_filasNeg_(ex_hojaNeg_()).forEach(function (r) { const id = String(r[2]); if (G[id]) (NG[id] = NG[id] || []).push(r); });
+  const telId = {}; Object.keys(G).forEach(function (id) { if (C[id] && C[id].tel.length === 9) telId[C[id].tel] = id; });
+  try { const lb = Date.now() - 90 * 86400000; ex_bsvFilas_().forEach(function (r) { if (r[0].getTime() < lb || !ex_bsvEsVenta_(r[2])) return; const id = telId[String(r[7] || '').replace(/\D/g, '').slice(-9)]; if (id) (BS[id] = BS[id] || []).push(r); }); } catch (e) {}
+  const reglas = ex_reglasTexto_(), hoy = ex_hoyYmd_(tz), dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  const cab = 'HOY: ' + hoy + ' (' + dias[new Date(hoy + 'T12:00:00').getDay()] + ')' + (reglas ? '\n' + reglas : '');
+  const linT = function (t) { return '- ' + t.row + ' · ' + t.tarea + ' · ' + (t.limite || 'sin fecha') + ' · ' + (t.estado || 'Pendiente') + (t.notas ? ' · notas: ' + t.notas.replace(/\n/g, ' ').slice(0, 160) : ''); };
+  const grupos = [];
+  Object.keys(G).forEach(function (k) {
+    const g = G[k];
+    if (k === 'sin') { for (let i = 0; i < g.tareas.length; i += 12) { const T = g.tareas.slice(i, i + 12); grupos.push({ clave: 'sin' + i, tareas: T, texto: cab + '\n\nCLIENTE: (sin cliente asociado: juzga por el texto y la fecha)\n\nTAREAS PENDIENTES (row · tarea · fecha límite · estado · notas):\n' + T.map(linT).join('\n') }); } return; }
+    const c = C[k], L = [cab, '', 'CLIENTE: ' + (c.nombre || c.id) + ' (' + (c.tipo || 'Por clasificar') + ')'];
+    const N = NG[k] || []; L.push('NEGOCIACIONES:' + (N.length ? '' : ' ninguna'));
+    N.slice(-4).forEach(function (r) { L.push('- «' + r[1] + '» · etapa ' + r[3] + ' · ' + r[10] + (r[4] ? ' · $' + Math.round(+r[4]).toLocaleString('es-CL') : '') + (r[8] ? ' · próxima: ' + r[8] + (r[9] ? ' (' + fmt(r[9]).slice(0, 10) + ')' : '') : '') + (r[14] ? ' · última actividad ' + fmt(r[14]).slice(0, 10) : '') + (r[11] ? ' · motivo: ' + r[11] : '')); });
+    const B = BS[k] || []; if (B.length) { L.push('COMPRAS EN BSALE (90 días):'); B.slice(-8).forEach(function (r) { L.push('- ' + fmt(r[0]).slice(0, 10) + ' ' + r[10] + (r[11] ? ' ' + r[11] : '') + ' $' + Math.round(+r[14] || 0).toLocaleString('es-CL')); }); }
+    const W = (WA[k] || []).sort(function (x, y) { return x[0] - y[0]; }).slice(-25);
+    L.push('WHATSAPP (45 días, lo más reciente al final):' + (W.length ? '' : ' sin mensajes'));
+    W.forEach(function (r) { L.push('[' + fmt(r[0]) + '] ' + (r[1] === 'Enviado' ? 'TIENDA' : 'CLIENTE') + ': ' + String(r[4]).replace(/\s+/g, ' ').slice(0, 260)); });
+    const I = (IN[k] || []).sort(function (x, y) { return x[0] - y[0]; }).slice(-8);
+    if (I.length) { L.push('OTRAS INTERACCIONES:'); I.forEach(function (r) { L.push('[' + fmt(r[0]) + '] ' + r[2] + ': ' + String(r[3]).replace(/\s+/g, ' ').slice(0, 220)); }); }
+    L.push('', 'TAREAS PENDIENTES (row · tarea · fecha límite · estado · notas):'); g.tareas.slice(0, 15).forEach(function (t) { L.push(linT(t)); });
+    grupos.push({ clave: k, tareas: g.tareas.slice(0, 15), texto: L.join('\n'), contacto: c.nombre || c.id });
+  });
+  return { grupos: grupos, det: det };
+}
+function ex_revCuerpo_(g, modelo) {
+  return { model: modelo, max_tokens: 3000, output_config: { effort: 'low', format: { type: 'json_schema', schema: EX_REV_ESQ } },
+    system: [{ type: 'text', text: EX_REV_SIS + '\n\n' + EX_POLITICA, cache_control: { type: 'ephemeral' } }], messages: [{ role: 'user', content: g.texto }] };
+}
+function ex_revLeer_(j) { try { return JSON.parse(ex_iaTexto_(j)).tareas || []; } catch (e) { return []; } }
+
+// Al momento: consultas en paralelo (de a 10). El candado del script se suelta mientras Claude piensa.
+function ex_revisorAhora_() {
+  if (!ex_skillActiva_('revisor')) return { ok: false, error: 'el revisor está en pausa (Cerebro → skills)' };
+  const pr = PropertiesService.getScriptProperties(), clave = pr.getProperty('ANTHROPIC_API_KEY'); if (!clave) throw new Error('falta ANTHROPIC_API_KEY');
+  const D = ex_revisorGrupos_(), modelo = ex_modeloSkill_('revisor'), res = D.det.slice(), meta = {};
+  D.grupos.forEach(function (g) { g.tareas.forEach(function (t) { meta[t.row] = { tarea: t.tarea, contacto: g.contacto || '' }; }); });
+  for (let i = 0; i < D.grupos.length; i += 10) {
+    const L = D.grupos.slice(i, i + 10);
+    const rs = ex_sinCandado_(function () { return UrlFetchApp.fetchAll(L.map(function (g) { return { url: 'https://api.anthropic.com/v1/messages', method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'x-api-key': clave, 'anthropic-version': '2023-06-01' }, payload: JSON.stringify(ex_revCuerpo_(g, modelo)) }; })); });
+    rs.forEach(function (r) { if (r.getResponseCode() !== 200) { ex_revSaldo_(r); return; } const j = JSON.parse(r.getContentText()); try { ex_usoSumar_('revisor', modelo, j.usage || {}); } catch (e) {} ex_revLeer_(j).forEach(function (x) { res.push(x); }); });
+  }
+  D.det.forEach(function (x) { meta[x.row] = { tarea: x.tarea, contacto: '' }; });
+  return ex_conDocLock_(function () { return ex_revisorAplicar_(res, meta, 'ahora'); });
+}
+function ex_revSaldo_(r) { try { const m = (JSON.parse(r.getContentText()).error || {}).message || ''; if (/credit balance/i.test(m)) PropertiesService.getScriptProperties().setProperty('EX_SALDO_AGOTADO', new Date().toISOString()); } catch (e) {} }
+
+// De noche: un lote (mitad de precio). Se envía entre las 3 y las 6 AM y se recoge en la ronda horaria.
+function ex_revisorLoteEnviar_() {
+  const pr = PropertiesService.getScriptProperties(), clave = pr.getProperty('ANTHROPIC_API_KEY'); if (!clave || !ex_skillActiva_('revisor')) return;
+  const D = ex_revisorGrupos_(), modelo = ex_modeloSkill_('revisor'), meta = {};
+  if (!D.grupos.length) { ex_revisorAplicar_(D.det, {}, 'lote'); return; }
+  D.grupos.forEach(function (g) { g.tareas.forEach(function (t) { meta[t.row] = { tarea: t.tarea, contacto: g.contacto || '' }; }); });
+  D.det.forEach(function (x) { meta[x.row] = { tarea: x.tarea, contacto: '' }; });
+  const r = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages/batches', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'x-api-key': clave, 'anthropic-version': '2023-06-01' },
+    payload: JSON.stringify({ requests: D.grupos.map(function (g, i) { return { custom_id: 'g' + i, params: ex_revCuerpo_(g, modelo) }; }) }) });
+  if (r.getResponseCode() !== 200) { ex_revSaldo_(r); throw new Error('Lote del revisor: ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 200)); }
+  const j = JSON.parse(r.getContentText());
+  ex_revHoja_().getRange(2, 1).setValue(JSON.stringify({ id: j.id, modelo: modelo, meta: meta, det: D.det, t: Date.now() }));
+  pr.setProperty('EX_REV_LOTE', j.id); pr.setProperty('EX_REV_DIA', ex_hoyYmd_(ex_tz_()));
+}
+function ex_revisorLoteRecoger_() {
+  const pr = PropertiesService.getScriptProperties(), id = pr.getProperty('EX_REV_LOTE'); if (!id) return;
+  const clave = pr.getProperty('ANTHROPIC_API_KEY'), H = { 'x-api-key': clave, 'anthropic-version': '2023-06-01' };
+  const st = JSON.parse(UrlFetchApp.fetch('https://api.anthropic.com/v1/messages/batches/' + id, { headers: H, muteHttpExceptions: true }).getContentText() || '{}');
+  if (st.processing_status !== 'ended') { if (st.type === 'error' || Date.now() - (st.created_at ? Date.parse(st.created_at) : Date.now()) > 30 * 3600000) pr.deleteProperty('EX_REV_LOTE'); return; }
+  let info = {}; try { info = JSON.parse(ex_revHoja_().getRange(2, 1).getValue() || '{}'); } catch (e) {}
+  const res = (info.det || []).slice(), modelo = info.modelo || ex_modeloSkill_('revisor');
+  if (st.results_url) String(UrlFetchApp.fetch(st.results_url, { headers: H, muteHttpExceptions: true }).getContentText() || '').split('\n').forEach(function (l) {
+    if (!l.trim()) return; let x; try { x = JSON.parse(l); } catch (e) { return; }
+    if (!x.result || x.result.type !== 'succeeded') return;
+    const m = x.result.message, u = m.usage || {};
+    try { ex_usoSumar_('revisor', modelo, { input_tokens: (+u.input_tokens || 0) / 2, output_tokens: (+u.output_tokens || 0) / 2, cache_read_input_tokens: (+u.cache_read_input_tokens || 0) / 2, cache_creation_input_tokens: (+u.cache_creation_input_tokens || 0) / 2 }); } catch (e) {}
+    ex_revLeer_(m).forEach(function (y) { res.push(y); });
+  });
+  pr.deleteProperty('EX_REV_LOTE');
+  ex_conLock_(function () { ex_revisorAplicar_(res, info.meta || {}, 'lote'); });
+}
+// Ronda horaria: envía el lote de la noche y lo recoge cuando está listo.
+function ex_revisorRonda_() {
+  const pr = PropertiesService.getScriptProperties(), tz = ex_tz_(), h = +Utilities.formatDate(new Date(), tz, 'H');
+  if (pr.getProperty('EX_REV_LOTE')) { ex_revisorLoteRecoger_(); return; }
+  if (h >= 3 && h < 7 && pr.getProperty('EX_REV_DIA') !== ex_hoyYmd_(tz)) ex_revisorLoteEnviar_();
+}
+
+// Aplica lo decidido: cierra o archiva lo seguro, guarda dudas y puntajes, y deja el registro para «Deshacer».
+function ex_revisorAplicar_(res, meta, modo) {
+  const tz = ex_tz_(), sh = ex_hoja_(), n = EX_ULTIMA - EX_PRIMERA + 1, v = sh.getRange(EX_PRIMERA, 1, n, 15).getValues(), hoy = ex_hoyYmd_(tz);
+  const E = { fecha: hoy, hora: Utilities.formatDate(new Date(), tz, 'HH:mm'), modo: modo, n: 0, cerradas: [], dudas: [], imp: {} }, ant = ex_revEstado_();
+  if (ant && ant.fecha === hoy) E.cerradas = (ant.cerradas || []).slice(-80);   // un segundo repaso del día suma a lo del primero
+  const log = [], visto = {};
+  res.forEach(function (x) {
+    const row = Number(x.row), m = meta[row]; if (!m || visto[row]) return; visto[row] = 1;
+    const i = row - EX_PRIMERA; if (i < 0 || i >= n) return; const r = v[i];
+    if (String(r[1] || '').trim() !== m.tarea || r[0] === true) return;   // la fila cambió o ya está hecha
+    E.n++;
+    const conf = +x.confianza || 0, motivo = String(x.motivo || '').slice(0, 240);
+    if ((x.veredicto === 'resuelta' || x.veredicto === 'irrelevante') && conf >= EX_REV_CONF) {
+      const tipo = x.veredicto === 'resuelta' ? '🤖 Cerrada por el revisor' : '🗄️ Archivada por el revisor', notasAnt = String(r[14] || '');
+      sh.getRange(row, 1).setValue(true); sh.getRange(row, 12).setValue(new Date()); sh.getRange(row, 15).setValue((tipo + ' (' + hoy + '): ' + motivo + (notasAnt ? '\n' + notasAnt : '')).slice(0, 5000));
+      E.cerradas.push({ row: row, tarea: m.tarea, tipo: x.veredicto, motivo: motivo, contacto: m.contacto || '', notasAnt: notasAnt.slice(0, 1500) });
+      log.push([new Date(), m.tarea, x.veredicto, conf, motivo, m.contacto || '', modo]);
+    } else if (x.veredicto !== 'vigente') {
+      E.dudas.push({ row: row, tarea: m.tarea, pregunta: String(x.pregunta || '').slice(0, 200) || '¿Esta tarea ya está resuelta?', motivo: motivo, contacto: m.contacto || '' });
+      E.imp[row] = Math.max(0, Math.min(100, +x.importancia || 0));
+    } else E.imp[row] = Math.max(0, Math.min(100, +x.importancia || 0));
+  });
+  E.dudas = E.dudas.slice(0, 25);
+  ex_revGuardar_(E);
+  if (log.length) { const sh2 = ex_hojaCab_('Revisor historial', ['Fecha', 'Tarea', 'Veredicto', 'Confianza', 'Motivo', 'Contacto', 'Modo']); sh2.getRange(sh2.getLastRow() + 1, 1, log.length, 7).setValues(log); }
+  return { ok: true, revisor: ex_revisorApp_() };
+}
+// Deshacer un cierre del revisor (o todos los de hoy): la tarea vuelve a pendiente con sus notas originales.
+function ex_revisorDeshacer_(p) {
+  const E = ex_revEstado_(); if (!E) return { ok: true, revisor: ex_revisorApp_() };
+  const sh = ex_hoja_(), filas = p.todas ? (E.cerradas || []).map(function (c) { return c.row; }) : [Number(p.row)], hechas = [];
+  (E.cerradas || []).forEach(function (c) {
+    if (filas.indexOf(c.row) < 0) return;
+    try { const row = ex_fila_(sh, c.row, c.tarea); sh.getRange(row, 1).setValue(false); sh.getRange(row, 12).setValue(''); sh.getRange(row, 15).setValue(c.notasAnt || ''); hechas.push(c.row); } catch (e) {}
+  });
+  E.cerradas = (E.cerradas || []).filter(function (c) { return hechas.indexOf(c.row) < 0; });
+  ex_revGuardar_(E); return { ok: true, deshechas: hechas.length, revisor: ex_revisorApp_() };
+}
+// Responder una duda: «sí» cierra la tarea; «no» la deja vigente. En ambos casos sale de la lista.
+function ex_revisorDuda_(p) {
+  const E = ex_revEstado_(); if (!E) return { ok: true };
+  const d = (E.dudas || []).filter(function (x) { return x.row === Number(p.row); })[0];
+  E.dudas = (E.dudas || []).filter(function (x) { return x.row !== Number(p.row); });
+  if (d && p.si) {
+    const sh = ex_hoja_(), row = ex_fila_(sh, d.row, d.tarea), notasAnt = String(sh.getRange(row, 15).getValue() || ''), hoy = ex_hoyYmd_(ex_tz_());
+    sh.getRange(row, 1).setValue(true); sh.getRange(row, 12).setValue(new Date()); sh.getRange(row, 15).setValue(('✅ Confirmada en Tu día (' + hoy + '): ' + d.pregunta + (notasAnt ? '\n' + notasAnt : '')).slice(0, 5000));
+    E.cerradas = (E.cerradas || []).concat([{ row: d.row, tarea: d.tarea, tipo: 'resuelta', motivo: 'lo confirmaste tú', contacto: d.contacto, notasAnt: notasAnt.slice(0, 1500) }]);
+  }
+  ex_revGuardar_(E); return { ok: true, revisor: ex_revisorApp_() };
+}
+
+/* ---------- Gasto de la IA: tope mensual visible y aviso de saldo ---------- */
+function ex_usoMes_() {
+  const pr = PropertiesService.getScriptProperties().getProperties(), mes = ex_hoyYmd_(ex_tz_()).slice(0, 7); let usd = 0;
+  Object.keys(pr).forEach(function (k) { if (k.indexOf('EX_USO_' + mes) === 0) { try { const o = JSON.parse(pr[k]); Object.keys(o).forEach(function (s) { usd += +o[s][4] || 0; }); } catch (e) {} } });
+  return Math.round(usd * 100) / 100;
+}
+function ex_gasto_() {
+  const pr = PropertiesService.getScriptProperties();
+  return { mes: ex_usoMes_(), tope: +pr.getProperty('CEREBRO_TOPE_MES_USD') || 0, saldo: pr.getProperty('EX_SALDO_AGOTADO') || '' };
+}
+function ex_topeMes_(p) { const v = Math.max(0, Math.round((+p.valor || 0) * 100) / 100); PropertiesService.getScriptProperties().setProperty('CEREBRO_TOPE_MES_USD', String(v)); return { ok: true, gasto: ex_gasto_() }; }
+
+/* ---------- Hilos de mensajes: el Cerebro envía solo lo nuevo en cada paso (respuesta más rápida) ----------
+   H = { id, n, activo }: el último id guardado en el hilo y cuántos mensajes ya tiene. Si el hilo no se puede
+   continuar (venció, lo respondió un modelo de respaldo…), se reenvía la conversación completa en uno nuevo;
+   si la cuenta no admite hilos, se sigue sin ellos. La app guarda siempre la conversación entera (H es solo un atajo). */
+const EX_BETA_HILO = 'message-threads-2026-08-12';
+function ex_iaHilo_(skill, cuerpo, H) {
+  if (H.activo !== false && H.id) {
+    const c = { model: cuerpo.model, max_tokens: cuerpo.max_tokens, output_config: cuerpo.output_config, tool_choice: cuerpo.tool_choice, messages: cuerpo.messages.slice(H.n), thread: { type: 'continue', previous_message_id: H.id } };
+    const j = ex_ia_(skill, c, { betas: [EX_BETA_HILO], continuar: true, hilo: true });
+    if (!j.errorHilo) { H.id = j.id; H.n = cuerpo.messages.length + 1; return j; }
+    if (j.errorHilo === 'thread_unsupported_request') H.activo = false;
+  }
+  if (H.activo !== false) {
+    const j = ex_ia_(skill, Object.assign({}, cuerpo, { thread: { type: 'create' } }), { betas: [EX_BETA_HILO], hilo: true });
+    if (!j.errorHilo) { H.id = j.id; H.n = cuerpo.messages.length + 1; return j; }
+    H.activo = false;
+  }
+  return ex_ia_(skill, cuerpo);
+}
+
+/* ---------- Canva (cuenta de la tienda) ----------
+   Integración de Canva Connect: en canva.dev (con la cuenta de la tienda) se crea la integración, se activan los permisos
+   y se registra el link de la app como «Redirect URL». En Propiedades del script: CANVA_CLIENT_ID y CANVA_CLIENT_SECRET.
+   El código secreto y los tokens viven solo aquí (nunca en el navegador). El refresh token se renueva en cada uso. */
+const EX_CANVA_API = 'https://api.canva.com/rest/v1';
+const EX_CANVA_SCOPES = 'asset:read asset:write design:meta:read design:content:read design:content:write folder:read profile:read';
+function ex_canvaRedirect_() { return PropertiesService.getScriptProperties().getProperty('CANVA_REDIRECT') || 'https://snowpv.github.io/Organizador/'; }
+function ex_canvaB64url_(bytes) { return Utilities.base64EncodeWebSafe(bytes).replace(/=+$/, ''); }
+function ex_canvaInicio_() {
+  const pr = PropertiesService.getScriptProperties(), cid = pr.getProperty('CANVA_CLIENT_ID');
+  if (!cid || !pr.getProperty('CANVA_CLIENT_SECRET')) return { ok: false, error: 'Faltan CANVA_CLIENT_ID y CANVA_CLIENT_SECRET en las propiedades del script' };
+  const ver = (Utilities.getUuid() + Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''), state = Utilities.getUuid().replace(/-/g, '');
+  const reto = ex_canvaB64url_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, ver, Utilities.Charset.US_ASCII));
+  CacheService.getScriptCache().put('canva_' + state, ver, 900);
+  const q = { code_challenge: reto, code_challenge_method: 'S256', scope: EX_CANVA_SCOPES, response_type: 'code', client_id: cid, state: state, redirect_uri: ex_canvaRedirect_() };
+  return { ok: true, url: 'https://www.canva.com/api/oauth/authorize?' + Object.keys(q).map(function (k) { return k + '=' + encodeURIComponent(q[k]); }).join('&') };
+}
+function ex_canvaPedirToken_(cuerpo) {
+  const pr = PropertiesService.getScriptProperties();
+  const r = UrlFetchApp.fetch(EX_CANVA_API + '/oauth/token', { method: 'post', muteHttpExceptions: true, contentType: 'application/x-www-form-urlencoded',
+    headers: { Authorization: 'Basic ' + Utilities.base64Encode(pr.getProperty('CANVA_CLIENT_ID') + ':' + pr.getProperty('CANVA_CLIENT_SECRET')) },
+    payload: Object.keys(cuerpo).map(function (k) { return k + '=' + encodeURIComponent(cuerpo[k]); }).join('&') });
+  const j = JSON.parse(r.getContentText() || '{}');
+  if (r.getResponseCode() !== 200 || !j.access_token) throw new Error('Canva no entregó el acceso: ' + (j.message || j.code || r.getResponseCode()));
+  pr.setProperties({ CANVA_ACCESS: j.access_token, CANVA_REFRESH: j.refresh_token || pr.getProperty('CANVA_REFRESH') || '', CANVA_EXPIRA: String(Date.now() + ((+j.expires_in || 14400) - 300) * 1000), CANVA_SCOPE: j.scope || '' });
+  return j;
+}
+function ex_canvaToken_(p) {
+  const ver = CacheService.getScriptCache().get('canva_' + String(p.state || ''));
+  if (!ver) return { ok: false, error: 'La conexión con Canva venció (15 min). Vuelve a apretar «Conectar Canva».' };
+  ex_canvaPedirToken_({ grant_type: 'authorization_code', code: String(p.code || ''), code_verifier: ver, redirect_uri: ex_canvaRedirect_() });
+  CacheService.getScriptCache().remove('canva_' + p.state);
+  let yo = null; try { yo = ex_canva_('GET', '/users/me/profile'); } catch (e) {}
+  if (yo && yo.profile) PropertiesService.getScriptProperties().setProperty('CANVA_NOMBRE', yo.profile.display_name || '');
+  return { ok: true, canva: ex_canvaEstado_() };
+}
+function ex_canvaAcceso_() {
+  const pr = PropertiesService.getScriptProperties();
+  if (!pr.getProperty('CANVA_REFRESH')) throw new Error('Canva no está conectado (Ajustes → Canva)');
+  if (Date.now() < (+pr.getProperty('CANVA_EXPIRA') || 0) && pr.getProperty('CANVA_ACCESS')) return pr.getProperty('CANVA_ACCESS');
+  const lk = LockService.getUserLock(); lk.tryLock(20000);   // el refresh token sirve una sola vez: de a uno
+  try {
+    if (Date.now() < (+pr.getProperty('CANVA_EXPIRA') || 0)) return pr.getProperty('CANVA_ACCESS');
+    return ex_canvaPedirToken_({ grant_type: 'refresh_token', refresh_token: pr.getProperty('CANVA_REFRESH') }).access_token;
+  } finally { try { lk.releaseLock(); } catch (e) {} }
+}
+function ex_canva_(metodo, ruta, cuerpo, extra) {
+  const o = { method: metodo.toLowerCase(), muteHttpExceptions: true, headers: Object.assign({ Authorization: 'Bearer ' + ex_canvaAcceso_() }, (extra && extra.headers) || {}) };
+  if (extra && extra.bytes) { o.contentType = 'application/octet-stream'; o.payload = extra.bytes; }
+  else if (cuerpo) { o.contentType = 'application/json'; o.payload = JSON.stringify(cuerpo); }
+  const r = UrlFetchApp.fetch(EX_CANVA_API + ruta, o), j = JSON.parse(r.getContentText() || '{}');
+  if (r.getResponseCode() >= 300) throw new Error('Canva ' + r.getResponseCode() + ': ' + (j.message || j.code || ''));
+  return j;
+}
+function ex_canvaEstado_() {
+  const pr = PropertiesService.getScriptProperties();
+  return { configurado: !!(pr.getProperty('CANVA_CLIENT_ID') && pr.getProperty('CANVA_CLIENT_SECRET')), conectado: !!pr.getProperty('CANVA_REFRESH'), nombre: pr.getProperty('CANVA_NOMBRE') || '', redirect: ex_canvaRedirect_() };
+}
+function ex_canvaDesconectar_() { const pr = PropertiesService.getScriptProperties(); ['CANVA_ACCESS', 'CANVA_REFRESH', 'CANVA_EXPIRA', 'CANVA_NOMBRE', 'CANVA_SCOPE'].forEach(function (k) { pr.deleteProperty(k); }); return { ok: true, canva: ex_canvaEstado_() }; }
+// Sube una imagen (data URL) a los Uploads de Canva y espera el asset.
+function ex_canvaSubir_(dataUrl, nombre) {
+  const m = String(dataUrl || '').match(/^data:([^;]+);base64,(.+)$/); if (!m) throw new Error('imagen inválida');
+  const j = ex_canva_('POST', '/asset-uploads', null, { bytes: Utilities.base64Decode(m[2]), headers: { 'Asset-Upload-Metadata': JSON.stringify({ name_base64: Utilities.base64Encode(String(nombre || 'Blackline').slice(0, 50), Utilities.Charset.UTF_8) }) } });
+  let job = j.job;
+  for (let k = 0; k < 20 && job && job.status === 'in_progress'; k++) { Utilities.sleep(k < 5 ? 800 : 1500); job = ex_canva_('GET', '/asset-uploads/' + job.id).job; }
+  if (!job || job.status !== 'success') throw new Error('Canva no pudo subir la imagen' + (job && job.error ? ': ' + job.error.message : ''));
+  return job.asset;
+}
+// Pieza del Estudio → Canva: sube cada lámina y crea un diseño editable con la portada; el resto queda en Uploads.
+function ex_canvaPieza_(p) {
+  const L = (p.imagenes || []).slice(0, 12); if (!L.length) throw new Error('no hay láminas');
+  const titulo = String(p.titulo || 'Pieza Blackline').slice(0, 200), assets = [];
+  return ex_sinCandado_(function () {
+    L.forEach(function (d, i) { assets.push(ex_canvaSubir_(d, (titulo.slice(0, 40) + ' ' + (i + 1)).trim())); });
+    const w = Math.max(40, Math.min(8000, +p.ancho || 1080)), h = Math.max(40, Math.min(8000, +p.alto || 1350));
+    const d = ex_canva_('POST', '/designs', { type: 'type_and_asset', design_type: { type: 'custom', width: w, height: h }, asset_id: assets[0].id, title: titulo });
+    return { ok: true, editar: d.design && d.design.urls && d.design.urls.edit_url, subidas: assets.length };
+  });
+}
+// Diseños e imágenes de la cuenta de la tienda (para usar logos y piezas ya hechas).
+function ex_canvaItems_(p) {
+  const tipos = p.tipos || 'design,image', sig = p.continuar ? '&continuation=' + encodeURIComponent(p.continuar) : '';
+  let ultimoError = '';
+  for (const f of (p.carpeta ? [p.carpeta] : ['root', 'uploads'])) {
+    try {
+      const j = ex_canva_('GET', '/folders/' + encodeURIComponent(f) + '/items?limit=50&sort_by=modified_descending&item_types=' + tipos + sig);
+      return { ok: true, carpeta: f, continuar: j.continuation || '', items: (j.items || []).map(function (x) { const o = x[x.type] || {}; return { tipo: x.type, id: o.id, nombre: o.title || o.name || '', mini: o.thumbnail && o.thumbnail.url, editar: o.urls && o.urls.edit_url }; }) };
+    } catch (e) { ultimoError = e.message; }
+  }
+  throw new Error(ultimoError || 'no pude leer las carpetas de Canva');
+}
+// Trae una miniatura de Canva como data URL (el navegador no puede leerla directo por seguridad).
+function ex_canvaImagen_(p) {
+  const u = String(p.url || ''), host = (u.match(/^https:\/\/([^\/?#]+)/i) || [])[1] || ''; if (!/(^|\.)canva\.com$/i.test(host)) throw new Error('link no permitido');
+  const r = UrlFetchApp.fetch(u, { muteHttpExceptions: true }); if (r.getResponseCode() !== 200) throw new Error('no pude traer la imagen');
+  const b = r.getBlob(); return { ok: true, data: 'data:' + (b.getContentType() || 'image/png') + ';base64,' + Utilities.base64Encode(b.getBytes()) };
+}
+
+/* ---------- Stock que llegó → tareas útiles ----------
+   Cuando Bsale muestra que llegó algo que un cliente con negociación abierta está esperando, se crea UNA tarea
+   «📦 Avisar a X: llegó …» (con el cliente asociado). Conservador: el producto de la negociación debe calzar completo. */
+function ex_arribosATareas_() {
+  const R = ex_bsaleResumen_(); if (!R || !R.items) return 0;
+  const tz = ex_tz_(), hoy = ex_hoyYmd_(tz), lim = ex_ymd_(new Date(Date.now() - 2 * 86400000), tz);
+  const llegados = R.items.filter(function (x) { return x.l && x.l >= lim; }); if (!llegados.length) return 0;
+  const pr = PropertiesService.getScriptProperties(), hechas = JSON.parse(pr.getProperty('EX_ARRIBO_TAREAS') || '[]'), sil = ex_silencio_();
+  const b = ex_baseHojas_(), C = {}; ex_filasContactos_(b.cs).forEach(function (r) { C[String(r[0])] = { nombre: String(r[2] || ''), tipo: String(r[1] || '') }; });
+  const pal = function (s) { return ex_norm_(s).split(/[^a-z0-9]+/).filter(function (w) { return w.length >= 3 && ['para', 'con', 'una', 'bici', 'bicicleta', 'talla', 'color', 'modelo'].indexOf(w) < 0; }); };
+  let n = 0;
+  ex_filasNeg_(ex_hojaNeg_()).forEach(function (r) {
+    if (r[10] !== 'Abierta' || !r[5] || !r[2]) return; const id = String(r[2]), c = C[id];
+    if (!c || sil[id] || ['Equipo', 'Proveedor', 'Ignorar', 'Archivado'].indexOf(c.tipo) >= 0) return;
+    const W = pal(r[5]); if (W.length < 2) return;
+    const x = llegados.filter(function (it) { const t = ex_norm_(it.p + ' ' + it.v); return W.every(function (w) { return t.indexOf(w) >= 0; }); })[0]; if (!x) return;
+    const k = ex_firma_(id + '|' + x.p + '|' + x.v); if (hechas.indexOf(k) >= 0) return; hechas.push(k);
+    app_agregar_({ tarea: { tarea: '📦 Avisar a ' + (c.nombre || 'cliente') + ': llegó ' + x.p + (x.v ? ' ' + x.v : ''), area: 'Trabajo', categoria: 'Ventas', proyecto: '', limite: hoy, urgente: 'Sí', importante: 'Sí', tamano: 'Pequeña', notas: '📦 Llegó el ' + x.l + ' (Bsale, stock ' + x.s + ') · negociación «' + r[1] + '» [' + id + '] (' + r[0] + ')', estado: 'Pendiente' } });
+    n++;
+  });
+  pr.setProperty('EX_ARRIBO_TAREAS', JSON.stringify(hechas.slice(-300)));
+  return n;
+}
+
 /* ---------- tareas automáticas (cada hora y cada 6 horas) ---------- */
 function ex_instalarTriggers_() {
   ScriptApp.getProjectTriggers().forEach(function (t) {
@@ -4773,6 +5174,7 @@ function ex_tareaHoraria() {
   try { ex_spzRonda_(); } catch (e) { console.log('Specialized: ' + e.message); }
   try { ex_rondaProveedores_(); } catch (e) { console.log('Proveedores: ' + e.message); }
   try { ex_rondaCerebro_(); } catch (e) { console.log('Cerebro: ' + e.message); }
+  try { ex_revisorRonda_(); } catch (e) { console.log('Revisor: ' + e.message); }
   try { ex_fotosSync_(90000); } catch (e) { console.log('Fotos: ' + e.message); }
   if (ex_bsaleToken_()) { try { ex_bsaleVentasSinc_(150000); } catch (e) { console.log('Bsale ventas: ' + e.message); } }
   try { const pr = PropertiesService.getScriptProperties(), u = +pr.getProperty('EX_BIB_SINC') || 0; if (Date.now() - u > 12 * 3600000) { pr.setProperty('EX_BIB_SINC', String(Date.now())); ex_bibliotecaSinc_(); } } catch (e) { console.log('Biblioteca: ' + e.message); }
@@ -4782,7 +5184,7 @@ function ex_tareaBase() {
   EX_FONDO = true;
   ex_conLock_(ex_escanearBase_);
   try { ex_avanzarPostventa_(); ex_conLock_(ex_unirDuplicados_); } catch (e) { console.log('postventa: ' + e.message); }
-  if (ex_bsaleToken_()) { try { ex_bsaleCatalogo_(); ex_bsaleSincStock_(); } catch (e) { console.log('Bsale: ' + e.message); } }   // catálogo y stock (arribos, stock crítico)
+  if (ex_bsaleToken_()) { try { ex_bsaleCatalogo_(); ex_bsaleSincStock_(); ex_conLock_(ex_arribosATareas_); } catch (e) { console.log('Bsale: ' + e.message); } }   // catálogo y stock (arribos → tareas «avisar al cliente», stock crítico)
   const pr = PropertiesService.getScriptProperties();
   if (pr.getProperty('IG_TOKEN')) {
     if (String(pr.getProperty('EX_IG_SINC') || '').slice(0, 10) !== new Date().toISOString().slice(0, 10)) { try { ex_igSinc_(); } catch (e) { console.log('Instagram: ' + e.message); } }

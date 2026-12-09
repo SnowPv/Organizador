@@ -1762,6 +1762,14 @@ kbd{display:inline-block;min-width:22px;text-align:center;font:700 12px/1 ui-mon
 .md-tip{font-size:11.5px;color:#98A2B3;padding:2px 0 2px 28px}
 .md-q{width:100%;font-size:15px;border-radius:14px;padding:12px 14px;min-height:64px}
 .md-acts{display:flex;flex-wrap:wrap;gap:6px}
+.gs-av.bad{background:#FEF0EE;border-color:#F5B5AE}.gs-av .btn{white-space:nowrap}
+.md-rev{display:flex;align-items:center;gap:10px;background:#F3F1FB;border:1px solid #DDD7F3;border-radius:16px;padding:12px 14px;font-size:13.5px}.md-rev > div{flex:1;display:flex;flex-direction:column;gap:2px}.md-rev small{color:var(--muted,#667);line-height:1.35}.md-rev > span{font-size:20px}
+.md-dud{background:#FFF8E6;border:1px solid #F5D98B;border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-size:13.5px}.md-dud > small{color:var(--warn-ink)}
+.md-dq{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:#fff;border-radius:12px;padding:8px 10px;transition:opacity .25s,transform .25s}.md-dq > div{flex:1 1 100%;display:flex;flex-direction:column}.md-dq em{font-style:normal;font-size:12px;color:var(--muted,#667)}.md-dq.fuera{opacity:0;transform:translateX(30px)}
+.rv-it{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(0,0,0,.07)}.rv-it > div{flex:1;display:flex;flex-direction:column;gap:2px}.rv-it small{color:var(--muted,#667);font-size:12px}
+.gs-bar{height:8px;border-radius:99px;background:rgba(0,0,0,.08);overflow:hidden;margin-top:8px}.gs-bar i{display:block;height:100%;background:var(--ok)}
+.rg-l{display:flex;flex-direction:column;gap:6px;margin-top:8px}.rg-it{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.04);border-radius:10px;padding:7px 10px;font-size:13.5px}.rg-it span{flex:1}.rg-x{border:0;background:none;cursor:pointer;font-size:14px;color:var(--bad-ink);padding:2px 6px}
+.cv-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-top:10px}.cv-it{border:1px solid rgba(0,0,0,.1);background:#fff;border-radius:12px;padding:6px;cursor:pointer;display:flex;flex-direction:column;gap:4px;font:inherit;text-align:left}.cv-it img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:#eee}.cv-it span{font-size:34px;text-align:center;padding:20px 0}.cv-it small{font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cap-av{display:flex;align-items:center;gap:10px;background:#FFF8E6;border:1px solid #F5D98B;border-radius:12px;padding:9px 12px;margin:0 0 12px;font-size:13.5px}.cap-av span{flex:1}
 .md-h .grow > b{display:block}.md-tel{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700;color:var(--ink);margin-top:2px;font-variant-numeric:tabular-nums}.md-tel .ico{width:13px;height:13px;color:var(--muted)}.md-tel small{font-size:11px;font-weight:600;color:var(--accent-ink);opacity:0;transition:opacity .15s}.md-tel:hover small{opacity:1}
 .md-acts button.ok{color:var(--ok-ink)}.md-acts button.ok:hover{background:#E7F6EF;border-color:#BFE6D3}
@@ -2710,7 +2718,8 @@ async function apiUna(action, extra){
   if (!j.ok){
     const m = String(j.error || 'error');
     if (j.sesion === false || /^(\[extra\] )?SESION/.test(m)) sesionVencida();
-    throw new Error(m.replace(/^(\[extra\] )?(SESION|PERMISO): /, ''));
+    if (/^(\[extra\] )?SALDO/.test(m) && S.ext){ S.ext.gasto = Object.assign({}, S.ext.gasto, { saldo: true }); try { gastoBanner(); } catch(_){} }
+    throw new Error(m.replace(/^(\[extra\] )?(SESION|PERMISO|SALDO): /, ''));
   }
   // Piso de venta: las tareas personales del Admin no se muestran.
   if (action === 'state' && LS.rol === 'piso' && Array.isArray(j.tareas)) j.tareas = j.tareas.filter(t => t.area !== 'Personal');
@@ -2729,7 +2738,7 @@ async function apiX(op, extra){
 // Nivel 2 del script Extras: recordatorios y base de contactos. Nivel 3: la base solo usa contacto@blacklinechile.cl. Nivel 4: eventos de varios días.
 function enCurso(k, fn){ S._p = S._p || {}; if (S._p[k]) return S._p[k]; const pr = Promise.resolve().then(fn).finally(() => { if (S._p[k] === pr) delete S._p[k]; }); S._p[k] = pr; return pr; }
 function extNivel(){ return S.extInactivo ? 0 : (S.ext && S.ext.nivel) || 1; }
-const APP_VER = 'v101', NIVEL_ULTIMO = 60;
+const APP_VER = 'v102', NIVEL_ULTIMO = 61;
 function necesitaActualizar(){ return !S.extInactivo && S.ext && extNivel() < NIVEL_ULTIMO; }
 let sincTimer = null;
 // Después de cambiar tareas, el script actualiza los recordatorios del calendario (en segundo plano).
@@ -2919,6 +2928,133 @@ function head(){
   const hb = $('nav.bottom [data-tab=hoy]'); if (hb){ let n = 0; try { n = pendientesHoyN(); } catch(e){} let x = hb.querySelector('.nb'); if (!x){ x = document.createElement('i'); x.className = 'nb'; hb.appendChild(x); } x.textContent = n > 99 ? '99+' : n; x.style.display = n ? '' : 'none'; }
 }
 function capBanner(){ const v = $('#view'); if (!v || !['hoy', 'tareas', 'inicio'].includes(S.tab) || v.querySelector('.cap-av')) return; const h = avisoCapHTML(); if (h) v.insertAdjacentHTML('afterbegin', h); }
+/* ---------- Revisor de tareas (script nivel 61) ----------
+   De noche el Cerebro revisa cada tarea contra WhatsApp, Bsale y las negociaciones: cierra lo resuelto, archiva lo que no aplica,
+   deja preguntas de un toque para lo dudoso y pone un puntaje de importancia que ordena «Tu día». Todo se puede deshacer. */
+function revisor(){ return (S.ext && S.ext.revisor) || null; }
+function revImp(){ const r = revisor(); return (r && r.fecha && diffDays(r.fecha, hoy()) <= 2 && r.imp) || {}; }
+function revPuntaje(t){ const imp = revImp()[t.row]; const p = puntaje(t).s; return imp === undefined ? p : Math.round(imp * 0.8 + p * 0.3); }
+function revDudas(){ const r = revisor(); if (!r || !r.dudas) return []; const P = new Set(pendientes().map(t => +t.row)); return r.dudas.filter(d => P.has(+d.row)); }
+function revAplicarLocal(r){
+  if (!r) return; if (S.ext) S.ext.revisor = r;
+  const C = new Set((r.cerradas || []).map(c => +c.row));
+  (S.data && S.data.tareas || []).forEach(t => { if (C.has(+t.row) && !t.hecho){ const c = r.cerradas.find(x => +x.row === +t.row); if (c && c.tarea === t.tarea) t.hecho = true; } });
+}
+function revisorHoy(){ const r = revisor(); return !!(r && r.fecha === hoy()); }
+function revisorCorrer(){
+  return enCurso('revisor', async () => { const r = await apiX('revisor'); if (r && r.revisor) revAplicarLocal(r.revisor); refrescoFondo({ state: 1 }); return r && r.revisor; });
+}
+function revResumenHTML(){
+  const r = revisor(); if (extNivel() < 61 || !iaDisponible()) return '';
+  if (!revisorHoy() && r && r.pendiente) return '<div class="md-rev ok"><span>🌙</span><div><b>El revisor nocturno está terminando</b><small>En unos minutos verás aquí lo que cerró.</small></div></div>';
+  if (!revisorHoy()) return '<div class="md-rev" id="mdRev"><span class="spin"></span><div><b>🧹 Revisando tus tareas</b><small>Las comparo con WhatsApp, Bsale y tus negociaciones para cerrar lo que ya se resolvió…</small></div></div>';
+  const C = r.cerradas || [], res = C.filter(c => c.tipo === 'resuelta').length, arc = C.length - res;
+  return '<div class="md-rev ok" id="mdRev"><span>🧹</span><div><b>Revisor ' + (r.modo === 'lote' ? 'nocturno' : 'de hoy') + ' (' + esc(r.hora || '') + ')</b><small>' + (C.length ? (res ? '<b>' + res + '</b> ' + (res === 1 ? 'tarea resuelta cerrada' : 'tareas resueltas cerradas') : '') + (res && arc ? ' · ' : '') + (arc ? '<b>' + arc + '</b> ' + (arc === 1 ? 'archivada' : 'archivadas') + ' por no aplicar' : '') : 'Revisó ' + (r.n || 0) + ' tareas: todas siguen vigentes') + '. El resto quedó ordenado por importancia.</small></div>' + (C.length ? '<button class="btn sm sec" id="mdRevVer">Ver</button>' : '') + '</div>';
+}
+function revDudasHTML(){
+  const D = revDudas().slice(0, 6); if (!D.length) return '';
+  return '<div class="md-dud"><b>🤔 ' + (D.length === 1 ? 'Una pregunta rápida' : D.length + ' preguntas rápidas') + '</b><small>Si respondes «Sí», la tarea se cierra.</small>' + D.map(d => '<div class="md-dq" data-dr="' + d.row + '"><div><span>' + esc(d.pregunta) + '</span>' + (d.contacto ? '<em>' + esc(d.contacto) + '</em>' : '') + '</div><button class="btn sm" data-ds="1">Sí, ya está</button><button class="btn sm sec" data-ds="0">No, sigue</button></div>').join('') + '</div>';
+}
+function revResponder(row, si, el){
+  const r = revisor(), d = r && (r.dudas || []).find(x => +x.row === +row); if (!d) return;
+  const t = (S.data.tareas || []).find(x => +x.row === +row && x.tarea === d.tarea), antes = r.dudas.slice();
+  guardarFondo({ aplicar: () => { r.dudas = r.dudas.filter(x => +x.row !== +row); if (si && t) t.hecho = true; },
+    guardar: () => apiX('revisorDuda', { row: +row, si: !!si }), deshacer: () => { r.dudas = antes; if (si && t) t.hecho = false; },
+    error: 'No se guardó tu respuesta', recargar: si ? { state: 1 } : null });
+  if (el){ el.classList.add('fuera'); setTimeout(() => el.remove(), 250); }
+  toast(si ? '✓ Tarea cerrada' : 'Queda pendiente');
+}
+function revVerCerradas(alCambiar){
+  const r = revisor(); if (!r) return;
+  const pintarL = () => (r.cerradas || []).map(c => '<div class="rv-it"><div><b>' + esc(c.tarea) + '</b><small>' + (c.tipo === 'resuelta' ? '✅ Resuelta' : '🗄️ No aplicaba') + (c.contacto ? ' · ' + esc(c.contacto) : '') + ' — ' + esc(c.motivo) + '</small></div><button class="btn sm sec" data-rvu="' + c.row + '">Deshacer</button></div>').join('') || '<div class="hint">Nada que mostrar.</div>';
+  const md = modal('🧹 Lo que cerró el revisor', '<div class="hint">Cada tarea cerrada quedó con una nota que explica por qué. Si alguna sigue pendiente, deshazla.</div><div id="rvL">' + pintarL() + '</div><div class="btns"><button class="btn sm sec" id="rvTodo">Deshacer todo</button></div>', { wide: true });
+  const deshacer = async (q, b) => { if (b){ b.disabled = true; b.innerHTML = '<span class="spin"></span>'; } try { const x = await apiX('revisorDeshacer', q); if (x.revisor && S.ext) S.ext.revisor = x.revisor; Object.assign(r, x.revisor || {}); md.el.querySelector('#rvL').innerHTML = pintarL(); toast(x.deshechas ? '↩️ ' + x.deshechas + (x.deshechas === 1 ? ' tarea vuelve' : ' tareas vuelven') + ' a pendiente' : 'Nada que deshacer'); refrescoFondo({ state: 1 }); if (alCambiar) alCambiar(); } catch(e){ toast('No se pudo: ' + e.message); if (b){ b.disabled = false; b.textContent = 'Deshacer'; } } };
+  md.el.addEventListener('click', e => { const b = e.target.closest('[data-rvu]'); if (b) deshacer({ row: +b.dataset.rvu }, b); });
+  md.el.querySelector('#rvTodo').onclick = e => deshacer({ todas: 1 }, e.target);
+}
+
+/* ---------- Reglas aprendidas, gasto de la IA y Canva (Ajustes) ---------- */
+function gasto(){ return (S.ext && S.ext.gasto) || null; }
+const CONSOLA_BILLING = 'https://console.anthropic.com/settings/billing';
+function gastoBannerHTML(){
+  const g = gasto(); if (!g) return '';
+  if (g.saldo) return '<div class="cap-av gs-av bad">⚠️ <span><b>Se acabó el saldo de la IA.</b> El Cerebro, el agente y el revisor están detenidos hasta que recargues en console.anthropic.com (Settings → Billing → Buy credits).</span><a class="btn sm" href="' + CONSOLA_BILLING + '" target="_blank" rel="noopener">Recargar saldo</a></div>';
+  if (g.tope && g.mes >= g.tope * 0.8) return '<div class="cap-av gs-av">💳 <span>La IA lleva <b>US$ ' + g.mes.toFixed(2) + '</b> de tu tope de US$ ' + g.tope + ' este mes' + (g.mes >= g.tope ? ': las tareas automáticas quedaron en pausa' : '') + '.</span><button class="btn sm sec" data-ia="gasto">Ver gasto</button></div>';
+  return '';
+}
+function gastoBanner(){ const v = $('#view'); if (!v || !['hoy', 'inicio', 'cerebro'].includes(S.tab) || v.querySelector('.gs-av')) return; const h = gastoBannerHTML(); if (h) v.insertAdjacentHTML('afterbegin', h); }
+function canva(){ return (S.ext && S.ext.canva) || null; }
+function canvaOn(){ const c = canva(); return !!(c && c.conectado) && extNivel() >= 61; }
+function ajustesIA(){
+  if (extNivel() < 61) return '';
+  const g = gasto() || { mes: 0, tope: 0 }, R = (S.ext && S.ext.reglas) || [], c = canva() || {}, pct = g.tope ? Math.min(100, Math.round(g.mes / g.tope * 100)) : 0;
+  return '<div class="card" id="ajGasto"><b>💳 Gasto de la IA</b><div class="hint">Este mes: <b>US$ ' + (g.mes || 0).toFixed(2) + '</b>' + (g.tope ? ' de un tope de US$ ' + g.tope + ' (' + pct + '%)' : ' · sin tope mensual') + '. Al llegar al tope se pausan las tareas automáticas (lo que pides tú sigue funcionando); al 80% te aviso.</div>' +
+      (g.tope ? '<div class="gs-bar"><i style="width:' + pct + '%"></i></div>' : '') +
+      '<div class="row" style="gap:8px;margin-top:8px"><input type="number" id="ajTope" min="0" step="1" placeholder="Tope mensual US$" value="' + (g.tope || '') + '" style="max-width:170px"><button class="btn sm" data-ia="tope">Guardar tope</button><a class="btn sm sec" href="' + CONSOLA_BILLING + '" target="_blank" rel="noopener">Saldo en Anthropic</a></div></div>' +
+    '<div class="card" id="ajReglas"><b>📌 Reglas que aprendió el Cerebro</b><div class="hint">Salen de lo que escribes en «¿Qué pasó?» cuando es una preferencia general. El agente y el revisor las respetan siempre.</div>' +
+      (R.length ? '<div class="rg-l">' + R.map((r, i) => '<div class="rg-it"><span>' + esc(r.t) + '</span><button class="rg-x" data-ia="rq" data-i="' + i + '" aria-label="Quitar regla">✕</button></div>').join('') + '</div>' : '<div class="hint">Todavía ninguna.</div>') +
+      '<div class="row" style="gap:8px;margin-top:8px"><input type="text" id="ajRegla" placeholder="Ej.: no crear tareas de pedir reseñas"><button class="btn sm sec" data-ia="ra">Agregar</button></div></div>' +
+    (esPiso() ? '' : '<div class="card" id="ajCanva"><b>🎨 Canva (cuenta de la tienda)</b><div class="hint">' +
+      (!c.configurado ? 'Falta configurar la integración: en canva.dev (con la cuenta de la tienda) crea la integración y pega <b>CANVA_CLIENT_ID</b> y <b>CANVA_CLIENT_SECRET</b> en las propiedades del script. Link de retorno (Redirect URL) para registrar allá: <code>' + esc(c.redirect || 'https://snowpv.github.io/Organizador/') + '</code>'
+        : c.conectado ? 'Conectada' + (c.nombre ? ' como <b>' + esc(c.nombre) + '</b>' : '') + '. En el Estudio aparece «Abrir en Canva» y en el Kit de marca puedes traer el logo desde Canva.'
+        : 'Lista para conectar. Inicia sesión en Canva con la cuenta de la tienda antes de apretar el botón.') + '</div>' +
+      (c.configurado ? '<div class="btns">' + (c.conectado ? '<button class="btn sm sec" data-ia="cvver">Ver diseños de la tienda</button><button class="btn sm sec" data-ia="cvoff">Desconectar</button>' : '<button class="btn sm" data-ia="cvon">Conectar Canva</button>') + '</div>' : '') + '</div>');
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-ia]'); if (!b) return;
+  const a = b.dataset.ia, rep = () => { if (S.tab === 'ajustes' || $('#ajGasto')) { try { render(); } catch(x){} } };
+  try {
+    if (a === 'gasto'){ go('cerebro'); return; }
+    if (a === 'tope'){ const v = +($('#ajTope') || {}).value || 0; const r = await apiX('topeMes', { valor: v }); S.ext.gasto = r.gasto; toast(v ? 'Tope mensual: US$ ' + v : 'Sin tope mensual'); reabrirAjustes(); return; }
+    if (a === 'ra'){ const t = (($('#ajRegla') || {}).value || '').trim(); if (!t) return; const r = await apiX('reglas', { agregar: t }); S.ext.reglas = r.reglas; toast('📌 Regla guardada'); reabrirAjustes(); return; }
+    if (a === 'rq'){ const r = await apiX('reglas', { quitar: +b.dataset.i }); S.ext.reglas = r.reglas; toast('Regla quitada'); reabrirAjustes(); return; }
+    if (a === 'cvon'){ b.disabled = true; const r = await apiX('canvaInicio'); if (!r.ok) throw new Error(r.error); lsSet('canvaVuelta', S.tab); location.href = r.url; return; }
+    if (a === 'cvoff'){ if (!confirm('¿Desconectar Canva?')) return; const r = await apiX('canvaDesconectar'); S.ext.canva = r.canva; toast('Canva desconectado'); reabrirAjustes(); return; }
+    if (a === 'cvver'){ canvaGaleria(); return; }
+  } catch(err){ b.disabled = false; toast('No se pudo: ' + err.message); }
+  rep();
+});
+function reabrirAjustes(){ const x = $$('.pop-bg').pop(); if (x && x.querySelector('#ajGasto')){ x.querySelector('.px').click(); setTimeout(showSettings, 30); } }
+// Vuelta desde Canva (?code=…&state=…): el script canjea el código; el navegador nunca ve el secreto.
+async function canvaRetorno(){
+  const q = new URLSearchParams(location.search), code = q.get('code'), state = q.get('state'), err = q.get('error');
+  if (!code && !err) return;
+  history.replaceState(null, '', location.pathname);
+  if (err){ toast('Canva no se conectó: ' + err); return; }
+  for (let k = 0; k < 40 && !(LS.url && S.ext); k++) await new Promise(r => setTimeout(r, 500));
+  try { const r = await apiX('canvaToken', { code, state }); if (!r.ok) throw new Error(r.error); S.ext.canva = r.canva; confetti(40); toast('🎨 Canva conectado' + (r.canva.nombre ? ' como ' + r.canva.nombre : '')); }
+  catch(e){ toast('No se pudo conectar Canva: ' + e.message); }
+}
+// Pieza del Estudio → Canva: sube las láminas y abre un diseño editable con la portada (el resto queda en tus Uploads de Canva).
+async function canvaPieza(pz, canvases, btn){
+  const w = window.open('about:blank', '_blank'), t0 = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Subiendo a Canva…';
+  try {
+    const imgs = canvases.map(c => c.toDataURL('image/jpeg', 0.9));
+    const r = await apiX('canvaPieza', { imagenes: imgs, titulo: pz.titulo || 'Pieza Blackline', ancho: canvases[0].width, alto: canvases[0].height });
+    if (r.editar){ if (w) w.location = r.editar; else window.open(r.editar, '_blank'); }
+    toast('🎨 Listo en Canva' + (r.subidas > 1 ? ': la portada se abre como diseño y las ' + r.subidas + ' láminas quedan en tus Uploads' : ''));
+  } catch(e){ if (w) w.close(); toast('Canva: ' + e.message); }
+  btn.disabled = false; btn.innerHTML = t0;
+}
+// Galería de la cuenta de Canva de la tienda: diseños (abrir y editar) e imágenes (usar como logo).
+async function canvaGaleria(alElegir){
+  const md = modal('🎨 Canva de la tienda', '<div class="hint">' + (alElegir ? 'Elige la imagen del logo (mejor PNG con fondo transparente).' : 'Tus diseños e imágenes más recientes.') + '</div><div class="cv-g" id="cvG"><div class="hint"><span class="spin"></span> Cargando…</div></div><div class="btns"><button class="btn sm sec" id="cvMas" style="display:none">Ver más</button></div>', { wide: true });
+  let cont = '', items = [];
+  const cargar = async () => {
+    try { const r = await apiX('canvaItems', { tipos: alElegir ? 'image' : 'design,image', continuar: cont }); items = items.concat(r.items || []); cont = r.continuar || '';
+      md.el.querySelector('#cvG').innerHTML = items.length ? items.map((x, i) => '<button class="cv-it" data-cv="' + i + '">' + (x.mini ? '<img src="' + esc(x.mini) + '" alt="" loading="lazy">' : '<span>🎨</span>') + '<small>' + esc(x.nombre || (x.tipo === 'design' ? 'Diseño' : 'Imagen')) + '</small></button>').join('') : '<div class="hint">No encontré nada en la carpeta principal de Canva.</div>';
+      md.el.querySelector('#cvMas').style.display = cont ? '' : 'none';
+    } catch(e){ md.el.querySelector('#cvG').innerHTML = '<div class="hint">No pude leer Canva: ' + esc(e.message) + '</div>'; }
+  };
+  md.el.querySelector('#cvMas').onclick = cargar;
+  md.el.addEventListener('click', async e => {
+    const b = e.target.closest('[data-cv]'); if (!b) return; const x = items[+b.dataset.cv];
+    if (x.tipo === 'design' && !alElegir){ if (x.editar) window.open(x.editar, '_blank'); return; }
+    if (alElegir && x.mini){ b.disabled = true; try { const r = await apiX('canvaImagen', { url: x.mini }); md.cerrar(); alElegir(r.data); } catch(err){ b.disabled = false; toast('No pude traer la imagen: ' + err.message); } }
+  });
+  cargar();
+}
+
 function go(tab){ $$('.qpop').forEach(x => x.remove()); if (!tabPermitida(tab)) tab = 'hoy'; S.tab = tab; render(); window.scrollTo(0, 0); }
 $$('nav.bottom button[data-tab]').forEach(b => b.onclick = () => go(b.dataset.tab));
 // Celular: la barra muestra las 5 secciones del día a día; el resto queda en «Más».
@@ -3009,6 +3145,7 @@ const IMG_VACIA = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http:/
 document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG' && !t.dataset.vacia){ t.dataset.vacia = '1'; t.src = IMG_VACIA; } }, true);
 $('#btnRefresh').onclick = () => { load(); loadGoogle(true); loadGlobal(true); };
 $('#btnSettings').onclick = () => showSettings();
+setTimeout(canvaRetorno, 300);
 $('#fab').onclick = () => { try { if (S.tab === 'negocios' && extNivel() >= 5) return openNegocio(null); openAdd(); } catch(e){ toast('No se pudo abrir el formulario: ' + e.message); } };
 $('#copFab').onclick = () => { const c = $('#cop'); if (c && c.classList.contains('on')) c.classList.remove('on'); else copiloto(); };
 document.addEventListener('keydown', e => { if ((e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || ''))){ e.preventDefault(); copiloto(); } if (e.key === 'Escape'){ const c = $('#cop'); if (c) c.classList.remove('on'); } });
@@ -3020,7 +3157,7 @@ function render(){
   if (!S.data){ $('#view').innerHTML = '<div class="empty"><span class="spin"></span>Cargando…</div>'; return; }
   ({ inicio: viewInicio, hoy: () => esPiso() || S.vistaPiso || UI2() ? viewHoyPiso() : viewHoy(), tareas: viewTareas, habitos: () => S.subH === 'semana' ? viewSemana() : viewHabitos(), semana: () => (S.per || 'mes') !== 'semana' ? (S.per || (S.per = 'mes'), viewPeriodo()) : viewSemana(), proy: viewProy, base: viewBase, negocios: viewNegocios, redes: viewRedes, compras: viewCompras, cerebro: viewCerebro })[S.tab]();
   if (!S.guiaAuto){ S.guiaAuto = 1; let v = '1'; try { v = LS[esPiso() ? 'guiaVistaP' : 'guiaVista']; } catch(e){} if (!v) setTimeout(() => { if (!$('.pop-bg')) openGuia(); }, 900); }
-  focusPill(); imxPill(); try { capBanner(); } catch(e){}
+  focusPill(); imxPill(); try { capBanner(); } catch(e){} try { gastoBanner(); } catch(e){}
 }
 
 /* ---------- lógica: listas y prioridad inteligente ---------- */
@@ -3482,7 +3619,7 @@ function noticiasHome(){
 // Texto corto de lo que trae la versión nueva del script (el banner de actualización del Inicio).
 function novedadScript(){
   const n = extNivel();
-  return n >= 60 ? 'Empezar mi día ya no se traba: mientras el Cerebro piensa, la app puede seguir guardando (adiós al error del «candado»).' : n >= 59 ? 'Piso de venta ahora ve todo: ventas, costos, proveedores, Inicio, Compras y Cerebro.' : n >= 58 ? 'El Cerebro funciona también en la cuenta Piso de venta.' : n >= 57 ? 'Aviso cuando la hoja Tareas se llena y botón para liberar espacio (las hechas pasan a «Tareas archivadas»).' : n >= 56 ? 'Tu día limpia solo lo que no necesita de ti (tareas repetidas, viejas o de contactos cerrados) y se adapta al tiempo que tienes.' : n >= 55 ? 'Tu día renovado: una tarjeta por cliente, el Cerebro ejecuta lo que escribes en «¿Qué pasó?», silenciar contactos y el equipo y proveedores fuera de Hoy.' : n >= 54 ? 'La app abre más rápido: carga todo en una sola consulta al script en vez de siete.' : n >= 53 ? 'El Estudio investiga en la web (lanzamiento, prensa y ficha oficial) y escribe con el modelo experto; cada lámina recibe la foto oficial que corresponde.' : n >= 52 ? 'Redes renovado: Instagram en vivo con tus fotos reales, y el Estudio investiga la ficha oficial, las fotos del modelo y la prensa antes de crear una pieza.' : n >= 51 ? 'Noticias con su foto y link original.' : n >= 50 ? 'Guardar notas y mover negociaciones es más rápido: el script actualiza solo el contacto afectado.' : n >= 49 ? 'Recompra de consumibles: la app detecta quién debería cambiar pastillas, cadena o cubiertas según sus compras en Bsale, con el stock para ofrecer y el mensaje listo (Contactos → Campañas).' : n >= 48 ? 'La revisión de los 30 días sugiere los accesorios que el cliente no compró (asesoría, sin descuentos).' : n >= 47 ? 'Cada negociación tiene su lista de productos (desde Bsale o a mano) con precios, costo, ganancia y margen; el Cerebro también los puede agregar.' : n >= 46 ? 'Los contactos internos (Blackline Servicio Técnico, el equipo) ya no generan tareas, negociaciones ni «espera respuesta».' : n >= 45 ? 'El Cerebro responde más rápido (busca en varias fuentes a la vez y tiene un tope de tiempo) y no deja a la app esperando tanto.' : n >= 44 ? 'El Cerebro confirma en el catálogo de Andes Industrial si un repuesto Shimano o Continental existe en el distribuidor.' : n >= 43 ? 'El Cerebro entiende mejor el ciclismo (Di2, AXS, modelos) y busca opciones de compra cuando una tarea es conseguir un repuesto.' : n >= 42 ? 'Proveedores fuera del pipeline (el agente ya no les abre negociaciones) y el Cerebro puede agregar contactos nuevos cuando le dictas.' : n >= 41 ? 'Empezar de cero: la fecha de inicio se guarda en el script y la ven todos los equipos (Admin y Piso de venta).' : n >= 40 ? 'Ahora hay dos cuentas con contraseña: Admin (todo, como siempre) y Piso de venta (parte en un Hoy nuevo, sin cifras de la tienda). Créalas en ⚙️ Ajustes → Usuarios.' : n >= 39 ? 'La app ahora tiene un solo Cerebro con 9 skills (en vez de agentes sueltos): mira qué hace solo, cuánto gasta y paúsalo en la pestaña Cerebro.' : n >= 37 ? 'Las tareas automáticas ya no bloquean la app (por ejemplo, la lectura de ventas de Bsale).' : n >= 36 ? 'Cuando un cliente con negociación abierta compra en Bsale, la app te propone marcarla como ganada.' : n >= 35 ? 'Ventas del mes igual que en Bsale (solo boletas y facturas, menos notas de crédito) y noticias con foto de portada.' : n >= 34 ? 'Meta y gráfico de ventas del mes en el Inicio, con el avance diario desde Bsale.' : n >= 33 ? 'Une sola las negociaciones duplicadas de una venta ganada.' : n >= 32 ? 'Etapas después del pago: seguimiento, entrega y postventa.' : n >= 31 ? 'Venta perdida: cierra tareas, eventos y la idea de respuesta del Cerebro.' : 'Funciones nuevas para el Organizador.';
+  return n >= 61 ? 'Revisor de tareas: cada noche cierra lo que ya se resolvió, archiva lo que no aplica y ordena Tu día por importancia (todo con Deshacer). Además: reglas que aprende el Cerebro, tope de gasto de la IA y conexión con Canva.' : n >= 60 ? 'Empezar mi día ya no se traba: mientras el Cerebro piensa, la app puede seguir guardando (adiós al error del «candado»).' : n >= 59 ? 'Piso de venta ahora ve todo: ventas, costos, proveedores, Inicio, Compras y Cerebro.' : n >= 58 ? 'El Cerebro funciona también en la cuenta Piso de venta.' : n >= 57 ? 'Aviso cuando la hoja Tareas se llena y botón para liberar espacio (las hechas pasan a «Tareas archivadas»).' : n >= 56 ? 'Tu día limpia solo lo que no necesita de ti (tareas repetidas, viejas o de contactos cerrados) y se adapta al tiempo que tienes.' : n >= 55 ? 'Tu día renovado: una tarjeta por cliente, el Cerebro ejecuta lo que escribes en «¿Qué pasó?», silenciar contactos y el equipo y proveedores fuera de Hoy.' : n >= 54 ? 'La app abre más rápido: carga todo en una sola consulta al script en vez de siete.' : n >= 53 ? 'El Estudio investiga en la web (lanzamiento, prensa y ficha oficial) y escribe con el modelo experto; cada lámina recibe la foto oficial que corresponde.' : n >= 52 ? 'Redes renovado: Instagram en vivo con tus fotos reales, y el Estudio investiga la ficha oficial, las fotos del modelo y la prensa antes de crear una pieza.' : n >= 51 ? 'Noticias con su foto y link original.' : n >= 50 ? 'Guardar notas y mover negociaciones es más rápido: el script actualiza solo el contacto afectado.' : n >= 49 ? 'Recompra de consumibles: la app detecta quién debería cambiar pastillas, cadena o cubiertas según sus compras en Bsale, con el stock para ofrecer y el mensaje listo (Contactos → Campañas).' : n >= 48 ? 'La revisión de los 30 días sugiere los accesorios que el cliente no compró (asesoría, sin descuentos).' : n >= 47 ? 'Cada negociación tiene su lista de productos (desde Bsale o a mano) con precios, costo, ganancia y margen; el Cerebro también los puede agregar.' : n >= 46 ? 'Los contactos internos (Blackline Servicio Técnico, el equipo) ya no generan tareas, negociaciones ni «espera respuesta».' : n >= 45 ? 'El Cerebro responde más rápido (busca en varias fuentes a la vez y tiene un tope de tiempo) y no deja a la app esperando tanto.' : n >= 44 ? 'El Cerebro confirma en el catálogo de Andes Industrial si un repuesto Shimano o Continental existe en el distribuidor.' : n >= 43 ? 'El Cerebro entiende mejor el ciclismo (Di2, AXS, modelos) y busca opciones de compra cuando una tarea es conseguir un repuesto.' : n >= 42 ? 'Proveedores fuera del pipeline (el agente ya no les abre negociaciones) y el Cerebro puede agregar contactos nuevos cuando le dictas.' : n >= 41 ? 'Empezar de cero: la fecha de inicio se guarda en el script y la ven todos los equipos (Admin y Piso de venta).' : n >= 40 ? 'Ahora hay dos cuentas con contraseña: Admin (todo, como siempre) y Piso de venta (parte en un Hoy nuevo, sin cifras de la tienda). Créalas en ⚙️ Ajustes → Usuarios.' : n >= 39 ? 'La app ahora tiene un solo Cerebro con 9 skills (en vez de agentes sueltos): mira qué hace solo, cuánto gasta y paúsalo en la pestaña Cerebro.' : n >= 37 ? 'Las tareas automáticas ya no bloquean la app (por ejemplo, la lectura de ventas de Bsale).' : n >= 36 ? 'Cuando un cliente con negociación abierta compra en Bsale, la app te propone marcarla como ganada.' : n >= 35 ? 'Ventas del mes igual que en Bsale (solo boletas y facturas, menos notas de crédito) y noticias con foto de portada.' : n >= 34 ? 'Meta y gráfico de ventas del mes en el Inicio, con el avance diario desde Bsale.' : n >= 33 ? 'Une sola las negociaciones duplicadas de una venta ganada.' : n >= 32 ? 'Etapas después del pago: seguimiento, entrega y postventa.' : n >= 31 ? 'Venta perdida: cierra tareas, eventos y la idea de respuesta del Cerebro.' : 'Funciones nuevas para el Organizador.';
 }
 
 /* ---------- Ventas del mes: avance diario acumulado contra el mes anterior y la meta ---------- */
@@ -5566,7 +5703,7 @@ async function abrirPieza(p){
         (pub ? '<div class="pz-ok">' + icon('check') + ' Publicada' + (p.link ? ' · <a href="' + esc(p.link) + '" target="_blank">ver en Instagram</a>' : '') + '</div>' : '') +
         (p.error ? '<div class="im-warn" style="margin-top:10px">' + icon('flag') + '<span>' + esc(p.error) + '</span></div>' : '') +
         '<div class="pz-acc">' + (pub ? '' : '<button class="btn" id="pe_pub"' + (alo ? '' : ' title="Falta el alojamiento de imágenes"') + '>' + icon('arrow') + ' Publicar ahora</button><div class="rs-row"><input type="datetime-local" id="pe_d" value="' + esc(p.programado || sugerirHorario()) + '"><button class="btn sec" id="pe_pr">Programar</button></div>') +
-          '<div class="btns" style="margin-top:6px"><button class="btn sm sec" id="pe_sh">' + icon('box') + ' Compartir / descargar</button>' + (pub ? '' : '<button class="btn sm sec" id="pe_ok">Aprobar</button>') + '<button class="btn sm bad" id="pe_rm">Eliminar pieza</button></div>' +
+          '<div class="btns" style="margin-top:6px"><button class="btn sm sec" id="pe_sh">' + icon('box') + ' Compartir / descargar</button>' + (canvaOn() ? '<button class="btn sm sec" id="pe_cv">🎨 Abrir en Canva</button>' : '') + (pub ? '' : '<button class="btn sm sec" id="pe_ok">Aprobar</button>') + '<button class="btn sm bad" id="pe_rm">Eliminar pieza</button></div>' +
           (alo || pub ? '' : '<div class="hint">Para publicar con un toque falta el alojamiento de imágenes (ver guía). Mientras, «Compartir» abre Instagram en tu teléfono con las imágenes y copia el texto.</div>') + '</div></div></div>';
     const $b = q => box.querySelector(q), leer = () => { const x = pz.slides[sel]; x.layout = $b('#pe_l').value; x.kicker = $b('#pe_k').value; x.titulo = $b('#pe_t').value; x.texto = $b('#pe_x').value; if ($b('#pe_n')) x.numero = $b('#pe_n').value; if ($b('#pe_i')) x.items = $b('#pe_i').value.split('\n').map(z => z.trim()).filter(Boolean); pz.caption = $b('#pe_c').value; pz.hashtags = $b('#pe_h').value; };
     leerSuave = leer;
@@ -5587,6 +5724,7 @@ async function abrirPieza(p){
         Object.keys(pz).forEach(k => delete pz[k]); Object.assign(pz, r); sel = Math.min(sel, pz.slides.length - 1); canvases = await renderPieza(pz); pintar(); await guardar(); toast('✓ Cambios aplicados');
       } catch(e){ b.disabled = false; b.textContent = 'Pedir cambios'; toast('No se pudo: ' + e.message); } };
     $b('#pe_sh').onclick = () => { leer(); compartirPieza(pz, canvases); };
+    if ($b('#pe_cv')) $b('#pe_cv').onclick = e => { leer(); canvaPieza(pz, canvases, e.currentTarget); };
     $b('#pe_ped') && ($b('#pe_ped').onclick = () => openAdd({ texto: 'Sacar fotos para el contenido «' + (pz.titulo || '') + '»', notas: pedidosFoto(pz).map(x => 'Lámina ' + (x.i + 1) + ': ' + x.t).join(' · '), limite: addDays(hoy(), 2) }));
     $b('#pe_rm').onclick = async () => { const b = $b('#pe_rm'); if (b.dataset.c !== '1'){ b.dataset.c = '1'; b.textContent = '¿Seguro? Toca otra vez'; return; } try { const r = await apiX('piezas', { borrar: p.id }); S.piezas = r.items; md.cerrar(); render(); } catch(e){ toast('No se pudo: ' + e.message); } };
     $b('#pe_ok') && ($b('#pe_ok').onclick = async () => { leer(); try { await guardar({ estado: 'Aprobado' }); toast('✓ Aprobada'); md.cerrar(); render(); } catch(e){ toast('No se pudo: ' + e.message); } });
@@ -5670,7 +5808,7 @@ function abrirMarca(){
     (igActivo() ? '<button class="btn sm sec" id="mk_det" style="margin-top:8px">' + icon('spark') + ' Detectar colores de mi Instagram</button><div class="mk-sw" id="mk_sw"></div>' : '') +
     '<div class="lab2" style="margin-top:14px">Tipografías</div><div class="rs-row"><div><label class="l">Títulos</label><select id="mk_ft">' + FUENTES_MARCA.map(f => '<option' + (f === m.fuenteTitulo ? ' selected' : '') + '>' + f + '</option>').join('') + '</select></div><div><label class="l">Textos</label><select id="mk_fx">' + FUENTES_MARCA.map(f => '<option' + (f === m.fuenteTexto ? ' selected' : '') + '>' + f + '</option>').join('') + '</select></div></div>' +
     '<label class="row" style="gap:8px;margin-top:10px;font-size:14px"><input type="checkbox" id="mk_may"' + (m.mayusculas ? ' checked' : '') + ' style="width:18px;height:18px"> Títulos en mayúsculas</label><label class="row" style="gap:8px;margin-top:6px;font-size:14px"><input type="checkbox" id="mk_alt"' + (m.alternar ? ' checked' : '') + ' style="width:18px;height:18px"> Alternar fondo oscuro y claro en las láminas</label>' +
-    '<div class="lab2" style="margin-top:14px">Logo</div><div class="row" style="gap:10px;align-items:center"><span class="mk-logo" id="mk_lg">' + (m.logoData ? '<img src="' + m.logoData + '" alt="">' : 'Sin logo') + '</span><label class="btn sm sec">Subir logo (PNG con fondo transparente)<input type="file" id="mk_lf" accept="image/*" style="display:none"></label></div>' +
+    '<div class="lab2" style="margin-top:14px">Logo</div><div class="row" style="gap:10px;align-items:center"><span class="mk-logo" id="mk_lg">' + (m.logoData ? '<img src="' + m.logoData + '" alt="">' : 'Sin logo') + '</span><label class="btn sm sec">Subir logo (PNG con fondo transparente)<input type="file" id="mk_lf" accept="image/*" style="display:none"></label>' + (canvaOn() ? '<button class="btn sm sec" id="mk_cv">🎨 Traer de Canva</button>' : '') + '</div>' +
     '<label class="row" style="gap:8px;margin-top:6px;font-size:14px"><input type="checkbox" id="mk_inv"' + (m.logoInvertir ? ' checked' : '') + ' style="width:18px;height:18px"> Invertir el logo sobre fondos claros</label>' +
     '<div class="rs-row"><div><label class="l">Usuario</label><input type="text" id="mk_h" value="' + esc(m.handle) + '"></div><div><label class="l">Peso de e-bikes en el contenido</label><input type="number" id="mk_eb" min="0" max="100" value="' + m.focoEbike + '"></div></div>' +
     '<label class="l">Tono</label><input type="text" id="mk_to" value="' + esc(m.tono) + '"><label class="l">Contexto del negocio (lo lee el Cerebro)</label><textarea class="note" id="mk_cx" rows="5">' + esc(m.contexto) + '</textarea>' +
@@ -5687,11 +5825,12 @@ function abrirMarca(){
     md.el.querySelector('#mk_p').innerHTML = '<img src="' + a.toDataURL('image/jpeg', .8) + '" alt="Vista previa"><img src="' + b.toDataURL('image/jpeg', .8) + '" alt="Vista previa">';
   };
   md.el.querySelectorAll('input,select,textarea').forEach(x => { if (x.id !== 'mk_lf') x.addEventListener('change', prev); });
-  md.el.querySelector('#mk_lf').onchange = async e => {
-    const f = e.target.files[0]; if (!f) return; const im = await cargarImg(URL.createObjectURL(f));
+  const ponerLogo = async src => { const im = await cargarImg(src);
     for (const max of [360, 260, 180]){ const r = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * r); c.height = Math.round(im.height * r); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); logo = c.toDataURL('image/png'); if (logo.length < 40000) break; }
     md.el.querySelector('#mk_lg').innerHTML = '<img src="' + logo + '" alt="">'; prev();
   };
+  md.el.querySelector('#mk_lf').onchange = e => { const f = e.target.files[0]; if (f) ponerLogo(URL.createObjectURL(f)); };
+  if (md.el.querySelector('#mk_cv')) md.el.querySelector('#mk_cv').onclick = () => canvaGaleria(d => ponerLogo(d));
   const det = md.el.querySelector('#mk_det'); if (det) det.onclick = async () => {
     det.disabled = true; det.innerHTML = '<span class="spin"></span>Mirando tus publicaciones…';
     try { await bancoListas(); const L = (S.propias || []).slice(0, 9); await traerImgs(L, 240);
@@ -8528,7 +8667,7 @@ function colaDia(){
   const prio = k => { let s = 0, por = [];
     if (k.resp){ const d = Math.max(0, diffDays(String(k.resp.g.idea.fecha).slice(0, 10), hoy())); s += 60 + Math.min(20, d * 2); por.push('espera respuesta' + (d ? ' hace ' + d + ' d' : '')); }
     if (k.neg){ const v = +k.neg.n.valor || 0; s += 20 + Math.min(40, Math.log10(v + 1) * 5) + (k.neg.a.proxVencida ? 10 : 0); por.push('negociación ' + (v ? clpCorto(v) : k.neg.n.etapa)); }
-    if (k.tareas.length){ s += Math.max(...k.tareas.map(t => puntaje(t).s)) + (k.tareas.length - 1) * 3; }
+    if (k.tareas.length){ s += Math.max(...k.tareas.map(revPuntaje)) + (k.tareas.length - 1) * 3; }
     k.prio = s; k.por = por; k.min = mdMinutos(k); return k; };
   const cartas = [...porC.values(), ...solos].map(prio).filter(k => !H.has(k.id)).sort((a, b) => b.prio - a.prio);
   return { cartas, foco: cartas.slice(0, FOCO_DIA), resto: cartas.slice(FOCO_DIA), fuera, D, respViejas, bruto: D.resp.length + D.hacer.length + D.negs.length };
@@ -8624,12 +8763,17 @@ function modoEnfoque(){
     const T = [[10, '⚡ 10 min'], [30, '30 min'], [60, '1 hora'], [0, 'Todo el foco']];
     box.innerHTML = '<div class="md-intro"><div class="md-ih"><h3>' + esc(saludoTxt()) + '</h3><p>' + (bruto0 > Q.cartas.length ? 'De <b>' + bruto0 + '</b> pendientes, quedan <b>' + Q.cartas.length + ' tarjetas</b> que necesitan de ti' : 'Tienes <b>' + Q.cartas.length + ' tarjetas</b>') + ' (≈ ' + tot + ' min).</p></div>' +
       (auto.length ? '<div class="md-auto"><b>' + icon('spark') + ' Resolví solo antes de empezar</b>' + auto.map(x => '<div><span>' + x[0] + '</span><em>' + x[1] + '</em>' + esc(x[2]) + '</div>').join('') + (deshacerL ? '<button class="btn sm sec" id="mdUndo">Deshacer la limpieza</button>' : '') + '</div>' : '') +
-      '<div class="md-tq"><b>¿Cuánto tiempo tienes ahora?</b><div class="md-tb">' + T.map(([v, l]) => '<button data-tb="' + v + '"' + (v === 30 ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div><small id="mdTbS"></small></div>' +
+      revResumenHTML() + revDudasHTML() + '<div class="md-tq"><b>¿Cuánto tiempo tienes ahora?</b><div class="md-tb">' + T.map(([v, l]) => '<button data-tb="' + v + '"' + (v === 30 ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div><small id="mdTbS"></small></div>' +
       '<button class="btn md-go" id="mdGo">' + icon('arrow') + ' Empezar</button></div>';
     let sel = 30; const resumen = () => { const L = elegir(sel); box.querySelector('#mdTbS').textContent = L.length + (L.length === 1 ? ' tarjeta' : ' tarjetas') + ' · ≈ ' + L.reduce((s, k) => s + k.min, 0) + ' min · lo más importante primero'; };
     box.querySelectorAll('[data-tb]').forEach(b => b.onclick = () => { sel = +b.dataset.tb; box.querySelectorAll('[data-tb]').forEach(z => z.classList.toggle('on', z === b)); resumen(); });
     if (box.querySelector('#mdUndo')) box.querySelector('#mdUndo').onclick = () => { deshacerL(); Q = colaDia(); toast('Limpieza deshecha'); m.cerrar(); render(); };
-    box.querySelector('#mdGo').onclick = () => { lista = elegir(sel); presupuesto = sel; fase = 'cartas'; pintar(); };
+    box.querySelector('#mdGo').onclick = () => { Q = colaDia(); lista = elegir(sel); presupuesto = sel; fase = 'cartas'; pintar(); };
+    const rv = box.querySelector('#mdRevVer'); if (rv) rv.onclick = () => revVerCerradas(() => { Q = colaDia(); if (fase === 'intro') intro(); });
+    box.querySelectorAll('[data-ds]').forEach(b => b.onclick = () => { const q = b.closest('[data-dr]'); revResponder(+q.dataset.dr, b.dataset.ds === '1', q); Q = colaDia(); });
+    if (box.querySelector('#mdRev:not(.ok)') && lsGet('revTry', '') !== hoy()){ lsSet('revTry', hoy());
+      revisorCorrer().then(() => { Q = colaDia(); if (fase === 'intro' && box.isConnected) intro(); }, e => { const x = box.querySelector('#mdRev'); if (x) x.outerHTML = /SALDO|saldo/.test(e.message) ? '<div class="md-rev"><span>⚠️</span><div><b>El revisor no corrió</b><small>' + esc(e.message) + '</small></div></div>' : ''; });
+    } else if (box.querySelector('#mdRev:not(.ok)') && !(S._p && S._p.revisor)){ const x = box.querySelector('#mdRev'); x.parentNode.removeChild(x); }
     resumen(); setTimeout(() => { const g = box.querySelector('#mdGo'); if (g) g.focus(); }, 30);
   };
   // Lo que cabe en el tiempo: en orden de prioridad hasta llenar los minutos (siempre al menos una).
@@ -8715,6 +8859,7 @@ function modoEnfoque(){
       const r = await apiX('resolverPaso', { texto: txt, contexto: mdContexto(k) });
       const tipos = new Set((r.acciones || []).map(a => a.tipo)), acc = base.filter(a => !tipos.has(a.tipo)).concat(r.acciones || []);
       await mdEjecutar(k, acc); toast('🧠 ' + nombre(k) + ': ' + (r.resumen || 'listo'));
+      if (r.regla){ if (S.ext) S.ext.reglas = (S.ext.reglas || []).concat([{ t: r.regla }]); setTimeout(() => toast('📌 Aprendí: ' + r.regla), 2600); }
     }, error: 'No se completó lo que escribiste para ' + nombre(k), recargar: { neg: 1, base: 1, state: 1 } });
   pintar();
 }
@@ -9797,7 +9942,7 @@ function showSettings(){
     '<div class="card"><b>🧹 Empezar de cero</b><div class="hint">' + (inicioApp() ? 'Partiste de cero el ' + esc(fmtLong(inicioApp())) + '. ' : '') + 'Archiva las tareas viejas, archiva los negocios chicos o sin movimiento y deja como al día los mensajes anteriores. Antes de hacer nada te muestra la lista para que elijas.</div><div class="btns"><button class="btn sec" id="s_rein">Revisar qué se limpia</button></div></div>' +
     (S.ext && !S.ext.waHist && extNivel() >= 24 ? '<div class="card"><b>💬 Historial de WhatsApp</b><div class="hint">Todavía no llega el historial. Al conectar el número con «compartir historial», Meta lo envía por partes durante las primeras 24 horas y aquí verás el avance.</div></div>' : '') +
     (S.ext && S.ext.waHist ? '<div class="card"><b>💬 Historial de WhatsApp</b><div class="hint">' + (S.ext.waHist.rechazado ? 'No se compartió el historial al conectar el número (' + esc(S.ext.waHist.rechazado) + '). Para recibirlo hay que desconectar y volver a conectar el número aceptando «compartir historial».' : 'Recibidos ' + (S.ext.waHist.mensajes || 0).toLocaleString('es-CL') + ' mensajes de ' + (S.ext.waHist.chats || 0) + ' chats' + (S.ext.waHist.fases ? ' · avance por etapa: ' + Object.keys(S.ext.waHist.fases).sort().map(f => ['último día', 'hasta 90 días', 'hasta 180 días'][+f] + ' ' + S.ext.waHist.fases[f] + '%').join(', ') : S.ext.waHist.progreso != null ? ' · avance ' + S.ext.waHist.progreso + '%' : '') + ' · último envío ' + esc(haceTxt(String(S.ext.waHist.ultimo || '').slice(0, 10))) + '. El Cerebro arma el perfil de cada contacto en modo masivo (sin tareas ni negocios antiguos).') + '</div></div>' : '') +
-    (function(){ try { const u = LS.ultErr && JSON.parse(LS.ultErr); return u ? '<div class="card"><b>🐞 Último error</b><div class="hint">' + esc(u.f.replace('T', ' ') + ' · ' + u.tab + ' · ' + u.v) + '<br>' + esc(u.m) + '</div>' + (u.s ? '<pre class="err-st">' + esc(u.s) + '</pre>' : '') + '<div class="hint">Si se repite, mándale un pantallazo de esto a Claude.</div><div class="btns"><button class="btn sm sec" id="errBorrar">Borrar este registro</button></div></div>' : ''; } catch(e){ return ''; } })() + (tareasCap() && !esPiso() ? '<div class="card"><b>🗂️ Espacio en la hoja Tareas</b><div class="hint">' + tareasCap().usadas + ' de ' + tareasCap().total + ' filas usadas (' + tareasCap().hechas + ' son tareas ya hechas) · ' + tareasCap().libres + ' libres.</div><div class="btns"><button class="btn sm sec" data-liberar="1">Liberar espacio</button></div></div>' : '') + '<div class="card"><b>🔢 Versiones</b><div class="hint">App: ' + esc(APP_VER) + ' · Script: ' + (S.extInactivo ? 'funciones extra no activadas' : 'versión ' + esc((S.ext && S.ext.version) || '?') + ' (nivel ' + extNivel() + ')') + (extNivel() < NIVEL_ULTIMO ? ' · <b style="color:var(--bad-ink)">hay una versión nueva del script</b>: pega el Extras.gs nuevo y crea una Nueva versión de la implementación.' : ' · al día ✓') + '</div></div>' +
+    (function(){ try { const u = LS.ultErr && JSON.parse(LS.ultErr); return u ? '<div class="card"><b>🐞 Último error</b><div class="hint">' + esc(u.f.replace('T', ' ') + ' · ' + u.tab + ' · ' + u.v) + '<br>' + esc(u.m) + '</div>' + (u.s ? '<pre class="err-st">' + esc(u.s) + '</pre>' : '') + '<div class="hint">Si se repite, mándale un pantallazo de esto a Claude.</div><div class="btns"><button class="btn sm sec" id="errBorrar">Borrar este registro</button></div></div>' : ''; } catch(e){ return ''; } })() + (tareasCap() && !esPiso() ? '<div class="card"><b>🗂️ Espacio en la hoja Tareas</b><div class="hint">' + tareasCap().usadas + ' de ' + tareasCap().total + ' filas usadas (' + tareasCap().hechas + ' son tareas ya hechas) · ' + tareasCap().libres + ' libres.</div><div class="btns"><button class="btn sm sec" data-liberar="1">Liberar espacio</button></div></div>' : '') + ajustesIA() + '<div class="card"><b>🔢 Versiones</b><div class="hint">App: ' + esc(APP_VER) + ' · Script: ' + (S.extInactivo ? 'funciones extra no activadas' : 'versión ' + esc((S.ext && S.ext.version) || '?') + ' (nivel ' + extNivel() + ')') + (extNivel() < NIVEL_ULTIMO ? ' · <b style="color:var(--bad-ink)">hay una versión nueva del script</b>: pega el Extras.gs nuevo y crea una Nueva versión de la implementación.' : ' · al día ✓') + '</div></div>' +
     (deferredInstall ? '<div class="btns"><button class="btn" id="s_inst">📲 Instalar app en este dispositivo</button></div>' : '') +
     '<div class="card"><b>🧠 Cerebro y fuentes</b><div class="hint">' + (extNivel() >= 16 ? 'Activo ✓ Un solo cerebro con 9 skills: arma el plan del día a las 7:00, sigue a tus clientes, planifica tareas, busca compras y elige fotos. Su chat (botón ✨ o la tecla /) responde con tus datos.' : 'Actualiza el script para activar el plan del día, el chat del Cerebro, Specialized Chile, noticias y avisos.') + '</div><div class="btns" style="margin-top:8px"><button class="btn sm" id="s_cb">🧠 Abrir el Cerebro</button><button class="btn sm sec" id="s_gd">❓ Guía de la app</button><button class="btn sm sec" id="s_fz">📊 Fuentes de información</button>' + (extNivel() >= 16 ? '<button class="btn sm sec" id="s_av">📣 Avisos</button>' : '') + '</div></div>' +
     '<div class="card"><b>✨ Funciones extra</b> <span class="hint">(calendario, correo, subtareas, repetir)</span><div class="hint">' + esc(gTxt) + '</div><button class="btn sm sec" id="s_g">' + (g && !g.inactivo ? 'Ver sugerencias' : 'Cómo activarlas') + '</button></div>' +
