@@ -1765,6 +1765,7 @@ kbd{display:inline-block;min-width:22px;text-align:center;font:700 12px/1 ui-mon
 .gs-av.bad{background:#FEF0EE;border-color:#F5B5AE}.gs-av .btn{white-space:nowrap}
 .md-rev{display:flex;align-items:center;gap:10px;background:#F3F1FB;border:1px solid #DDD7F3;border-radius:16px;padding:12px 14px;font-size:13.5px}.md-rev > div{flex:1;display:flex;flex-direction:column;gap:2px}.md-rev small{color:var(--muted,#667);line-height:1.35}.md-rev > span{font-size:20px}
 .md-dud{background:#FFF8E6;border:1px solid #F5D98B;border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-size:13.5px}.md-dud > small{color:var(--warn-ink)}
+.md-dq .dq-t,.md-dq .dq-m{display:block;font-size:12.5px;margin-top:3px;opacity:.85}.md-dq .dq-m{font-style:italic;opacity:.7}.dq-l{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.dq-b{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line,#ddd);background:var(--card,#fff);color:var(--accent,#2563eb);border-radius:999px;padding:5px 11px;font:600 12.5px/1.2 inherit;cursor:pointer}.dq-b svg{width:14px;height:14px}
 .md-dq{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:#fff;border-radius:12px;padding:8px 10px;transition:opacity .25s,transform .25s}.md-dq > div{flex:1 1 100%;display:flex;flex-direction:column}.md-dq em{font-style:normal;font-size:12px;color:var(--muted,#667)}.md-dq.fuera{opacity:0;transform:translateX(30px)}
 .rv-it{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid rgba(0,0,0,.07)}.rv-it > div{flex:1;display:flex;flex-direction:column;gap:2px}.rv-it small{color:var(--muted,#667);font-size:12px}
 .gs-bar{height:8px;border-radius:99px;background:rgba(0,0,0,.08);overflow:hidden;margin-top:8px}.gs-bar i{display:block;height:100%;background:var(--ok)}
@@ -2744,6 +2745,7 @@ body.ui2{background:#F6F7F9!important}
 :root[data-oscuro] .md-rev{background:#1a1629;border:1px solid #342d4e}
 :root[data-oscuro] .md-rev small{color:var(--muted,#ababb7)}
 :root[data-oscuro] .md-dud{background:#342a0f;border:1px solid #6c5b2c}
+:root[data-oscuro] .dq-b{border:1px solid var(--line,#414141);background:var(--card,#1b1b1b)}
 :root[data-oscuro] .md-dq{background:#1b1b1b}
 :root[data-oscuro] .md-dq em{color:var(--muted,#ababb7)}
 :root[data-oscuro] .rv-it{border-bottom:1px solid rgba(255,255,255,.07)}
@@ -3065,7 +3067,7 @@ async function apiX(op, extra){
 // Nivel 2 del script Extras: recordatorios y base de contactos. Nivel 3: la base solo usa contacto@blacklinechile.cl. Nivel 4: eventos de varios días.
 function enCurso(k, fn){ S._p = S._p || {}; if (S._p[k]) return S._p[k]; const pr = Promise.resolve().then(fn).finally(() => { if (S._p[k] === pr) delete S._p[k]; }); S._p[k] = pr; return pr; }
 function extNivel(){ return S.extInactivo ? 0 : (S.ext && S.ext.nivel) || 1; }
-const APP_VER = 'v104', NIVEL_ULTIMO = 62;
+const APP_VER = 'v105', NIVEL_ULTIMO = 62;
 function necesitaActualizar(){ return !S.extInactivo && S.ext && extNivel() < NIVEL_ULTIMO; }
 let sincTimer = null;
 // Después de cambiar tareas, el script actualiza los recordatorios del calendario (en segundo plano).
@@ -3280,7 +3282,33 @@ function revResumenHTML(){
 }
 function revDudasHTML(){
   const D = revDudas().slice(0, 6); if (!D.length) return '';
-  return '<div class="md-dud"><b>🤔 ' + (D.length === 1 ? 'Una pregunta rápida' : D.length + ' preguntas rápidas') + '</b><small>Si respondes «Sí», la tarea se cierra.</small>' + D.map(d => '<div class="md-dq" data-dr="' + d.row + '"><div><span>' + esc(d.pregunta) + '</span>' + (d.contacto ? '<em>' + esc(d.contacto) + '</em>' : '') + '</div><button class="btn sm" data-ds="1">Sí, ya está</button><button class="btn sm sec" data-ds="0">No, sigue</button></div>').join('') + '</div>';
+  const T = (S.data && S.data.tareas) || [];
+  return '<div class="md-dud"><b>🤔 ' + (D.length === 1 ? 'Una pregunta rápida' : D.length + ' preguntas rápidas') + '</b><small>Si respondes «Sí», la tarea se cierra. Toca el cliente o la tarea para revisar antes de responder.</small>' + D.map(d => {
+    const t = T.find(x => +x.row === +d.row && x.tarea === d.tarea) || T.find(x => +x.row === +d.row);
+    let c = null; try { c = t ? clienteDeTarea(t) : null; } catch(e){}
+    const nom = c ? (c.nombre || c.empresa || c.telefono || d.contacto) : d.contacto, tel = c && c.telefono ? String(c.telefono) : '';
+    return '<div class="md-dq" data-dr="' + d.row + '"><div><span>' + esc(d.pregunta) + '</span>' +
+      (d.tarea && d.tarea !== d.pregunta ? '<small class="dq-t">📋 ' + esc(d.tarea) + '</small>' : '') +
+      (d.motivo ? '<small class="dq-m">' + esc(d.motivo) + '</small>' : '') +
+      '<div class="dq-l">' + (c ? '<button type="button" class="dq-b" data-dc="1">' + icon('users') + esc(nom) + (tel ? ' · ' + esc(tel) : '') + '</button>' : nom ? '<em>' + esc(nom) + '</em>' : '') +
+      (t ? '<button type="button" class="dq-b" data-dt="1">Ver tarea</button>' : '') + '</div></div>' +
+      '<button class="btn sm" data-ds="1">Sí, ya está</button><button class="btn sm sec" data-ds="0">No, sigue</button></div>';
+  }).join('') + '</div>';
+}
+// Abrir una hoja (ficha, tarea) encima de una ventana: la ventana se esconde y vuelve sola al cerrar la hoja.
+function sobreModal(fn){
+  const V = [...$$('.pop-bg')].filter(x => x.style.visibility !== 'hidden'); V.forEach(x => x.style.visibility = 'hidden');
+  try { fn(); } catch(e){ V.forEach(x => x.style.visibility = ''); throw e; }
+  const layer = $('#layer'), volver = () => { V.forEach(x => x.style.visibility = ''); };
+  if (!layer || !layer.innerHTML) return volver();
+  const ob = new MutationObserver(() => { if (!layer.innerHTML){ ob.disconnect(); volver(); } }); ob.observe(layer, { childList: true });
+}
+// Abrir la ficha del cliente o la tarea desde una pregunta del revisor.
+function revDudaAbrir(row, que){
+  const T = (S.data && S.data.tareas) || [], r = revisor(), d = r && (r.dudas || []).find(x => +x.row === +row);
+  const t = T.find(x => +x.row === +row && (!d || x.tarea === d.tarea)) || T.find(x => +x.row === +row); if (!t) return toast('No encontré la tarea');
+  if (que === 'c'){ let c = null; try { c = clienteDeTarea(t); } catch(e){} return c ? sobreModal(() => openCto(c)) : toast('No encontré al cliente'); }
+  sobreModal(() => openDetail(t));
 }
 function revResponder(row, si, el){
   const r = revisor(), d = r && (r.dudas || []).find(x => +x.row === +row); if (!d) return;
@@ -9099,6 +9127,7 @@ function modoEnfoque(){
     box.querySelector('#mdGo').onclick = () => { Q = colaDia(); lista = elegir(sel); presupuesto = sel; fase = 'cartas'; pintar(); };
     const rv = box.querySelector('#mdRevVer'); if (rv) rv.onclick = () => revVerCerradas(() => { Q = colaDia(); if (fase === 'intro') intro(); });
     box.querySelectorAll('[data-ds]').forEach(b => b.onclick = () => { const q = b.closest('[data-dr]'); revResponder(+q.dataset.dr, b.dataset.ds === '1', q); Q = colaDia(); });
+    box.querySelectorAll('[data-dc],[data-dt]').forEach(b => b.onclick = () => revDudaAbrir(+b.closest('[data-dr]').dataset.dr, b.dataset.dc ? 'c' : 't'));
     if (box.querySelector('#mdRev:not(.ok)') && lsGet('revTry', '') !== hoy()){ lsSet('revTry', hoy());
       revisorCorrer().then(() => { Q = colaDia(); if (fase === 'intro' && box.isConnected) intro(); }, e => { const x = box.querySelector('#mdRev'); if (x) x.outerHTML = /SALDO|saldo/.test(e.message) ? '<div class="md-rev"><span>⚠️</span><div><b>El revisor no corrió</b><small>' + esc(e.message) + '</small></div></div>' : ''; });
     } else if (box.querySelector('#mdRev:not(.ok)') && !(S._p && S._p.revisor)){ const x = box.querySelector('#mdRev'); x.parentNode.removeChild(x); }
@@ -9149,7 +9178,7 @@ function modoEnfoque(){
     mdSwipe(box.querySelector('.md-card'), d => { const b = box.querySelector(d > 0 ? '[data-md=listo],[data-md=resp]' : '[data-md=man]'); if (b) b.click(); else { const c0 = box.querySelector('.md-card'); if (c0) c0.style.transform = ''; toast(d > 0 ? 'Esta tarjeta no tiene «listo»: usa los botones' : 'Esta tarjeta no se puede pasar a mañana'); } });
     const marcadas = () => [...box.querySelectorAll('[data-mdt]:checked')].map(x => +x.dataset.mdt);
     $b('#mfSk').onclick = () => sig(false);
-    if ($b('#mdFi')) $b('#mdFi').onclick = () => openCto(c);
+    if ($b('#mdFi')) $b('#mdFi').onclick = () => sobreModal(() => openCto(c));
     if ($b('#mdTel')) $b('#mdTel').onclick = async () => { try { await navigator.clipboard.writeText(crudo); toast('📋 Número copiado: ' + fono); } catch(e){ toast(fono); } };
     if ($b('#mfWA')) $b('#mfWA').onclick = () => window.open('https://wa.me/' + tel + '?text=' + encodeURIComponent($b('#mfT').value), '_blank');
     if ($b('#mdLimp')) $b('#mdLimp').onclick = () => { const L = Q.fuera.slice(); ejecutar({ c: null, tareas: L, resp: null, neg: null }, [{ tipo: 'eliminar_tareas', filas: [], motivo: 'equipo, proveedor o silenciado' }], L.length + ' tareas archivadas'); Q.fuera = []; $b('.md-aviso').remove(); };
@@ -9808,8 +9837,8 @@ function closeSheet(){
   if (hojaEnHistorial){ hojaEnHistorial = false; ignorarPop = true; history.back(); }
 }
 window.addEventListener('popstate', () => {
-  if (ignorarPop){ ignorarPop = false; return; }
-  if (hojaEnHistorial || $('#layer').innerHTML){ hojaEnHistorial = false; cerrarHoja(); }
+  if (ignorarPop){ ignorarPop = false; S._popHoja = 1; return; }
+  if (hojaEnHistorial || $('#layer').innerHTML){ hojaEnHistorial = false; cerrarHoja(); S._popHoja = 1; }
 });
 function pills(id, items, sel){
   return '<div class="seg" id="' + id + '">' + items.map(i => '<button type="button" class="pill ' + (i.v === sel ? 'on' : '') + '" data-v="' + esc(i.v) + '">' + esc(i.t) + '</button>').join('') + '</div>';
@@ -10437,7 +10466,7 @@ function mdSwipe(card, accion){
     m.removedNodes.forEach(n => { if (n.classList && n.classList.contains('pop-bg') && !n._porAtras && history.state && history.state.pop){ ignorar++; history.back(); } });
   }));
   obs.observe(document.body, { childList: true });
-  window.addEventListener('popstate', () => { if (ignorar){ ignorar--; return; } const x = [...$$('.pop-bg')].pop(); if (x){ x._porAtras = true; x.remove(); } });
+  window.addEventListener('popstate', () => { if (S._popHoja){ S._popHoja = 0; return; } if (ignorar){ ignorar--; return; } const x = [...$$('.pop-bg')].pop(); if (x){ x._porAtras = true; x.remove(); } });
 })();
 
 // Copia de seguridad de los datos en el teléfono (IndexedDB) cuando no caben en el almacenamiento rápido.
