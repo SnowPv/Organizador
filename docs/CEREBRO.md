@@ -632,3 +632,11 @@ Revisión con tres análisis en paralelo (diseño y uso, eficiencia y errores, u
 
 ### v104 · Sin avisos al teléfono
 Por decisión de Gustavo, los avisos push quedaron apagados (`EX_PUSH_ON = false` en Extras.gs): el script no encola ni envía nada, borra suscripciones guardadas, la tarjeta «Avisos» salió de Ajustes, la app anula cualquier suscripción que haya quedado en el teléfono y el service worker ya no recibe avisos. Las rutas `/vapid` y `/push` del puente quedan sin uso (no hace falta configurar VAPID ni `PUENTE_URL`). Bsale en tiempo real, analista, voz y reseñas siguen igual.
+
+### v106 · Celebración de los 10 años, aparte de las ventas
+La invitación («¡10 años no pasan en vano…», BL Awards) y las respuestas sobre el evento no se mezclan con ventas:
+- **Quiénes**: el script detecta a los invitados por el texto de la invitación y por el afiche enviado solo en la misma tanda (`ex_evEscanear_`, propiedad `EX_EVENTO`). Se revisa cada 10 minutos durante 3 días desde la última invitación.
+- **Qué se aparta** (`ex_evEs_`): la invitación, el afiche, y de los invitados las confirmaciones y respuestas cortas («Confirmo!», «De ahí somos», «Excelente!») y todo lo que hable del evento por 45 días. Si el mensaje habla de productos, precios o taller, sigue como venta normal.
+- **Efecto**: esos mensajes quedan en Interacciones como «🎉 Celebración 10 años» (no cuentan como último contacto, ni «sin respuesta», ni actividad de negocios), no despiertan al agente, no crean leads, y el agente recibe la instrucción de ignorar el evento. El revisor y la Voz Blackline tampoco los usan.
+- **Limpieza**: al detectar invitados, cierra tareas y archiva negociaciones del evento que hubieran alcanzado a crearse (con nota) y saca esos chats de la cola del agente. Resultado en la propiedad `EX_EVENTO_RES`.
+- Los mensajes siguen visibles en el chat de cada contacto.

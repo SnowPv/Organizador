@@ -3067,7 +3067,7 @@ async function apiX(op, extra){
 // Nivel 2 del script Extras: recordatorios y base de contactos. Nivel 3: la base solo usa contacto@blacklinechile.cl. Nivel 4: eventos de varios días.
 function enCurso(k, fn){ S._p = S._p || {}; if (S._p[k]) return S._p[k]; const pr = Promise.resolve().then(fn).finally(() => { if (S._p[k] === pr) delete S._p[k]; }); S._p[k] = pr; return pr; }
 function extNivel(){ return S.extInactivo ? 0 : (S.ext && S.ext.nivel) || 1; }
-const APP_VER = 'v105', NIVEL_ULTIMO = 62;
+const APP_VER = 'v106', NIVEL_ULTIMO = 62;
 function necesitaActualizar(){ return !S.extInactivo && S.ext && extNivel() < NIVEL_ULTIMO; }
 let sincTimer = null;
 // Después de cambiar tareas, el script actualiza los recordatorios del calendario (en segundo plano).
@@ -7587,7 +7587,7 @@ function analizar(n){
   const h = hoy(), e = etapaDe(n), I = interDe(n).slice().sort((a, b) => a.fecha.localeCompare(b.fecha));
   const hist = historialDe(n), ultEtapa = hist.length ? hist[hist.length - 1].f : (n.creada || h);
   const c = n.contacto ? contactoPorId(n.contacto) : null;
-  const ultAct = [n.actividad, ultEtapa].concat(I.map(i => i.fecha)).filter(Boolean).sort().pop() || h;
+  const ultAct = [n.actividad, ultEtapa].concat(I.filter(i => !/^🎉/.test(i.tipo || '')).map(i => i.fecha)).filter(Boolean).sort().pop() || h;
   const dEtapa = Math.max(0, diffDays(ultEtapa, h)), dAct = Math.max(0, diffDays(ultAct, h));
   const abierta = n.estado === 'Abierta', max = e.max || 7;
   const estancada = abierta && dAct > max;

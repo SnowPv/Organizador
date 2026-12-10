@@ -15,7 +15,7 @@
  * Para actualizar este archivo más adelante: reemplaza todo su contenido y repite los dos pasos anteriores.
  */
 
-const EX_VERSION = '2027-05-11';
+const EX_VERSION = '2027-05-12';
 const EX_NIVEL = 62;      // la app lo usa para saber qué funciones tiene este script
 const EX_HOJA = 'Tareas';
 const EX_PRIMERA = 4;
@@ -773,8 +773,8 @@ function ex_recalcular_(cs, is) {
   if (nc < 1) return;
   const ids = cs.getRange(2, 1, nc, 1).getValues();
   const agg = {}, ni = is.getLastRow() - 1;
-  (ni > 0 ? is.getRange(2, 1, ni, 2).getValues() : []).forEach(function (r) {
-    if (!(r[0] instanceof Date)) return;
+  (ni > 0 ? is.getRange(2, 1, ni, 3).getValues() : []).forEach(function (r) {
+    if (!(r[0] instanceof Date) || /^🎉/.test(String(r[2]))) return;
     const a = agg[String(r[1])] = agg[String(r[1])] || { u: null, n: 0 };
     a.n++;
     if (!a.u || r[0] > a.u) a.u = r[0];
@@ -1294,6 +1294,7 @@ function ex_whatsapp_(p) {
   ex_filasNeg_(neg).forEach(function (r, i) { if (r[0] && r[10] === 'Abierta' && r[2]) (abiertas[String(r[2])] = abiertas[String(r[2])] || []).push(i + 2); });
   const nuevosC = [], nuevasI = [], filasWa = [], telefonos = [], renombres = [], reactivar = [], actividad = {}, leads = [], histIds = {}, largos = {}; let histN = 0;
   msgs.sort(function (x, y) { return Number(x.m.timestamp || 0) - Number(y.m.timestamp || 0); });
+  const EV = ex_evEstado_(), evMsg = {}; let evCambio = false;
   msgs.forEach(function (x) {
     const m = x.m, clave = 'w:' + m.id;
     if (claves[clave]) { const tx = ex_textoWa_(m); if (tx.length > 500) largos[m.id] = tx; return; }
@@ -1325,12 +1326,15 @@ function ex_whatsapp_(p) {
     // Nombre de la tarjeta de WhatsApp (perfil o agenda) para quien solo tenía el número.
     if (!c.nuevo && c.fila && nombreWa && ex_sinNombre_(c.nombre)) { renombres.push([c.fila, nombreWa]); c.nombre = nombreWa; }
     if (tel && !c.nuevo && !ult9(c.tel) && c.fila) { telefonos.push([c.fila, '+' + tel]); c.tel = '+' + tel; }
-    nuevasI.push([fecha, id, x.saliente ? '💬 WhatsApp enviado' : '💬 WhatsApp recibido', texto.slice(0, 300), tel ? 'https://wa.me/' + tel : '', clave]);
+    const ev = ex_evEs_(EV, id, fecha, x.saliente, texto, m.type);
+    if (ev && x.saliente && EX_EV_INV.test(texto) && !EV.ids[id]) { EV.ids[id] = fecha.getTime(); EV.ini = Math.min(EV.ini || fecha.getTime(), fecha.getTime()); EV.fin = Math.max(EV.fin || 0, fecha.getTime()); evCambio = true; }
+    if (ev) evMsg[m.id] = 1;
+    nuevasI.push([fecha, id, ev ? EX_EV_TIPO : x.saliente ? '💬 WhatsApp enviado' : '💬 WhatsApp recibido', (ev ? (x.saliente ? 'Enviado: ' : 'Recibido: ') : '') + texto.slice(0, 300), tel ? 'https://wa.me/' + tel : '', clave]);
     filasWa.push([fecha, x.saliente ? 'Enviado' : 'Recibido', tel ? '+' + tel : uid, c.nombre || nombreWa, texto.slice(0, 4000), m.type || '', id, m.id]);
-    if (abiertas[id]) abiertas[id].forEach(function (f) { if (!actividad[f] || fecha > actividad[f]) actividad[f] = fecha; });
+    if (abiertas[id] && !ev) abiertas[id].forEach(function (f) { if (!actividad[f] || fecha > actividad[f]) actividad[f] = fecha; });
     // Lead nuevo: mensaje reciente con intención de compra de alguien sin negociación abierta.
     if (x.historial){ histIds[id] = c.nombre || nombreWa || id; histN++; return; }
-    if (!x.saliente && !abiertas[id] && hoy - fecha.getTime() < 30 * 86400000 && EX_WA_INTENCION.test(ex_norm_(texto))) {
+    if (!ev && !x.saliente && !abiertas[id] && hoy - fecha.getTime() < 30 * 86400000 && EX_WA_INTENCION.test(ex_norm_(texto))) {
       const mod = texto.match(EX_WA_MODELOS);
       leads.push({ titulo: (c.nombre || nombreWa || (tel ? '+' + tel : 'WhatsApp')) + (mod ? ' – ' + mod[1].replace(/\s+/g, ' ').replace(/\b\w/g, function (l) { return l.toUpperCase(); }) : ' – WhatsApp'), contacto: id, producto: mod ? mod[1] : '', proxima: 'Responder por WhatsApp', fechaProx: ex_hoyYmd_(), origen: '💬 WhatsApp', notas: 'Primer mensaje: ' + texto.slice(0, 200) });
       abiertas[id] = [];
@@ -1355,7 +1359,8 @@ function ex_whatsapp_(p) {
   try { CacheService.getScriptCache().remove('ex_chats_v1'); } catch (e) {}
   // El agente revisa estas conversaciones en su próxima ronda (cada 10 min), cuando la conversación se calme.
   const pend = JSON.parse(props.getProperty('EX_AG_PEND') || '{}');
-  filasWa.forEach(function (f) { if (!histIds[f[6]]) pend[f[6]] = Date.now(); });
+  if (evCambio) ex_evGuardar_(EV);
+  filasWa.forEach(function (f) { if (!histIds[f[6]] && !evMsg[f[7]]) pend[f[6]] = Date.now(); });
   props.setProperty('EX_AG_PEND', JSON.stringify(pend));
   // Chats del historial: el agente arma el perfil de cada contacto en modo masivo (sin tareas ni negocios antiguos).
   anotarHist(histN, Object.keys(histIds).length);
@@ -2530,8 +2535,10 @@ function ex_contextoAgente_(id, opt) {
   if (!c) throw new Error('no encuentro el contacto ' + id);
   const fmt = function (d) { return d instanceof Date ? Utilities.formatDate(d, tz, 'yyyy-MM-dd HH:mm') : String(d || ''); };
   const wa = ex_hojaWa_(), nw = wa.getLastRow() - 1;
-  const filasWa = (nw > 0 ? wa.getRange(2, 1, nw, EX_CAB_WA.length).getValues() : []).filter(function (r) { return String(r[6]) === id; })
+  const EV = ex_evEstado_(), t0ev = EV.ids[id] || 0;
+  const filasWa = (nw > 0 ? wa.getRange(2, 1, nw, EX_CAB_WA.length).getValues() : []).filter(function (r) { return String(r[6]) === id && !ex_evEs_(EV, id, r[0], r[1] === 'Enviado', r[4], r[5]); })
     .sort(function (x, y) { return x[0] - y[0]; });
+  const evSolo = !!t0ev && !filasWa.some(function (r) { return r[0] instanceof Date && r[0].getTime() >= t0ev - 30 * 60000; });
   const linea = function (r) { return '[' + fmt(r[0]) + '] ' + (r[1] === 'Enviado' ? 'TIENDA' : 'CLIENTE') + ': ' + String(r[4]).slice(0, 400); };
   // Historia larga: el comienzo (quién es, qué compró) y lo más reciente.
   const chat = filasWa.length > 200 ? filasWa.slice(0, 40).map(linea).concat(['… (' + (filasWa.length - 200) + ' mensajes omitidos) …'], filasWa.slice(-160).map(linea)) : filasWa.map(linea);
@@ -2545,6 +2552,7 @@ function ex_contextoAgente_(id, opt) {
   const contexto = [
     'Hoy es ' + Utilities.formatDate(new Date(), tz, "EEEE yyyy-MM-dd HH:mm") + ' (hora de Chile).',
     ex_reglasTexto_(),
+    t0ev ? 'EVENTO APARTE: a este contacto se le invitó a la celebración de los 10 años de Blackline (BL Awards). Esa invitación y todo lo relativo al evento (confirmaciones, agradecimientos, preguntas sobre la celebración) NO es venta: esos mensajes se quitaron de la conversación. No crees tareas, negociaciones ni ideas de respuesta por el evento, ni marques esperando_respuesta por él. Actúa solo si hay algo de productos, compras o taller.' : '',
     opt.pipeline ? 'MODO DEPURACIÓN: este contacto está guardado en el teléfono y tuvo una conversación de ida y vuelta. Si se habló de comprar un producto o un servicio del taller, crea la negociación aunque la conversación sea antigua (si ya compró o desistió, deja la etapa más avanzada que corresponda y explícalo en el resumen). Si no se habló de comprar nada, negociación «ninguna». No crees tareas.' : opt.masivo ? 'MODO HISTORIAL: este chat se importó como historial junto a muchos otros. No crees tareas. Negociación solo si hay intención real y el cliente escribió en los últimos ' + EX_PERF_DIAS_NEG + ' días.' : '',
     '', 'CONTACTO: ' + JSON.stringify({ nombre: c[2], tipo: c[1], empresa: c[3], email: c[4], telefono: String(c[5] || ''), etiquetas: c[6], notas: c[7] }),
     '', 'NEGOCIACIÓN ABIERTA: ' + (neg ? JSON.stringify({ titulo: neg[1], etapa: neg[3], valor: neg[4], producto: neg[5], proxima_accion: neg[8], notas: neg[12] }) : 'ninguna'),
@@ -2555,7 +2563,7 @@ function ex_contextoAgente_(id, opt) {
     '', 'CONVERSACIÓN DE WHATSAPP (más antigua primero):', chat.length ? chat.join('\n') : '(sin mensajes)'
   ].join('\n');
   const stock = ex_bsaleParaAgente_(chat.slice(-60).join(' ') + ' ' + (neg ? neg[5] : '') + ' ' + c[6]);
-  return { contexto: stock ? contexto + '\n\nSTOCK EN BSALE (consultado ahora, productos que se mencionan):\n' + stock : contexto, c: c, neg: neg, perdida: perdida, ganada: ganada, filasWa: filasWa, chatTexto: filasWa.filter(function (r) { return r[1] !== 'Enviado'; }).map(function (r) { return r[4]; }).join(' ') };
+  return { evSolo: evSolo, contexto: stock ? contexto + '\n\nSTOCK EN BSALE (consultado ahora, productos que se mencionan):\n' + stock : contexto, c: c, neg: neg, perdida: perdida, ganada: ganada, filasWa: filasWa, chatTexto: filasWa.filter(function (r) { return r[1] !== 'Enviado'; }).map(function (r) { return r[4]; }).join(' ') };
 }
 
 // Analiza la conversación de un contacto y aplica los cambios al CRM (desde la app: ya corre con el Sheet tomado).
@@ -3269,6 +3277,112 @@ function ex_bsaleVentasTexto_(consulta, dias) {
 }
 
 // Ronda automática (cada 10 min): analiza las conversaciones con mensajes nuevos que ya se calmaron.
+/* ---------- Celebración 10 años: conversaciones aparte (no se mezclan con ventas) ---------- */
+// Pedido de Gustavo (dic 2026): la invitación a la celebración de los 10 años y las respuestas sobre el evento
+// no generan tareas, negociaciones, ideas de respuesta ni «sin respuesta», ni cuentan como contacto de venta.
+const EX_EV_INV = /10 a[ñn]os no pasan en vano|BL Awards|celebraci[oó]n de estos 10 a[ñn]os/i;
+const EX_EV_TEMA = /10 anos|celebraci|aniversario|awards|invitaci|asist|confirm|evento|fiesta|de ahi somos|ahi estar|alla estar|nos vemos|cuenten? conmigo|iremos|vamos a ir/;
+const EX_EV_VENTA = /precio|valor|cuanto|cotiz|disponib|stock|talla|cuota|comprar|venden|tienen|mantencion|servicio|taller|reserv|repuesto|levo|turbo|vado|kenevo|stumpjumper|bici|ebike|e-bike|\$|retir|pago|transfer|horquilla|shock|rueda|neumatic/;
+const EX_EV_TAREA = /10 anos|celebraci|aniversario|awards|invitaci|asistencia|evento|fiesta/;
+const EX_EV_TIPO = '🎉 Celebración 10 años', EX_EV_DIAS = 45;
+function ex_evEstado_() { try { const E = JSON.parse(PropertiesService.getScriptProperties().getProperty('EX_EVENTO') || 'null') || {}; E.ids = E.ids || {}; return E; } catch (e) { return { ids: {} }; } }
+function ex_evGuardar_(E) { PropertiesService.getScriptProperties().setProperty('EX_EVENTO', JSON.stringify(E)); }
+// ¿Este mensaje es parte de la celebración? Para invitados: la invitación, el afiche, las confirmaciones y respuestas cortas.
+// Si el mensaje habla de productos, precios o taller, no se considera del evento y el agente lo ve normal.
+function ex_evEs_(E, id, fecha, enviado, texto, tipo) {
+  texto = String(texto || ''); if (EX_EV_INV.test(texto)) return true;
+  const t0 = E && E.ids ? E.ids[id] : 0; if (!t0) return false;
+  const t = fecha instanceof Date ? fecha.getTime() : +fecha || 0, d = t - t0;
+  if (d < -30 * 60000 || d > EX_EV_DIAS * 86400000) return false;
+  const tx = ex_norm_(texto).trim(), media = /^\[(image|sticker|reaction|video|gif)\]$/.test(tx) || /^(sticker|reaction)$/.test(String(tipo || ''));
+  if (enviado && tx === '[image]' && Math.abs(d) <= 30 * 60000) return true;   // el afiche
+  if (EX_EV_VENTA.test(tx)) return false;
+  if (EX_EV_TEMA.test(tx)) return true;
+  if (d > 3 * 86400000) return false;
+  if (media) return !enviado;
+  return enviado ? tx.length <= 40 : tx.length <= 80 && tx.indexOf('?') < 0;
+}
+// Busca a quiénes se les mandó la invitación (texto o solo el afiche, enviados en la misma tanda).
+function ex_evEscanear_() {
+  const E = ex_evEstado_(), wa = ex_hojaWa_(), ult = wa.getLastRow(); if (ult < 2) return E;
+  const desde = Math.max(2, ult - 5000), V = wa.getRange(desde, 1, ult - desde + 1, EX_CAB_WA.length).getValues();
+  V.forEach(function (r) {
+    if (r[1] !== 'Enviado' || !(r[0] instanceof Date) || !EX_EV_INV.test(String(r[4]))) return;
+    const id = String(r[6]), t = r[0].getTime(); if (!id) return;
+    if (!E.ids[id] || t < E.ids[id]) E.ids[id] = t;
+    E.ini = Math.min(E.ini || t, t); E.fin = Math.max(E.fin || 0, t);
+  });
+  if (!E.ini) return E;
+  const lo = E.ini - 20 * 60000, hi = E.fin + 20 * 60000, por = {};
+  V.forEach(function (r) {
+    if (r[1] !== 'Enviado' || !(r[0] instanceof Date)) return;
+    const t = r[0].getTime(), id = String(r[6]); if (!id || t < lo - 3600000 || t > hi + 3600000) return;
+    (por[id] = por[id] || []).push(r);
+  });
+  Object.keys(por).forEach(function (id) {
+    if (E.ids[id]) return;
+    const L = por[id], img = L.filter(function (r) { const t = r[0].getTime(); return String(r[4]).trim() === '[image]' && t >= lo && t <= hi; });
+    if (!img.length) return;
+    // Si alrededor del afiche hubo otra conversación tuya (foto de un producto con su texto), no es la invitación.
+    const ti = img[0][0].getTime();
+    if (L.some(function (r) { const t = r[0].getTime(); return String(r[4]).trim() !== '[image]' && t >= ti - 3600000 && t <= ti + 10 * 60000; })) return;
+    E.ids[id] = Math.min.apply(null, img.map(function (r) { return r[0].getTime(); }));
+  });
+  E.escaneo = Date.now(); ex_evGuardar_(E); return E;
+}
+// Deja fuera de las ventas lo que ya alcanzó a entrar por la invitación (una vez, y cada vez que se suman invitados).
+function ex_evLimpiar_(E) {
+  const ids = Object.keys(E.ids || {}), out = { invitados: ids.length, pend: 0, interacciones: 0, ideas: 0, tareas: 0, negocios: 0 };
+  if (!ids.length) return out;
+  const wa = ex_hojaWa_(), ult = wa.getLastRow(), desde = Math.max(2, ult - 5000), V = ult >= 2 ? wa.getRange(desde, 1, ult - desde + 1, EX_CAB_WA.length).getValues() : [];
+  const evClave = {}, sustancia = {};
+  V.forEach(function (r) {
+    const id = String(r[6]); if (!E.ids[id] || !(r[0] instanceof Date) || r[0].getTime() < E.ids[id] - 30 * 60000) return;
+    if (ex_evEs_(E, id, r[0], r[1] === 'Enviado', r[4], r[5])) evClave['w:' + r[7]] = 1; else sustancia[id] = 1;
+  });
+  const pr = PropertiesService.getScriptProperties(), pend = JSON.parse(pr.getProperty('EX_AG_PEND') || '{}');
+  ids.forEach(function (id) { if (pend[id] && !sustancia[id]) { delete pend[id]; out.pend++; } });
+  pr.setProperty('EX_AG_PEND', JSON.stringify(pend));
+  const b = ex_baseHojas_(), ui = b.is.getLastRow();
+  if (ui >= 2) {
+    const d0 = Math.max(2, ui - 4000), I = b.is.getRange(d0, 1, ui - d0 + 1, 6).getValues();
+    I.forEach(function (r, i) {
+      const id = String(r[1]); if (!E.ids[id]) return;
+      if (evClave[String(r[5])] && /whatsapp/i.test(String(r[2]))) { b.is.getRange(d0 + i, 3, 1, 2).setValues([[EX_EV_TIPO, (/recibido/i.test(String(r[2])) ? 'Recibido: ' : 'Enviado: ') + r[3]]]); out.interacciones++; }
+      else if (/Idea de respuesta/.test(String(r[2])) && r[0] instanceof Date && r[0].getTime() >= E.ids[id] - 30 * 60000 && EX_EV_TAREA.test(ex_norm_(r[3]))) { b.is.getRange(d0 + i, 3).setValue('🎉 Idea descartada (celebración)'); out.ideas++; }
+    });
+  }
+  const sh = ex_hoja_(), T = sh.getRange(EX_PRIMERA, 1, EX_ULTIMA - EX_PRIMERA + 1, 15).getValues(), hoy = new Date();
+  T.forEach(function (r, i) {
+    if (!r[1] || r[0] === true) return;
+    const notas = String(r[14] || ''); if (!ids.some(function (id) { return notas.indexOf(id) >= 0; })) return;
+    if (!EX_EV_TAREA.test(ex_norm_(r[1] + ' ' + notas))) return;
+    sh.getRange(EX_PRIMERA + i, 1).setValue(true); sh.getRange(EX_PRIMERA + i, 12).setValue(hoy);
+    sh.getRange(EX_PRIMERA + i, 15).setValue((notas ? notas + '\n' : '') + '🎉 Cerrada: es de la celebración de los 10 años (va aparte de las ventas).'); out.tareas++;
+  });
+  const ng = ex_hojaNeg_();
+  ex_filasNeg_(ng).forEach(function (r, i) {
+    const id = String(r[2]); if (!E.ids[id] || r[10] !== 'Abierta') return;
+    const cre = r[6] instanceof Date ? r[6].getTime() : Date.parse(String(r[6])) || 0;
+    if (cre && cre < E.ids[id] - 86400000) return;
+    if (!EX_EV_TAREA.test(ex_norm_([r[1], r[5], r[8], r[12]].join(' ')))) return;
+    ng.getRange(i + 2, 11, 1, 2).setValues([['Perdida', 'Archivada: celebración 10 años (no es venta)']]); out.negocios++;
+  });
+  ex_recalcular_(b.cs, b.is);
+  try { CacheService.getScriptCache().remove('ex_chats_v1'); } catch (e) {}
+  return out;
+}
+// Ronda (cada 10 min, junto al agente): busca invitados nuevos durante 3 días desde la última invitación y limpia.
+function ex_evRonda_() {
+  const pr = PropertiesService.getScriptProperties(), E0 = ex_evEstado_(), n0 = Object.keys(E0.ids).length;
+  if (E0.fin && Date.now() - E0.fin > 3 * 86400000 && pr.getProperty('EX_EVENTO_LIMPIO') === String(n0)) return;
+  const E = ex_evEscanear_(), n = Object.keys(E.ids).length;
+  if (n && pr.getProperty('EX_EVENTO_LIMPIO') !== String(n)) {
+    let r = null; ex_conLock_(function () { r = ex_evLimpiar_(E); });
+    if (r) { pr.setProperty('EX_EVENTO_LIMPIO', String(n)); pr.setProperty('EX_EVENTO_RES', JSON.stringify(r)); }
+  }
+}
+
 function ex_rondaAgente_() {
   const props = PropertiesService.getScriptProperties();
   if (!props.getProperty('ANTHROPIC_API_KEY') || !ex_skillActiva_('seguimiento')) return;
@@ -3277,7 +3391,9 @@ function ex_rondaAgente_() {
   listos.forEach(function (id) {
     try {
       // La llamada a Claude va sin tomar el Sheet; solo se toma para guardar los cambios.
-      const a = ex_llamarClaude_(ex_contextoAgente_(id).contexto);
+      const ctx0 = ex_contextoAgente_(id);
+      if (ctx0.evSolo) { hechos[id] = pend[id]; return; }   // solo la celebración: nada que hacer
+      const a = ex_llamarClaude_(ctx0.contexto);
       ex_conLock_(function () { ex_aplicarAgente_(id, ex_contextoAgente_(id), a); hechos[id] = pend[id]; });
     } catch (err) { console.log('Agente ' + id + ': ' + err.message); hechos[id] = pend[id]; }
   });
@@ -4886,7 +5002,8 @@ function ex_revisorGrupos_() {
   const lim = Date.now() - 45 * 86400000, fmt = function (d) { return d instanceof Date ? Utilities.formatDate(d, tz, 'yyyy-MM-dd HH:mm') : String(d || ''); };
   const WA = {}, IN = {}, NG = {}, BS = {};
   const wa = ex_hojaWa_(), nw = wa.getLastRow() - 1;
-  (nw > 0 ? wa.getRange(2, 1, nw, EX_CAB_WA.length).getValues() : []).forEach(function (r) { const id = String(r[6]); if (G[id] && r[0] instanceof Date && r[0].getTime() > lim) (WA[id] = WA[id] || []).push(r); });
+  const EV = ex_evEstado_();
+  (nw > 0 ? wa.getRange(2, 1, nw, EX_CAB_WA.length).getValues() : []).forEach(function (r) { const id = String(r[6]); if (G[id] && r[0] instanceof Date && r[0].getTime() > lim && !ex_evEs_(EV, id, r[0], r[1] === 'Enviado', r[4], r[5])) (WA[id] = WA[id] || []).push(r); });
   const ni = b.is.getLastRow() - 1;
   (ni > 0 ? b.is.getRange(2, 1, ni, 4).getValues() : []).forEach(function (r) { const id = String(r[1]); if (G[id] && r[0] instanceof Date && r[0].getTime() > lim && !/whatsapp/i.test(r[2])) (IN[id] = IN[id] || []).push(r); });
   ex_filasNeg_(ex_hojaNeg_()).forEach(function (r) { const id = String(r[2]); if (G[id]) (NG[id] = NG[id] || []).push(r); });
@@ -5405,7 +5522,7 @@ function ex_voz_() { return PropertiesService.getScriptProperties().getProperty(
 function ex_vozGenerar_() {
   const wa = ex_hojaWa_(), n = wa.getLastRow() - 1; if (n < 1) throw new Error('no hay mensajes de WhatsApp todavía');
   const desde = Math.max(2, wa.getLastRow() - 6000), V = wa.getRange(desde, 1, wa.getLastRow() - desde + 1, EX_CAB_WA.length).getValues();
-  const env = V.filter(function (r) { return r[1] === 'Enviado' && String(r[4]).length > 12 && !/^\[/.test(String(r[4])); }).map(function (r) { return String(r[4]).replace(/\s+/g, ' ').slice(0, 300); });
+  const env = V.filter(function (r) { return r[1] === 'Enviado' && String(r[4]).length > 12 && !/^\[/.test(String(r[4])) && !EX_EV_INV.test(String(r[4])); }).map(function (r) { return String(r[4]).replace(/\s+/g, ' ').slice(0, 300); });
   if (env.length < 40) throw new Error('faltan mensajes enviados para aprender tu voz (hay ' + env.length + ', se necesitan 40)');
   const M = env.slice(-350);
   const j = ex_ia_('contenido', { model: ex_modeloSkill_('creativo'), max_tokens: 3000, output_config: { effort: 'medium' },
@@ -5488,6 +5605,7 @@ function ex_tareaBase() {
 function ex_tareaAgente() {
   if (!ex_cuentaVigente_()) return;
   EX_FONDO = true;
+  try { ex_evRonda_(); } catch (e) { console.log('Celebración: ' + e.message); }
   ex_rondaAgente_(); ex_rondaPerfiles_();
   try { ex_describirFotos_(90000); } catch (e) { console.log('Fotos IA: ' + e.message); }
   ex_pushEnviar_();
