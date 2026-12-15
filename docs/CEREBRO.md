@@ -670,3 +670,10 @@ La invitación («¡10 años no pasan en vano…», BL Awards) y las respuestas 
 - **Tareas**: cada grupo es un título y una sola lista con divisores; íconos y avatares en gris.
 - Pipeline en escala de negro (guía de diseño), silueta de carga al abrir y listas largas que solo dibujan lo visible.
 - La guía de bienvenida explica las 4 pestañas.
+
+## v111 · Marca Blackline, Cerebro conversación primero
+- Ícono de la app y pantalla de inicio con el logo Blackline de Canva (fondo negro). Ícono para iPhone (`apple-touch-icon.png`) y versión «maskable» para Android con margen seguro.
+- Cerebro: arriba la pregunta, sugerencias y «Seguir la conversación»; el resumen de skills y consumo queda en una fila que lleva a «Consumo y control».
+- Sugerencias del Cerebro sin ofertas ni promociones.
+- Negocios: los puntos de etapa abierta van en escala de grises (ganadas y perdidas mantienen su color).
+- Arreglos: carrusel de resumen ya no se corta en el borde; «undefined/undefined tareas» en Proyectos; interruptores activos visibles en modo oscuro.

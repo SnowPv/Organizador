@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="light only">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Organizador</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
@@ -2006,7 +2006,7 @@ header.top.scr{border-bottom:1px solid rgba(16,24,40,.08)}
 .d2-tg:hover{background:var(--soft);color:var(--ink)}
 .d2-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:12px}
 @media (max-width:1200px){.d2-g{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:560px){.d2-g{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;margin:12px -16px 0;padding:0 16px 6px;scrollbar-width:none}.d2-g::-webkit-scrollbar{display:none}.d2-g > .k2{flex:0 0 86%;scroll-snap-align:start}.h-prop{display:none}}
+@media (max-width:560px){.d2-g{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:16px;gap:12px;margin:12px -16px 0;padding:0 16px 6px;scrollbar-width:none}.d2-g::-webkit-scrollbar{display:none}.d2-g > .k2{flex:0 0 86%;scroll-snap-align:start}.h-prop{display:none}}
 .k2{background:var(--card);border-radius:20px;border:1px solid rgba(16,24,40,.06);box-shadow:0 1px 2px rgba(16,24,40,.04),0 10px 30px -18px rgba(16,24,40,.22);padding:16px 18px 14px;display:flex;flex-direction:column;min-width:0;transition:box-shadow .2s,transform .2s}
 .k2.go{cursor:pointer}.k2.go:hover{box-shadow:0 2px 4px rgba(16,24,40,.06),0 18px 40px -20px rgba(16,24,40,.3);transform:translateY(-1px)}
 .k2-l{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--muted)}
@@ -3024,8 +3024,8 @@ body.ui3 .dq-b{color:var(--ink);border-color:var(--line)}
 :root[data-oscuro] body.ui3 nav.bottom .brand img{background:#000}
 
 body.ui3 .hm-hero::before{display:none}
-body.ui3 .brand img,body.ui3 .lg-brand img{filter:grayscale(1) contrast(1.4) brightness(.45)}
-:root[data-oscuro] body.ui3 .brand img{filter:grayscale(1) brightness(1.6)}
+body.ui3 .brand img,body.ui3 .lg-brand img{filter:none;background:#000}
+:root[data-oscuro] body.ui3 .brand img{filter:none}
 </style>
 <style id="ui4">
 /* ===== v109 · Navegación de 4 pestañas (Hoy · Ventas · Marca · Cerebro) y pantalla Hoy · Ahora.
@@ -3178,6 +3178,10 @@ body.ui3 .pl3-l > .k3,body.ui3 .ct-row,body.ui3 .ncard{content-visibility:auto;c
 .upd4{background:var(--ambbg4);border-radius:16px;margin-bottom:12px}
 @media (min-width:1000px){.chips4{margin:12px 0 0;padding:0}}
 /* Preguntar al Cerebro */
+.sug4{margin:-4px -16px 16px}
+.ult4{margin-bottom:16px}
+@media (min-width:1000px){.sug4{margin:-4px 0 16px;flex-wrap:wrap}}
+
 .ask4{display:flex;align-items:center;gap:10px;width:100%;height:48px;border-radius:24px;background:var(--card);border:1px solid var(--line);padding:0 8px 0 16px;color:var(--muted);font:inherit;font-size:15px;margin:0 0 16px;cursor:pointer;text-align:left}
 .ask4 span{flex:1}
 .ask4 .ico{color:var(--brand)}
@@ -3193,6 +3197,8 @@ body.ui3 .pl3-l > .k3,body.ui3 .ct-row,body.ui3 .ncard{content-visibility:auto;c
 .ptr4.off{transition:opacity .2s;opacity:0!important}
 @keyframes ptr4g{to{transform:translate(-50%,70px) rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.ptr4.go{animation:none}}
+body.ui3 .cbh4{margin:4px 0 16px}
+:root[data-oscuro] .sw.on{background:var(--ok4,var(--ok))}
 </style>
 </head>
 <body>
@@ -3350,7 +3356,7 @@ async function apiX(op, extra){
 // Nivel 2 del script Extras: recordatorios y base de contactos. Nivel 3: la base solo usa contacto@blacklinechile.cl. Nivel 4: eventos de varios días.
 function enCurso(k, fn){ S._p = S._p || {}; if (S._p[k]) return S._p[k]; const pr = Promise.resolve().then(fn).finally(() => { if (S._p[k] === pr) delete S._p[k]; }); S._p[k] = pr; return pr; }
 function extNivel(){ return S.extInactivo ? 0 : (S.ext && S.ext.nivel) || 1; }
-const APP_VER = 'v110', NIVEL_ULTIMO = 62;
+const APP_VER = 'v111', NIVEL_ULTIMO = 62;
 function necesitaActualizar(){ return !S.extInactivo && S.ext && extNivel() < NIVEL_ULTIMO; }
 let sincTimer = null;
 // Después de cambiar tareas, el script actualiza los recordatorios del calendario (en segundo plano).
@@ -3864,8 +3870,15 @@ function seg4Poner(){
   else if (h) v.insertAdjacentHTML('afterbegin', h);
   v.querySelectorAll(':scope > .seg4 [data-seg4]').forEach(b => b.onclick = () => go(b.dataset.seg4));
   if (S.tab === 'cerebro' && !v.querySelector('.ask4')){
-    v.insertAdjacentHTML('afterbegin', '<button class="ask4" id="ask4">' + icon('spark') + '<span>Pregúntale al Cerebro…</span><kbd>/</kbd></button>');
+    const SUG = ['¿A quién debo escribir hoy?', '¿Qué negocios están en riesgo de perderse?', '¿Qué se está vendiendo menos este mes?', 'Ideas de contenido para esta semana'];
+    const H = (typeof copHist === 'function' ? copHist() : []).filter(x => x && x.rol === 'yo' && x.texto);
+    const ult = H.length ? H[H.length - 1] : null;
+    v.insertAdjacentHTML('afterbegin', '<button class="ask4" id="ask4">' + icon('spark') + '<span>Pregúntale al Cerebro…</span><kbd>/</kbd></button>' +
+      '<div class="chips4 sug4">' + SUG.map((q, i) => '<button data-sug4="' + i + '">' + esc(q) + '</button>').join('') + '</div>' +
+      (ult ? '<div class="list4 ult4"><button class="row4" id="ult4"><span class="ic4">' + icon('clock') + '</span><span class="tx4"><b>Seguir la conversación</b><small>' + esc(String(ult.texto).slice(0, 90)) + '</small></span>' + icon('chev') + '</button></div>' : ''));
     $('#ask4').onclick = () => copiloto();
+    v.querySelectorAll('[data-sug4]').forEach(b => b.onclick = () => copiloto(SUG[+b.dataset.sug4]));
+    const u = $('#ult4'); if (u) u.onclick = () => copiloto();
   }
   limpiarEmojis(v); masAcciones(v);
 }
@@ -6165,7 +6178,7 @@ function temporadaPV(f){
   const mes = +(f || hoy()).slice(5, 7);
   if (mes >= 9 && mes <= 11) return { k: 'primavera', t: 'Primavera: mejora el clima y arranca la temporada alta; la demanda de e-bikes sube fuerte. Momento de test rides, preparar bicis (mantención) y lanzar novedades.' };
   if (mes === 12 || mes <= 2) return { k: 'verano', t: 'Verano: temporada alta, días largos, turistas (muchos argentinos), salidas y viajes. Rutas de la zona, arriendo y compra, accesorios de viaje.' };
-  if (mes <= 4) return { k: 'otoño', t: 'Otoño: cierre de temporada. Mantención post-temporada, aprovechar el clima que queda, ofertas de fin de temporada si las hay.' };
+  if (mes <= 4) return { k: 'otoño', t: 'Otoño: cierre de temporada. Mantención post-temporada, aprovechar el clima que queda y preparar las bicis para el invierno.' };
   return { k: 'invierno', t: 'Invierno lluvioso: ventas más lentas. Foco en taller, ropa e implementos para lluvia, e-bikes urbanas (Vado, Como) para moverse igual, planificar la temporada y contenido educativo.' };
 }
 async function loadEstudio(forzar){
@@ -7325,6 +7338,8 @@ async function loadSkills(){
 }
 function cbHero(d){
   const auto = d ? d.skills.filter(s => s.modo === 'auto') : [];
+  // v111: con el diseño nuevo la conversación va primero; el resumen del Cerebro queda en una fila discreta.
+  if (nav4()) return '<div class="list4 cbh4"><button class="row4" id="cbh4"><span class="ic4">' + icon('brain') + '</span><span class="tx4"><b>Un cerebro, ' + (d ? d.skills.length : 9) + ' skills</b><small>' + (d ? auto.filter(s => s.activa).length + ' de ' + auto.length + ' trabajan solas · ' + usd(d.total.d30) + ' en 30 días' + (d.ia ? '' : ' · falta la clave de Claude') : 'Tus datos → Cerebro → skill → propuesta para aprobar') + '</small></span>' + icon('chev') + '</button></div>';
   return '<div class="cb-hero"><div><span class="cb-tag">' + icon('brain') + ' Inteligencia de la tienda</span><h2>Un cerebro, ' + (d ? d.skills.length : 9) + ' skills</h2>' +
     '<p>La app ya no tiene agentes sueltos. Tiene un solo cerebro, con las reglas y el contexto de Blackline, que usa la skill adecuada para cada trabajo. Así responde con más contexto, todo queda conectado y gasta menos.</p>' +
     '<div class="cb-flow"><span>Tus datos</span><i>→</i><span>Cerebro</span><i>→</i><span>Skill</span><i>→</i><span>Propuesta para aprobar</span></div></div>' +
@@ -7353,7 +7368,7 @@ function viewCerebro(){
   v.innerHTML = cbHero(d) + analistaHTML() +
     '<div class="cb-sec"><h3>Trabajan solas</h3><span>Se activan sin que hagas nada. Puedes pausarlas.</span></div><div class="cb-g g4">' + auto.map(cbSkill).join('') + '</div>' +
     '<div class="cb-sec"><h3>Cuando tú las pides</h3><span>Botones dentro de cada pestaña, o pregúntale al Cerebro.</span></div><div class="cb-g">' + man.map(cbSkill).join('') + '</div>' +
-    '<div class="cb-sec"><h3>Consumo y control</h3><span>Calculado con los precios de la API de Claude</span></div><div class="cb-row">' +
+    '<div class="cb-sec" id="cbConsumo"><h3>Consumo y control</h3><span>Calculado con los precios de la API de Claude</span></div><div class="cb-row">' +
       '<div class="cb-card"><div class="cb-ch"><b>Gasto por día · últimos 30 días</b><span>' + d.total.n30 + ' consultas · ' + usd(d.total.d30) + '</span></div><div class="cb-bars">' +
         d.serie.map((x, i) => '<i class="' + (i === d.serie.length - 1 ? 'hoy' : '') + '" style="height:' + Math.max(2, Math.round(x.usd / max * 100)) + '%" title="' + x.dia + ': ' + usd(x.usd) + ' · ' + x.n + ' consultas"></i>').join('') +
         '</div><div class="cb-ax"><span>' + fmt(d.serie[0].dia) + '</span><span>hoy</span></div><div class="hint" style="margin-top:8px">Se mide desde que se instaló esta versión del script.</div></div>' +
@@ -7371,6 +7386,7 @@ function viewCerebro(){
     render();
   });
   v.querySelectorAll('#cbTope [data-t]').forEach(b => b.onclick = async () => { try { S.skills = await apiX('skillsConf', { tope: +b.dataset.t }); toast(+b.dataset.t ? 'Tope diario: ' + usd(+b.dataset.t) : 'Sin tope diario'); } catch(e){ toast('No pude guardarlo: ' + e.message); } render(); });
+  const ch4 = $('#cbh4'); if (ch4) ch4.onclick = () => { const z = $('#cbConsumo'); if (z) z.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   v.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
   v.querySelectorAll('[data-ask]').forEach(b => b.onclick = () => copiloto());
   $('#cbAsk').onclick = () => copiloto(); $('#cbGuia').onclick = openGuia; $('#cbFz').onclick = abrirFuentes;
@@ -7410,12 +7426,12 @@ function openGuia(paso){
 const COP_SUG = {
   inicio: ['¿Qué es lo más importante hoy?', '¿Qué se está vendiendo en Chile y qué tengo en stock?', '¿A qué clientes les escribo hoy y qué les digo?'],
   hoy: ['¿Por dónde empiezo?', '¿Cómo viene el clima para la salida del fin de semana?', 'Escríbeme los mensajes para los que esperan respuesta'],
-  negocios: ['¿Qué negociaciones puedo cerrar esta semana?', '¿Cuáles se están enfriando y qué hago?', '¿Hay ofertas en Specialized que me ayuden a cerrar?'],
-  base: ['¿Quién está buscando una Levo?', '¿Qué clientes tienen una bici para upgrade?', '¿A quién le aviso de las ofertas de Specialized?'],
+  negocios: ['¿Qué negociaciones puedo cerrar esta semana?', '¿Cuáles se están enfriando y qué hago?', '¿Qué le falta a cada negocio para cerrarse?'],
+  base: ['¿Quién está buscando una Levo?', '¿Qué clientes tienen una bici para upgrade?', '¿A quién invito a probar una e-bike este mes?'],
   redes: ['¿Qué publico esta semana según lo que se vende?', 'Ideas de contenido para días de lluvia', '¿Qué lanzamiento de Specialized aprovecho?'],
   tareas: ['¿Qué tareas puedo delegar al equipo?', '¿Qué está atrasado y qué hago?'],
   compras: ['¿Qué me conviene comprar esta semana?', '¿Quién tiene una Fox 36 Grip X2 y a qué costo?', '¿Qué promociones mandaron los proveedores?'],
-  def: ['¿Hay Levo SL en talla S4?', '¿Qué hay en oferta en Specialized?', '¿Cómo viene el clima esta semana?']
+  def: ['¿Hay Levo SL en talla S4?', '¿Qué se está vendiendo más en Chile?', '¿Cómo viene el clima esta semana?']
 };
 function copHist(){ return S.copHist || (S.copHist = lsGet('copHist', [])); }
 function copMd(s){
@@ -7987,6 +8003,8 @@ const ETAPAS = [
 // Después del pago: Ganada (pagó; seguimiento hasta entregar) → Entregada (se la llevó) → Postventa (desde la segunda semana). Las tres cuentan como venta ganada.
 const ETAPA_FIN = { 'Ganada': { k: 'Ganada', t: 'Ganada · seguimiento', corto: 'Ganada', ic: '🏆', c: '#12A06B', p: 1 }, 'Entregada': { k: 'Entregada', t: 'Entregada', corto: 'Entregada', ic: '✅', c: '#0E8A5C', p: 1 }, 'Postventa': { k: 'Postventa', t: 'Postventa', corto: 'Postventa', ic: '🤝', c: '#0B6B48', p: 1 }, 'Perdida': { k: 'Perdida', corto: 'Perdida', ic: '❌', c: '#D92D20', p: 0 } };
 const POST_ETAPAS = ['Ganada', 'Entregada', 'Postventa'];
+// v111: en el diseño nuevo, los puntos de etapa abierta van en escala de grises (tinta); ganadas y perdidas mantienen su color.
+function tintaEtapa(e){ if (!e) return 'var(--muted)'; const i = ETAPAS.indexOf(e); return (i >= 0 && document.body.classList.contains('ui3')) ? 'var(--s' + (i + 1) + ')' : e.c; }
 const MOTIVOS = ['Precio', 'Compró en otro lado', 'No respondió', 'Postergó la compra', 'Sin stock', 'Otro'];
 // Señales en notas, correos e intereses → consejo concreto (como los "insights" de los CRM grandes, pero con reglas de tu negocio).
 const SENALES = [
@@ -8619,7 +8637,7 @@ function kcardHTML(n, a, opt){
   if (UI2()){
     const age = a.abierta ? (a.dEtapa > 14 ? ' age2' : a.dEtapa > 7 ? ' age1' : '') : '';
     return '<div class="kcard kc5' + (alerta ? ' alert' : '') + age + '" data-neg="' + esc(n.id) + '"' + (opt.drag ? ' draggable="true"' : '') + '>' +
-      (opt.etapa ? '<div class="ks"><span class="dot" style="background:' + a.e.c + '"></span>' + esc(n.etapa) + '</div>' : '') +
+      (opt.etapa ? '<div class="ks"><span class="dot" style="background:' + tintaEtapa(a.e) + '"></span>' + esc(n.etapa) + '</div>' : '') +
       '<div class="kc5-h">' + avTenue(nombre) + '<div class="kc5-n"><div class="nm">' + esc(nombre) + '</div>' + (sub && sub !== nombre ? '<div class="pr">' + esc(sub) + '</div>' : '') + '</div></div>' +
       (n.valor && !pisoLimitado() ? '<div class="kc5-v">' + clp(n.valor) + ((n.items || []).length > 1 ? '<small class="kc5-ni"> · ' + n.items.length + ' productos</small>' : '') + '</div>' : '') +
       (linea ? '<div class="kf' + (alerta ? ' bad' : '') + '">' + icon(alerta ? 'bolt' : a.abierta ? 'arrow' : 'check') + '<span class="ktx">' + esc(linea) + '</span></div>' : '') +
@@ -8627,7 +8645,7 @@ function kcardHTML(n, a, opt){
       (opt.mv && i >= 0 ? '<div class="mv mob-only">' + (i > 0 ? '<button data-nmv="' + esc(n.id) + '" data-k="' + esc(ETAPAS[i - 1].k) + '">◀ ' + ETAPAS[i - 1].corto + '</button>' : '<span></span>') + '<button data-nmv="' + esc(n.id) + '" data-k="' + esc(i < ETAPAS.length - 1 ? ETAPAS[i + 1].k : 'Ganada') + '">' + (i < ETAPAS.length - 1 ? ETAPAS[i + 1].corto + ' ▶' : 'Ganada ▶') + '</button></div>' : opt.mv && (n.etapa === 'Ganada' || n.etapa === 'Entregada') ? '<div class="mv mob-only"><span></span><button data-nmv="' + esc(n.id) + '" data-k="' + (n.etapa === 'Ganada' ? 'Entregada">✅ Entregada ▶' : 'Postventa">Postventa ▶') + '</button></div>' : '') + '</div>';
   }
   return '<div class="kcard' + (alerta ? ' alert' : '') + '" data-neg="' + esc(n.id) + '"' + (opt.drag ? ' draggable="true"' : '') + '>' +
-    (opt.etapa ? '<div class="ks"><span class="dot" style="background:' + a.e.c + '"></span>' + esc(n.etapa) + '</div>' : '') +
+    (opt.etapa ? '<div class="ks"><span class="dot" style="background:' + tintaEtapa(a.e) + '"></span>' + esc(n.etapa) + '</div>' : '') +
     '<div class="top"><div class="nm">' + esc(nombre) + '</div><span class="kv">' + (n.valor ? clpCorto(n.valor) : '') + '</span></div>' +
     (sub && sub !== nombre ? '<div class="pr">' + esc(sub) + '</div>' : '') +
     '<div class="kf' + (alerta ? ' bad' : '') + '">' + icon(alerta ? 'bolt' : a.abierta ? 'arrow' : 'check') + '<span class="ktx">' + esc(linea) + '</span>' + (a.abierta ? '<span class="kp" data-info="prob" data-ref="' + esc(n.id) + '">' + Math.round(a.prob * 100) + '%</span>' : '') + '</div>' +
@@ -8719,7 +8737,7 @@ function pipelineHTML(){
         .filter(x => !q || norm([x.n.titulo, x.n.producto, x.n.notas, x.a.c && x.a.c.nombre].join(' ')).includes(q));
     }
     const v = C.reduce((s, x) => s + (x.n.valor || 0), 0);
-    return '<div class="kcol' + (C.length ? '' : ' vacia') + '" data-k="' + esc(e.k) + '" style="--c:' + e.c + '">' + (UI2() ? '<div class="kcol-h k2h"><b><span><i class="kdot" style="background:' + e.c + '"></i>' + esc(e.t || e.k) + '</span><span class="kn">' + C.length + '</span></b><small>' + (v ? clpCorto(v) : '$0') + (i < ETAPAS.length ? ' · prob. ' + Math.round(e.p * 100) + '%' : e.k === 'Ganada' ? ' · por entregar' : e.k === 'Entregada' ? ' · 1ª semana' : e.k === 'Postventa' ? ' · 90 días' : '') + '</small></div>' : '<div class="kcol-h"><b><span>' + e.ic + ' ' + esc(e.t || e.k) + '</span><span>' + C.length + '</span></b><small>' + clp(v) + (i < ETAPAS.length ? ' · ' + Math.round(e.p * 100) + '% base' + ib('prob') : e.k === 'Ganada' ? ' · pagadas, por entregar' : e.k === 'Entregada' ? ' · primera semana' : e.k === 'Postventa' ? ' · hasta 90 días' : '') + '</small></div>') +
+    return '<div class="kcol' + (C.length ? '' : ' vacia') + '" data-k="' + esc(e.k) + '" style="--c:' + e.c + '">' + (UI2() ? '<div class="kcol-h k2h"><b><span><i class="kdot" style="background:' + tintaEtapa(e) + '"></i>' + esc(e.t || e.k) + '</span><span class="kn">' + C.length + '</span></b><small>' + (v ? clpCorto(v) : '$0') + (i < ETAPAS.length ? ' · prob. ' + Math.round(e.p * 100) + '%' : e.k === 'Ganada' ? ' · por entregar' : e.k === 'Entregada' ? ' · 1ª semana' : e.k === 'Postventa' ? ' · 90 días' : '') + '</small></div>' : '<div class="kcol-h"><b><span>' + e.ic + ' ' + esc(e.t || e.k) + '</span><span>' + C.length + '</span></b><small>' + clp(v) + (i < ETAPAS.length ? ' · ' + Math.round(e.p * 100) + '% base' + ib('prob') : e.k === 'Ganada' ? ' · pagadas, por entregar' : e.k === 'Entregada' ? ' · primera semana' : e.k === 'Postventa' ? ' · hasta 90 días' : '') + '</small></div>') +
       '<div class="kcards">' + (C.length ? C.map(x => kcardHTML(x.n, x.a, { drag: dk, mv: i < ETAPAS.length || e.k === 'Ganada' || e.k === 'Entregada' })).join('') : '<div class="hint kvac">' + (UI2() ? 'Suelta aquí' : 'Sin negocios') + '</div>') + '</div></div>';
   }).join('') + '</div><div class="hint">' + (dk ? 'Arrastra una tarjeta a otra columna para cambiar su etapa. ' : 'Desliza hacia el lado para ver todas las etapas. ') + 'Borde rojo = requiere atención. Toca cualquier número o ⓘ para saber qué significa.</div>';
 }
@@ -8731,7 +8749,7 @@ function listaNegHTML(){
   return '<div class="tablewrap"><table class="ntable"><thead><tr><th>Cliente · negociación</th><th>Etapa</th><th>Valor</th><th>Prob.' + ib('prob') + '</th><th>Salud' + ib('salud') + '</th><th>En etapa' + ib('dEtapa') + '</th><th>Próxima acción</th><th>Última actividad' + ib('dAct') + '</th></tr></thead><tbody>' +
     L.map(x => { const n = x.n, a = x.a, c = a.c, nombre = c ? (c.nombre || c.email) : n.titulo;
       return '<tr data-neg="' + esc(n.id) + '"><td><div class="row" style="gap:10px">' + (c ? avatar(c, 34) : '<span class="av" style="width:34px;height:34px;font-size:13px;background:var(--s3)">' + esc(String(nombre).charAt(0).toUpperCase()) + '</span>') + '<div style="min-width:0"><b>' + esc(nombre) + '</b><div class="hint" style="margin:1px 0 0">' + esc(c ? (n.producto || n.titulo) : (n.producto || '')) + '</div></div></div></td>' +
-        '<td style="white-space:nowrap"><span class="dot" style="background:' + a.e.c + ';margin-right:6px"></span>' + esc(n.etapa) + '</td>' +
+        '<td style="white-space:nowrap"><span class="dot" style="background:' + tintaEtapa(a.e) + ';margin-right:6px"></span>' + esc(n.etapa) + '</td>' +
         '<td style="font-weight:800;white-space:nowrap">' + (n.valor ? clp(n.valor) : '–') + '</td>' +
         '<td>' + (a.abierta ? '<span class="tag" data-info="prob" data-ref="' + esc(n.id) + '">' + Math.round(a.prob * 100) + '%</span>' : '–') + '</td>' +
         '<td>' + (a.abierta ? '<span class="tag" data-info="salud" data-ref="' + esc(n.id) + '"><span class="hd" style="background:' + saludCol(a.salud) + ';width:8px;height:8px;margin-right:4px"></span>' + a.salud + '</span>' : '–') + '</td>' +
@@ -10270,7 +10288,7 @@ function projCard(p){
   const sig = tareasProyecto(p).filter(t => !t.hecho).sort(ordenar)[0];
   return '<div class="pcard" data-proy="' + esc(p.nombre) + '"><div class="row" style="align-items:flex-start"><div class="grow"><h4>' + esc(p.nombre) + '</h4><div class="wsub">' + esc(p.objetivo || p.categoria || '') + '</div></div><span class="pill2 ' + (atrasado ? 'bad' : 'ok') + '">' + esc(p.ritmo || (atrasado ? 'Atrasado' : 'En ritmo')) + '</span></div>' +
     '<div class="pbar"><i style="width:' + pct(av) + '%"></i>' + (ti != null ? '<u style="left:calc(' + pct(Math.min(1, ti)) + '% - 1px)" title="Tiempo transcurrido"></u>' : '') + '</div>' +
-    '<div class="row" style="justify-content:space-between;font-size:12.5px;color:var(--muted)"><span><b style="color:var(--ink)">' + pct(av) + '%</b> · ' + p.hechas + '/' + p.tareas + ' tareas</span><span>' + (p.dias != null ? (p.dias >= 0 ? p.dias + ' días restantes' : 'Plazo vencido') : '') + '</span></div>' +
+    '<div class="row" style="justify-content:space-between;font-size:12.5px;color:var(--muted)"><span><b style="color:var(--ink)">' + pct(av) + '%</b> · ' + (p.tareas != null ? (p.hechas || 0) + '/' + p.tareas : (T => T.filter(t => t.hecho).length + '/' + T.length)(tareasProyecto(p))) + ' tareas</span><span>' + (p.dias != null ? (p.dias >= 0 ? p.dias + ' días restantes' : 'Plazo vencido') : '') + '</span></div>' +
     '<div class="kf" style="margin-top:10px;font-size:12.5px;color:' + (sig ? 'var(--ink)' : 'var(--bad-ink)') + ';display:flex;gap:6px;align-items:center">' + icon('arrow') + '<span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + (sig ? esc(sig.tarea) : 'Sin próxima tarea') + '</span></div></div>';
 }
 function viewProy(){
