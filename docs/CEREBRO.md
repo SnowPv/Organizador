@@ -662,3 +662,11 @@ La invitación («¡10 años no pasan en vano…», BL Awards) y las respuestas 
 - El título se achica al bajar y el selector queda fijo justo debajo.
 - En los botones y títulos los emojis se reemplazan por íconos de línea; lo que escribe el equipo no se toca.
 - Todo vive en `body.ui3`; con Ajustes → Apariencia → Diseño → «Anterior» vuelve la barra de antes.
+
+## v110 · Más rápido al marcar tareas y pantallas más limpias
+- **Marcar tareas**: cambia al instante y se guarda primero en el teléfono (`LS.bandeja`). Los envíos van en fila, uno a la vez (sin choques de «candado»), y tras varios cambios seguidos se recarga una sola vez. Si no hay señal o se cierra la app, el cambio se envía solo al volver.
+- **Ahora** suma lo que tenía Inicio: aviso de nueva versión del script, ventas del mes de Bsale (cifra, comparación con el mismo día del mes pasado y barra con marca de ritmo; al tocarla se abre el detalle) y atajos a Producto, Fuentes, Plan de la semana y Logros.
+- **Negocios y Contactos**: las acciones secundarias (Stock, Limpiar, Importar chats, Depurar, Archivar, Revisar correo…) pasan a un botón «…». «+ Nueva» y «+ Nuevo» los cubre el botón +.
+- **Tareas**: cada grupo es un título y una sola lista con divisores; íconos y avatares en gris.
+- Pipeline en escala de negro (guía de diseño), silueta de carga al abrir y listas largas que solo dibujan lo visible.
+- La guía de bienvenida explica las 4 pestañas.

@@ -3030,8 +3030,8 @@ body.ui3 .brand img,body.ui3 .lg-brand img{filter:grayscale(1) contrast(1.4) bri
 <style id="ui4">
 /* ===== v109 · Navegación de 4 pestañas (Hoy · Ventas · Marca · Cerebro) y pantalla Hoy · Ahora.
    Sigue docs/DISENO.md: tokens, 6 tamaños de letra, esquinas 10/16/24 y 3 sombras. ===== */
-body.ui3{--ok4:#1F8A4C;--okbg4:#E7F5EC;--amb4:#B26A00;--ambbg4:#FFF4E0;--sh-f:0 10px 30px rgba(17,17,20,.10);font-feature-settings:"tnum" 1}
-:root[data-oscuro] body.ui3{--ok4:#4CC17E;--okbg4:#132A1D;--amb4:#F0B04A;--ambbg4:#2E2310;--sh-f:0 10px 30px rgba(0,0,0,.5)}
+body.ui3{--s1:rgba(17,17,20,.25);--s2:rgba(17,17,20,.4);--s3:rgba(17,17,20,.6);--s4:rgba(17,17,20,.78);--s5:#111114;--ok4:#1F8A4C;--okbg4:#E7F5EC;--amb4:#B26A00;--ambbg4:#FFF4E0;--sh-f:0 10px 30px rgba(17,17,20,.10);font-feature-settings:"tnum" 1}
+:root[data-oscuro] body.ui3{--s1:rgba(242,242,244,.25);--s2:rgba(242,242,244,.4);--s3:rgba(242,242,244,.6);--s4:rgba(242,242,244,.78);--s5:#F2F2F4;--ok4:#4CC17E;--okbg4:#132A1D;--amb4:#F0B04A;--ambbg4:#2E2310;--sh-f:0 10px 30px rgba(0,0,0,.5)}
 /* Encabezado: título, una línea de contexto, lupa y avatar. El resto vive en el botón + y en Ajustes. */
 body.ui3 #btnGuia,body.ui3 #btnCop,body.ui3 #btnAdd,body.ui3 #copFab{display:none!important}
 @media (max-width:999px){body.ui3 #btnRefresh{display:none!important}}
@@ -3045,6 +3045,7 @@ body.ui3 #hSub{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:e
 body.ui3 header.top h1{transition:font-size .2s ease}
 body.ui3.scr4 header.top h1{font-size:17px!important;font-weight:700!important}
 body.ui3.scr4 #hSub{display:none}
+body.ui3.scr4 header.top{background:var(--bg)!important;box-shadow:0 0 0 100vmax var(--bg)!important;border-bottom:1px solid var(--line)}
 .seg4{background:color-mix(in srgb,var(--soft) 94%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 /* Barra inferior del celular: 4 botones */
 @media (max-width:999px){
@@ -3127,6 +3128,55 @@ body.ui3 .md-dq .dq-t,body.ui3 .md-dq .dq-m{font-size:13px;color:var(--muted);op
 body.ui3 .dq-b{height:32px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-size:13px;font-weight:600;padding:0 12px;display:inline-flex;align-items:center;gap:6px}
 body.ui3 .md-dq .btn.sm{height:40px;border-radius:20px;flex:1;font-size:15px}
 /* Pregunta rápida dentro de Hoy · Ahora */
+/* Menú «…» */
+body.ui3 .oc4{display:none!important}
+.mas4{flex:none;width:44px;height:44px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+.mas4 .ico{width:20px;height:20px}
+.cr4m .row4 > .ico{width:16px;height:16px;color:var(--muted)}
+/* Tareas (tablero): cada grupo es un título de sección y una sola lista con divisores */
+body.ui3 .pl3-c{background:none!important;border:0!important;padding:0!important;box-shadow:none!important}
+body.ui3 .pl3-c > header{padding:16px 2px 8px;background:var(--bg)}
+body.ui3 .pl3-c > header b{font-size:17px;font-weight:700}
+body.ui3 .pl3-c > header span{background:none;box-shadow:none;font-size:15px;font-weight:600;padding:0}
+body.ui3 .pl3-hb{background:var(--brand-soft);color:var(--brand);border-radius:10px;font-size:12px;font-weight:600;padding:4px 10px}
+body.ui3 .pl3-l{background:var(--card);border:1px solid var(--line);border-radius:16px;gap:0;overflow:hidden}
+body.ui3 .pl3-l > .k3,body.ui3 .pl3-l .k3{border:0!important;border-radius:0!important;box-shadow:none!important;border-top:1px solid var(--line)!important;margin:0!important}
+body.ui3 .pl3-l > .k3:first-child{border-top:0!important}
+body.ui3 .pl3-e{border:0;border-radius:0;color:var(--muted)}
+body.ui3 .k3-ic{--c:var(--muted)!important;--bg:var(--soft)!important}
+body.ui3 .ct-row .av,body.ui3 .k3-av{background:var(--soft)!important;color:var(--ink)!important;font-weight:600}
+body.ui3 .pl3-c > header i{background:var(--ink)}
+body.ui3 .pl3-c[data-col=atr] > header i{background:var(--brand)}
+body.ui3 .pl3-c[data-col=atr] > header b{color:var(--brand)}
+body.ui3 .ntool #nq,body.ui3 .tbar #bq{flex:1 1 180px;order:2}
+body.ui3 .ntool .mas4,body.ui3 .tbar .mas4{order:3}
+body.ui3 .tbar #bfs{order:4;flex:1 1 100%}
+body.ui3 .ct-row .av{border:1px solid var(--line)}
+/* Silueta de carga y listas largas */
+.sk4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.sk4 i{display:block;height:64px;border-radius:16px;background:var(--soft);animation:sk4 1.2s ease-in-out infinite alternate}
+.sk4 .h{grid-column:1/-1;height:168px;border-radius:24px}
+.sk4 .l{grid-column:1/-1;height:280px;margin-top:22px}
+@keyframes sk4{from{opacity:1}to{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.sk4 i{animation:none}}
+body.ui3 .pl3-l > .k3,body.ui3 .ct-row,body.ui3 .ncard{content-visibility:auto;contain-intrinsic-size:auto 72px}
+/* Ventas del mes y atajos */
+.a4-vt{display:block;width:100%;text-align:left;margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;font:inherit;color:var(--ink);cursor:pointer;box-shadow:0 1px 2px rgba(17,17,20,.04)}
+.a4-vk{display:flex;align-items:center;gap:2px;font-size:13px;font-weight:500;color:var(--muted)}
+.a4-vk .ico{width:16px;height:16px;margin-left:auto}
+.a4-vt > b{display:block;font-size:40px;font-weight:800;letter-spacing:-.03em;line-height:1.05;margin:4px 0 2px;white-space:nowrap}
+.a4-vd{display:block;font-size:13px;font-weight:600}
+.a4-vd.up{color:var(--ok4)}.a4-vd.dn{color:var(--brand)}
+.a4-vb{display:block;position:relative;height:8px;border-radius:4px;background:var(--soft);margin:12px 0 6px}
+.a4-vb i{position:absolute;inset:0 auto 0 0;background:var(--ink);border-radius:4px}
+.a4-vb s{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--brand)}
+.a4-vt > small{font-size:12px;font-weight:600;color:var(--muted)}
+.chips4{display:flex;gap:8px;overflow-x:auto;margin:12px -16px 0;padding:0 16px;scrollbar-width:none}
+.chips4::-webkit-scrollbar{display:none}
+.chips4 button{flex:none;height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line);background:var(--card);font:inherit;font-size:13px;font-weight:600;color:var(--ink);display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.chips4 .ico{width:16px;height:16px}
+.upd4{background:var(--ambbg4);border-radius:16px;margin-bottom:12px}
+@media (min-width:1000px){.chips4{margin:12px 0 0;padding:0}}
 /* Preguntar al Cerebro */
 .ask4{display:flex;align-items:center;gap:10px;width:100%;height:48px;border-radius:24px;background:var(--card);border:1px solid var(--line);padding:0 8px 0 16px;color:var(--muted);font:inherit;font-size:15px;margin:0 0 16px;cursor:pointer;text-align:left}
 .ask4 span{flex:1}
@@ -3300,7 +3350,7 @@ async function apiX(op, extra){
 // Nivel 2 del script Extras: recordatorios y base de contactos. Nivel 3: la base solo usa contacto@blacklinechile.cl. Nivel 4: eventos de varios días.
 function enCurso(k, fn){ S._p = S._p || {}; if (S._p[k]) return S._p[k]; const pr = Promise.resolve().then(fn).finally(() => { if (S._p[k] === pr) delete S._p[k]; }); S._p[k] = pr; return pr; }
 function extNivel(){ return S.extInactivo ? 0 : (S.ext && S.ext.nivel) || 1; }
-const APP_VER = 'v109', NIVEL_ULTIMO = 62;
+const APP_VER = 'v110', NIVEL_ULTIMO = 62;
 function necesitaActualizar(){ return !S.extInactivo && S.ext && extNivel() < NIVEL_ULTIMO; }
 let sincTimer = null;
 // Después de cambiar tareas, el script actualiza los recordatorios del calendario (en segundo plano).
@@ -3395,7 +3445,8 @@ async function load(){
   try {
     const seq = S.loadSeq = (S.loadSeq || 0) + 1, st = await stateConReintento();
     if (seq !== S.loadSeq){ S.busy = false; return; }   // llegó una consulta más nueva: esta respuesta ya no sirve
-    S.data = st; LS.cache = JSON.stringify(S.data); S.offline = false; S.srvErr = '';
+    S.data = st; LS.cache = JSON.stringify(S.data); S.offline = false; S.srvErr = ''; bandejaAplicar();
+    if (!S.bandejaIni){ S.bandejaIni = 1; setTimeout(bandejaEnviar, 300); }
     try { const u = LS.ultErr && JSON.parse(LS.ultErr); if (u && /^(Conexión|Cargar la planilla)/.test(u.m || '')) localStorage.removeItem('ultErr'); } catch(_){}
     const ahora = +((S.data.indicadores || {})['Nivel']) || 0;
     if (S.copiaT) toast('⚡ La planilla está ocupada: muestro la copia de las ' + new Date(S.copiaT).toTimeString().slice(0, 5) + '. Se pone al día sola.');
@@ -3408,6 +3459,7 @@ async function load(){
     S.redErr = red ? String(e && e.message || e) : '';
     if (!red){ try { LS.ultErr = JSON.stringify({ f: horaLocal(), tab: S.tab, v: APP_VER, m: 'Cargar la planilla: ' + S.srvErr, s: '' }); } catch(_){} }
     if (!S.data && LS.cache) S.data = JSON.parse(LS.cache);
+    bandejaAplicar();
   }
   applyExtras();
   S.busy = false; render();
@@ -3747,7 +3799,7 @@ function render(){
   head(); iconosEncabezado(); nav4Estado();
   const cf = $('#copFab'); if (cf && !cf.innerHTML) cf.innerHTML = icon('spark') + '<span>Cerebro</span>';
   const hc = $('#btnCop'); if (hc && !hc.innerHTML) hc.innerHTML = icon('spark') + ' Cerebro';
-  if (!S.data){ $('#view').innerHTML = '<div class="empty"><span class="spin"></span>Cargando…</div>'; return; }
+  if (!S.data){ $('#view').innerHTML = nav4() ? '<div class="sk4" aria-label="Cargando"><i class="h"></i><i class="s"></i><i class="s"></i><i class="s"></i><i class="s"></i><i class="l"></i></div>' : '<div class="empty"><span class="spin"></span>Cargando…</div>'; return; }
   ({ ahora: viewAhora, inicio: viewInicio, hoy: () => esPiso() || S.vistaPiso || UI2() ? viewHoyPiso() : viewHoy(), tareas: viewTareas, habitos: () => S.subH === 'semana' ? viewSemana() : viewHabitos(), semana: () => (S.per || 'mes') !== 'semana' ? (S.per || (S.per = 'mes'), viewPeriodo()) : viewSemana(), proy: viewProy, base: viewBase, negocios: viewNegocios, redes: viewRedes, compras: viewCompras, cerebro: viewCerebro })[S.tab]();
   if (!S.guiaAuto){ S.guiaAuto = 1; let v = '1'; try { v = LS[esPiso() ? 'guiaVistaP' : 'guiaVista']; } catch(e){} if (!v) setTimeout(() => { if (!$('.pop-bg')) openGuia(); }, 900); }
   focusPill(); imxPill(); try { capBanner(); } catch(e){} try { gastoBanner(); } catch(e){}
@@ -3815,7 +3867,7 @@ function seg4Poner(){
     v.insertAdjacentHTML('afterbegin', '<button class="ask4" id="ask4">' + icon('spark') + '<span>Pregúntale al Cerebro…</span><kbd>/</kbd></button>');
     $('#ask4').onclick = () => copiloto();
   }
-  limpiarEmojis(v);
+  limpiarEmojis(v); masAcciones(v);
 }
 (function(){ const v = document.getElementById('view'); if (!v || !window.MutationObserver) return;
   let t = 0; new MutationObserver(() => { if (t) return; t = requestAnimationFrame(() => { t = 0; seg4Poner(); }); }).observe(v, { childList: true }); })();
@@ -3839,7 +3891,8 @@ function limpiarEmojis(root){
 /* ---------- Hoy · Ahora: una sola pantalla con lo del día (reemplaza Inicio + Hoy) ---------- */
 function viewAhora(){
   if (!S.hoyCarga){ S.hoyCarga = 1; const p = []; if (!S.neg) p.push(loadNeg(false)); if (!S.base) p.push(loadBase(false)); if (p.length) Promise.all(p.map(x => x && x.catch ? x.catch(() => {}) : x)).then(() => { if (S.tab === 'ahora' && !$('#layer').innerHTML && !$('.pop-bg')) render(); }); }
-  const D = datosHoy(), h = D.h, hhmm = new Date().toTimeString().slice(0, 5);
+  const D = datosHoy(), h = D.h, hhmm = new Date().toTimeString().slice(0, 5), jefe = !esPiso();
+  if (jefe && bsvListo() && !S.bsv && !S._bsvPend) loadBsv().then(() => { if (S.tab === 'ahora' && !$('#layer').innerHTML && !$('.pop-bg')) render(); });
   let Q = null; try { Q = colaDia(); } catch(e){}
   const n = Q ? Q.cartas.length : D.resp.length + D.hacer.length, min = Q ? Q.cartas.reduce((s, k) => s + (k.min || 0), 0) : 0;
   const tot = D.resp.length + D.rh + D.hacer.length + D.hechas.length, hecho = D.rh + D.hechas.length;
@@ -3851,9 +3904,12 @@ function viewAhora(){
     '<div class="a4-ha"><button class="btn a4-go" id="a4Dia">' + (n ? 'Empezar' : 'Revisar') + icon('arrow') + '</button>' + (extNivel() >= 16 && iaDisponible() ? '<button class="btn a4-g2" id="a4Plan">' + icon('spark') + 'Plan</button>' : '') + '</div></div>' +
     '<svg class="a4-ring" viewBox="0 0 64 64" aria-label="' + hecho + ' de ' + tot + ' hechas"><circle cx="32" cy="32" r="' + r + '" fill="none" stroke="currentColor" stroke-opacity=".2" stroke-width="6"/><circle cx="32" cy="32" r="' + r + '" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + (c * f).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" font-size="15" font-weight="800" fill="currentColor">' + hecho + '/' + tot + '</text></svg></section>';
   html += revDudasHTML();
+  if (jefe && necesitaActualizar()) html = '<button class="row4 upd4" id="a4Upd"><span class="ic4">' + icon('refresh') + '</span><span class="tx4"><b>Nueva versión del script</b><small>' + esc(novedadScript()) + '</small></span>' + icon('chev') + '</button>' + html;
   const st = (k, v, t, mal) => '<button class="a4-st' + (mal && v ? ' mal' : '') + '" data-a4="' + k + '"><b>' + v + '</b><span>' + t + '</span></button>';
   html += '<div class="a4-sts">' + st('resp', D.resp.length, 'Esperan', 1) + st('tareas', D.venc.length || D.hacer.length, D.venc.length ? 'Atrasadas' : 'Tareas', D.venc.length) + st('neg', D.negs.length, 'Negocios') + st('agenda', evF.length, 'Eventos') + '</div>';
+  if (jefe) html += ventas4HTML();
   html += '<div class="a4-wx">' + hyWx() + '</div>';
+  if (jefe) html += '<div class="chips4"><button data-a4x="prod">' + icon('box') + 'Producto</button><button data-a4x="fz">' + icon('chart') + 'Fuentes</button><button data-a4x="plan">' + icon('spark') + 'Plan de la semana</button><button data-a4x="stats">' + icon('trophy') + 'Logros</button></div>';
   if (evF.length) html += '<div class="sec4"><h2>Agenda</h2><button class="lnk4" data-a4="agenda">Calendario' + icon('chev') + '</button></div><div class="list4">' +
     evF.slice(0, 5).map(e => '<div class="ev4"><time>' + (e.todoElDia ? 'Día' : esc(e.inicio)) + '</time><div class="' + (/test ride|entrega|reuni/i.test(e.titulo) ? 'x' : '') + '"><b>' + esc(e.titulo) + '</b>' + (e.fin && !e.todoElDia ? '<span>hasta ' + esc(e.fin) + '</span>' : '') + '</div></div>').join('') + '</div>';
   if (D.resp.length) html += '<div class="sec4"><h2>Clientes que esperan<span>' + D.resp.length + '</span></h2><button class="lnk4" data-a4="resp">Todos' + icon('chev') + '</button></div><div class="list4">' +
@@ -3878,6 +3934,19 @@ function viewAhora(){
   const bt = (id, fn) => { const b = $('#' + id); if (b) b.onclick = fn; };
   bt('a4Dia', () => modoEnfoque()); bt('a4Plan', () => cerebroPlan() ? abrirPlan() : planificarDia()); bt('a4Av', () => avisoForm());
   const wx = v.querySelector('.a4-wx .hy-wx'); if (wx) wx.onclick = abrirClima;
+  bt('a4Upd', showExtrasUpdate);
+  bt('a4Vt', () => { const md = modal('Ventas del mes', ventasHeroHTML(), { wide: true }); const mt = md.el.querySelector('#hmMeta'); if (mt) mt.onclick = () => { md.cerrar(); editarMetaVentas(); }; });
+  const X = { prod: () => abrirProducto(), fz: abrirFuentes, plan: openPlanSemana, stats: () => modal('Estadísticas y logros', statsHTML(), { wide: true }) };
+  v.querySelectorAll('[data-a4x]').forEach(b => b.onclick = () => X[b.dataset.a4x]());
+}
+// Tarjeta de cifra: ventas del mes (Bsale) con comparación y barra de avance con marca de ritmo.
+function ventas4HTML(){
+  let v = null; try { v = ventasMes(); } catch(e){}
+  if (!v || v.espera) return '';
+  const pct = v.ref ? Math.min(1, v.total / v.ref) : 0, ritmo = v.dim ? v.dia / v.dim : 0, d = v.antFecha ? (v.total - v.antFecha) / v.antFecha : null;
+  return '<button class="a4-vt" id="a4Vt"><span class="a4-vk">Ventas de ' + esc(v.nombre || 'este mes') + icon('chev') + '</span><b>' + clpCorto(v.total) + '</b>' +
+    (d != null ? '<span class="a4-vd ' + (d >= 0 ? 'up' : 'dn') + '">' + (d >= 0 ? '▲ ' : '▼ ') + Math.abs(Math.round(d * 100)) + '% vs. el mismo día del mes pasado</span>' : '') +
+    (v.ref ? '<span class="a4-vb"><i style="width:' + (pct * 100).toFixed(1) + '%"></i><s style="left:' + (ritmo * 100).toFixed(1) + '%"></s></span><small>' + Math.round(v.total / v.ref * 100) + '% ' + (v.refMeta ? 'de la meta (' + clpCorto(v.meta) + ')' : 'del mes anterior (' + clpCorto(v.antTotal) + ')') + ' · día ' + v.dia + ' de ' + v.dim + '</small>' : '') + '</button>';
 }
 
 /* ---------- Encabezado compacto al bajar y segmentado fijo justo debajo ---------- */
@@ -3887,6 +3956,26 @@ function viewAhora(){
   if (window.ResizeObserver) new ResizeObserver(fijar).observe(h); fijar();
   let t = 0; addEventListener('scroll', () => { if (t) return; t = requestAnimationFrame(() => { t = 0; document.body.classList.toggle('scr4', nav4() && window.scrollY > 48); }); }, { passive: true });
 })();
+
+/* ---------- Menú «…»: las acciones secundarias de cada barra se agrupan en un solo botón ---------- */
+const MAS4 = '.tbar, .ntool';
+const MAS4_OCULTAR = '#ngNew, #bNew';   // el botón + ya crea negocios y contactos
+function masAcciones(v){
+  if (!nav4() || !v) return;
+  v.querySelectorAll(MAS4).forEach(bar => {
+    if (bar.querySelector(':scope > .mas4')) return;
+    bar.querySelectorAll(MAS4_OCULTAR).forEach(b => b.classList.add('oc4'));
+    const L = [...bar.querySelectorAll(':scope > button.btn:not(.oc4)')]; if (!L.length) return;
+    L.forEach(b => b.classList.add('oc4'));
+    const m = document.createElement('button'); m.type = 'button'; m.className = 'mas4'; m.setAttribute('aria-label', 'Más acciones'); m.innerHTML = icon('dots');
+    m.onclick = () => {
+      const md = modal('Acciones', '<div class="list4">' + L.map((b, i) => '<button class="row4" data-m4="' + i + '"><span class="tx4"><b>' + esc(b.textContent.replace(RE_EMO4, '').trim()) + '</b>' + (b.title ? '<small>' + esc(b.title) + '</small>' : '') + '</span>' + icon('chev') + '</button>').join('') + '</div>');
+      md.el.classList.add('cr4m');
+      md.el.querySelectorAll('[data-m4]').forEach(x => x.onclick = () => { md.cerrar(); L[+x.dataset.m4].click(); });
+    };
+    bar.appendChild(m);
+  });
+}
 
 /* ---------- Botón + : crear cualquier cosa desde cualquier pestaña ---------- */
 function abrirCrear(){
@@ -4052,6 +4141,7 @@ function heroHTML(){
 
 /* ---------- íconos (línea, estilo sobrio) ---------- */
 const ICONS = {
+  dots: '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',
   chev: '<path d="m9 6 6 6-6 6"/>',
   home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
@@ -7213,7 +7303,7 @@ function viewHoyPiso(){
 // Guía para el equipo de tienda (cuenta Piso de venta).
 const GUIA_PISO = [
   { ic: '👋', t: 'Bienvenido al equipo', p: 'Esta app te dice qué hacer cada día en Blackline Puerto Varas y te deja todo a mano para atender bien a cada cliente.',
-    l: ['<b>Hoy</b>: tu punto de partida, con los pasos del día y la rutina.', '<b>Tareas</b> y <b>Calendario</b>: lo que hay que hacer y cuándo.', '<b>Negocios</b> y <b>Contactos</b>: tus clientes y sus ventas en curso.', '<b>Redes</b> y <b>Proyectos</b>: contenido e iniciativas de la tienda.'] },
+    l: ['Abajo hay 4 pestañas y, arriba de cada una, sus secciones:', '<b>Hoy</b>: Ahora (los pasos del día), Tareas y Calendario.', '<b>Ventas</b>: Negocios, Contactos y Compras.', '<b>Marca</b>: Contenido y Proyectos.', '<b>Cerebro</b>: pregúntale lo que necesites.', 'El botón <b>＋</b> crea una tarea, un negocio, un contacto o una idea.'] },
   { ic: '☀️', t: 'Empieza por Hoy', tab: 'hoy', p: 'Arriba tienes 4 pasos, en orden. Tócalos para ver el detalle.',
     l: ['<b>Responder</b>: clientes que escribieron y esperan respuesta.', '<b>Tareas de hoy</b>: lo pendiente, las atrasadas primero.', '<b>Seguimientos</b>: clientes a los que hay que volver a escribir.', '<b>Agenda</b>: test rides, entregas y reuniones.', 'Marca la <b>Rutina del día</b> a medida que avanzas.'] },
   { ic: '💬', t: 'Atender a un cliente', tab: 'base', p: 'Cada cliente tiene su ficha con el chat de WhatsApp, lo que compró y sus notas.',
@@ -7288,10 +7378,10 @@ function viewCerebro(){
 
 /* ---------- Guía de la app: para que cualquiera del equipo la entienda en 1 minuto ---------- */
 const GUIA_ADMIN = [
-  { ic: '👋', t: 'Bienvenido al Organizador', p: 'Todo el trabajo de Blackline Puerto Varas en un solo lugar: tareas, clientes, ventas, compras, redes y un Cerebro que te ayuda. El menú está ordenado en cuatro grupos:',
-    l: ['<b>Día a día</b>: Inicio, Hoy, Tareas y Calendario.', '<b>Ventas</b>: Negocios, Contactos y Compras.', '<b>Marca</b>: Redes y Proyectos.', '<b>Inteligencia</b>: el Cerebro y sus skills.'] },
+  { ic: '👋', t: 'Bienvenido al Organizador', p: 'Todo el trabajo de Blackline Puerto Varas en un solo lugar: tareas, clientes, ventas, compras, redes y un Cerebro que te ayuda. Abajo hay 4 pestañas y, arriba de cada una, sus secciones:',
+    l: ['<b>Hoy</b>: Ahora, Tareas y Calendario.', '<b>Ventas</b>: Negocios, Contactos y Compras.', '<b>Marca</b>: Contenido (redes) y Proyectos.', '<b>Cerebro</b>: el Cerebro y sus skills.', 'El botón <b>＋</b> crea lo que necesites. En el celular, desliza hacia abajo para actualizar.'] },
   { ic: '☀️', t: 'Día a día', tab: 'hoy', p: 'Empieza por aquí cada mañana.',
-    l: ['<b>Inicio</b>: el resumen del día (ventas de Bsale, negocios, agenda, avisos).', '<b>Hoy</b>: qué hacer ahora, en orden de prioridad.', '<b>Tareas</b>: toca <b>＋</b> y escribe o dicta («llamar a Pedro el viernes a las 10, urgente»). El Cerebro la completa.', '<b>Calendario</b>: agenda, entregas y eventos.'] },
+    l: ['<b>Ahora</b>: el día en una pantalla: <b>Empezar</b> abre Tu día con las tarjetas en orden, y abajo están agenda, clientes que esperan, tareas y avisos.', '<b>Tareas</b>: toca <b>＋</b> y escribe o dicta («llamar a Pedro el viernes a las 10, urgente»). El Cerebro la completa.', '<b>Calendario</b>: agenda, entregas y eventos.'] },
   { ic: '🤝', t: 'Ventas', tab: 'negocios', p: 'Cada venta avanza por etapas, de la primera consulta a la postventa.',
     l: ['<b>Negocios</b>: el pipeline: Nuevo → Contactado → Prueba → Cotización → Negociación → Ganada → Entregada → Postventa. Toca una venta para moverla o ver su detalle.', '<b>Contactos</b>: la ficha de cada cliente con su WhatsApp, compras y notas.', '<b>Compras</b>: proveedores, stock y ventas de Bsale, y qué conviene pedir.'] },
   { ic: '📸', t: 'Marca', tab: 'redes', p: 'Contenido e iniciativas largas.',
@@ -10662,25 +10752,49 @@ function confetti(n){
 }
 
 /* ---------- acciones ---------- */
+// Marcar tareas: cambia al instante, se guarda en el teléfono (bandeja) y se envía en fila, una a la vez.
+// Si se corta internet o se cierra la app, se reenvía sola al volver. Tras varios cambios seguidos, una sola recarga.
+function bandeja(){ return lsGet('bandeja', []); }
+function bandejaAplicar(){ if (!S.data || !S.data.tareas) return; bandeja().forEach(o => { const t = S.data.tareas.find(x => +x.row === +o.row && x.tarea === o.tarea); if (t){ t.hecho = o.hecho; t.cierre = o.cierre; } }); }
+function esErrRed(e){ return !navigator.onLine || e instanceof TypeError || /failed to fetch|networkerror|load failed|sin conexi/i.test(String(e && e.message)); }
+async function enviarToggle(k){
+  const o = bandeja().find(x => x.k === k); if (!o) return;
+  try {
+    await api('toggle', { row: o.row, tarea: o.tarea, hecho: o.hecho });
+    lsSet('bandeja', bandeja().filter(x => !(x.k === k && x.hecho === o.hecho && x.cierre === o.cierre)));
+    const t = S.data && S.data.tareas.find(x => +x.row === +o.row && x.tarea === o.tarea);
+    const ng = o.hecho && t && extNivel() >= 5 && String(t.notas || '').match(/\((N-[a-z0-9]+)\)/);
+    if (ng) apiX('negocioNota', { id: ng[1], texto: '✅ ' + o.tarea, tipo: '✅ Tarea' }).then(() => refrescoFondo({ neg: 1 })).catch(() => {});
+    if (o.hecho && t && t.repetir && !S.extInactivo){
+      try { const r = await apiX('siguiente', { row: o.row, tarea: o.tarea }); if (r.creada) toast('🔁 Lista la próxima: ' + fmtRel(r.fecha).toLowerCase()); }
+      catch(e){ toast('No se pudo crear la siguiente: ' + e.message); }
+    }
+    refrescoFondo({ state: 1 });
+  } catch(e){
+    if (esErrRed(e)){ S.bandejaEspera = true; toast('Sin conexión: el cambio quedó guardado en el teléfono y se envía solo.'); return; }
+    lsSet('bandeja', bandeja().filter(x => x.k !== k));
+    const t = S.data && S.data.tareas.find(x => +x.row === +o.row && x.tarea === o.tarea);
+    if (t){ t.hecho = !o.hecho; t.cierre = o.hecho ? '' : t.cierre; if (!$('#layer').innerHTML) render(); }
+    aviso('⚠️ No se guardó «' + String(o.tarea).slice(0, 40) + '»: ' + e.message, 'Reintentar', () => { if (t) toggle(t); });
+  }
+}
+function bandejaEnviar(){
+  const L = bandeja(); if (!L.length) return; S.bandejaEspera = false;
+  L.forEach(o => { S.wseq++; S.pend++; S.cola = S.cola.then(() => S.bandejaEspera ? null : enviarToggle(o.k)).finally(() => { S.pend--; head(); }); });
+  head();
+}
+addEventListener('online', () => setTimeout(bandejaEnviar, 800));
 async function toggle(t){
   if (!t) return;
   if (t.row == null){ toast('Espera a que se sincronice'); return; }
-  const antes = { hecho: t.hecho, cierre: t.cierre };
   t.hecho = !t.hecho; t.cierre = t.hecho ? (hoy() + 'T' + new Date().toTimeString().slice(0, 5)) : '';
-  if (t.hecho){ confetti(); vibrar(35); }
+  const k = t.row + '|' + t.tarea;
+  lsSet('bandeja', bandeja().filter(x => x.k !== k).concat([{ k, row: t.row, tarea: t.tarea, hecho: t.hecho, cierre: t.cierre }]));
+  if (t.hecho){ confetti(); vibrar(35); const n = hechasEl(hoy()).length, m = metaDiaria(); toast(n === m ? '🏆 ¡Meta del día cumplida!' : '¡Hecha! ✓ ' + n + '/' + m + ' hoy'); if (n === m) confetti(90); }
   render();
-  try {
-    await api('toggle', { row: t.row, tarea: t.tarea, hecho: t.hecho });
-    if (t.hecho){ const n = hechasEl(hoy()).length, m = metaDiaria(); toast(n === m ? '🏆 ¡Meta del día cumplida!' : '¡Hecha! ✓ ' + n + '/' + m + ' hoy'); if (n === m) confetti(90); }
-    const ng = t.hecho && extNivel() >= 5 && String(t.notas || '').match(/\((N-[a-z0-9]+)\)/);
-    if (ng) apiX('negocioNota', { id: ng[1], texto: '✅ ' + t.tarea, tipo: '✅ Tarea' }).then(() => loadNeg(true)).catch(() => {});
-    if (t.hecho && t.repetir && !S.extInactivo){
-      try { const r = await apiX('siguiente', { row: t.row, tarea: t.tarea }); if (r.creada) toast('🔁 Lista la próxima: ' + fmtRel(r.fecha).toLowerCase()); }
-      catch(e){ toast('No se pudo crear la siguiente: ' + e.message); }
-    }
-    load();
-  }
-  catch(e){ t.hecho = antes.hecho; t.cierre = antes.cierre; render(); toast('No se pudo guardar: ' + e.message); }
+  S.wseq++; S.pend++; head();
+  S.cola = S.cola.then(() => enviarToggle(k)).finally(() => { S.pend--; head(); });
+  return S.cola;
 }
 
 /* ---------- configuración inicial y ajustes ---------- */
