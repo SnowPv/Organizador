@@ -640,3 +640,9 @@ La invitación («¡10 años no pasan en vano…», BL Awards) y las respuestas 
 - **Efecto**: esos mensajes quedan en Interacciones como «🎉 Celebración 10 años» (no cuentan como último contacto, ni «sin respuesta», ni actividad de negocios), no despiertan al agente, no crean leads, y el agente recibe la instrucción de ignorar el evento. El revisor y la Voz Blackline tampoco los usan.
 - **Limpieza**: al detectar invitados, cierra tareas y archiva negociaciones del evento que hubieran alcanzado a crearse (con nota) y saca esos chats de la cola del agente. Resultado en la propiedad `EX_EVENTO_RES`.
 - Los mensajes siguen visibles en el chat de cada contacto.
+
+## v107 · Diseño «Blackline»
+- Nueva capa visual `body.ui3` (negro/blanco, acento rojo solo para urgencias, tarjetas suaves, barra inferior con desenfoque). Funciona en claro y oscuro.
+- Se puede volver al diseño anterior en Ajustes → Apariencia → Diseño → «Anterior» (`LS.ui = 'v2'`).
+- La fuente de Google ya no bloquea la carga inicial.
+- Arreglo: la probabilidad de un negocio mostraba «NaN%» cuando una interacción traía fecha con hora.

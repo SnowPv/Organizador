@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Organizador</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{
   /* Sistema de diseño sobrio: fondo gris claro, tarjetas blancas, un solo acento azul; los colores de estado solo para alertas */
@@ -2921,6 +2921,9 @@ body.ui2{background:#F6F7F9!important}
 :root[data-oscuro] .itn-x:hover{background:#301416}
 :root[data-oscuro] .org-t td{border-bottom:1px solid #32373e}
 :root[data-oscuro] .kvac,:root[data-oscuro] .ui2 .kvac,:root[data-oscuro] .pl3-e,:root[data-oscuro] .ui2 .pv-s > .ico,:root[data-oscuro] .hint.kvac{color:#a1a8b7!important}
+:root[data-oscuro] body.ui3 .k2.go:hover,:root[data-oscuro] body.ui3 .pv-s:hover,:root[data-oscuro] body.ui3 .cb-s:hover,:root[data-oscuro] body.ui3 .k3:hover,:root[data-oscuro] body.ui3 .hm:hover{border-color:#404046!important}
+:root[data-oscuro] body.ui3 .pv-av,:root[data-oscuro] body.ui3 .k3-av:not(.neg){background:#212127!important;color:#e0e0e4!important}
+:root[data-oscuro] body.ui3 .md-dud{background:#32260e;border-color:#62542e}
 @media (min-width:1000px){:root[data-oscuro] nav.bottom{background:rgba(22,27,36,.82);border-right:1px solid rgba(255,255,255,.06)}
 :root[data-oscuro] nav.bottom button{color:#c5cbd7}
 :root[data-oscuro] nav.bottom button span{color:#adb3bf}
@@ -2929,7 +2932,98 @@ body.ui2{background:#F6F7F9!important}
 :root[data-oscuro] .ui2 nav.bottom button{color:#c6cedc}
 :root[data-oscuro] .ui2 nav.bottom button span{color:#a1a8b7}
 :root[data-oscuro] .ui2 nav.bottom button:hover{background:#1b2027}
-:root[data-oscuro] .ui2 nav.bottom button.on{background:#1c2228}}
+:root[data-oscuro] .ui2 nav.bottom button.on{background:#1c2228}
+:root[data-oscuro] body.ui3 nav.bottom button{color:#d3d3d8}}
+</style>
+<style id="ui3">
+/* ===== v107 · Diseño Blackline: negro como acción principal, rojo de marca solo para lo urgente,
+   superficies blancas con borde fino y sombra muy suave, tipografía más grande y aire constante. ===== */
+body.ui3{--ink:#111114;--muted:#686873;--line:#E7E7EA;--soft:#F2F2F4;--bg:#F6F6F7;--card:#FFFFFF;
+  --accent:#111114;--accent-ink:#111114;--accent-soft:#EFEFF2;--on-accent:#FFFFFF;--brand:#E0262F;--brand-soft:#FDECEC;
+  --grad:#111114;--grad-warm:#111114;--grad-cool:#111114;
+  --r-card:16px;--sh1:0 1px 2px rgba(17,17,20,.04),0 6px 20px -12px rgba(17,17,20,.10);
+  background:var(--bg)!important;letter-spacing:-.003em}
+/* Encabezado */
+body.ui3 header.top{background:color-mix(in srgb,var(--bg) 86%,transparent)!important;box-shadow:0 0 0 100vmax color-mix(in srgb,var(--bg) 86%,transparent)!important}
+body.ui3 header.top h1{font-size:28px!important;font-weight:750!important;letter-spacing:-.03em!important;color:var(--ink)}
+body.ui3 #hSub{font-size:13px;color:var(--muted);font-weight:500}
+body.ui3 header.top .icon-btn{width:40px;height:40px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);box-shadow:none}
+body.ui3 header.top .icon-btn:hover{background:var(--soft)}
+body.ui3 header.top .hdr-add{background:var(--ink);border-color:var(--ink);color:var(--on-accent)}
+body.ui3 header.top .btn.sec{height:40px;border-radius:999px}
+@media (max-width:999px){body.ui3 #btnGuia{display:none!important}body.ui3 header.top .icon-btn{width:38px;height:38px}}
+/* Superficies */
+body.ui3 .w,body.ui3 .sec,body.ui3 .card,body.ui3 .k2,body.ui3 .pv-t,body.ui3 .pv-s,body.ui3 .pv-hero,body.ui3 .cb-s,body.ui3 .cb-card,body.ui3 .tp3,body.ui3 .mas-an,body.ui3 .hm,body.ui3 .k3,body.ui3 .ks1,body.ui3 .kcard,body.ui3 .dt,body.ui3 .op,body.ui3 .md-card{
+  border:1px solid var(--line)!important;border-radius:16px!important;box-shadow:var(--sh1)!important;background-color:var(--card)}
+body.ui3 .k2.go:hover,body.ui3 .pv-s:hover,body.ui3 .cb-s:hover,body.ui3 .k3:hover,body.ui3 .hm:hover{border-color:#D4D4DA!important;box-shadow:0 1px 2px rgba(17,17,20,.05),0 10px 24px -14px rgba(17,17,20,.18)!important}
+body.ui3 .pv-hero{padding:20px 22px}
+body.ui3 .pv-hero h2{font-size:24px;font-weight:750;letter-spacing:-.025em}
+body.ui3 .pv-k,body.ui3 .pv-lbl,body.ui3 .reco-k{color:var(--muted);letter-spacing:.08em}
+body.ui3 .cb-hero{background:#111114!important;border-radius:16px}
+body.ui3 .pv-h b,body.ui3 .wh,body.ui3 .sh,body.ui3 .hm-h{font-size:14.5px!important;font-weight:650!important;letter-spacing:-.01em;color:var(--ink)}
+body.ui3 .pv-si{border-radius:12px}
+body.ui3 .pv-sn,body.ui3 .k2-v,body.ui3 .cb-k b,body.ui3 .ks1 b,body.ui3 .pg2-n b{font-weight:750!important;letter-spacing:-.025em}
+/* Botones: negro para la acción principal, blanco con borde para las demás */
+body.ui3 .btn{background:var(--ink);color:var(--on-accent);border-radius:12px;font-weight:650;box-shadow:none!important}
+body.ui3 .btn:hover{filter:brightness(1.15)}
+body.ui3 .btn.sec{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+body.ui3 .btn.sec:hover{background:var(--soft);filter:none}
+body.ui3 .btn.ia{background:var(--ink);color:var(--on-accent)}
+body.ui3 .md-go,body.ui3 .pv-go{background:var(--ink)!important;color:var(--on-accent)!important}
+/* Pestañas y filtros */
+body.ui3 .btabs .tabs button.on{border-bottom-color:var(--ink)}
+body.ui3 .pill.on,body.ui3 .cb-seg button.on,body.ui3 .seg .on{background:var(--ink)!important;color:var(--on-accent)!important;border-color:var(--ink)!important}
+/* Campos */
+body.ui3 input:not([type=checkbox]):not([type=radio]):not([type=range]),body.ui3 select,body.ui3 textarea{border-radius:12px;border:1px solid var(--line);background:var(--card)}
+body.ui3 input:focus,body.ui3 select:focus,body.ui3 textarea:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px rgba(17,17,20,.08)}
+/* Botones flotantes: uno principal negro y el Cerebro discreto encima */
+body.ui3 .fab{width:56px;height:56px;border-radius:999px;background:var(--ink);color:var(--on-accent);box-shadow:0 12px 28px -12px rgba(17,17,20,.55)}
+body.ui3 .fab2{background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:0 10px 24px -14px rgba(17,17,20,.35);height:44px}
+body.ui3 .fab2 .ico{color:var(--brand)}
+/* Barra inferior del celular */
+@media (max-width:999px){
+  body.ui3 nav.bottom{background:color-mix(in srgb,var(--card) 92%,transparent)!important;-webkit-backdrop-filter:saturate(1.6) blur(18px);backdrop-filter:saturate(1.6) blur(18px);border:1px solid var(--line);border-radius:22px;box-shadow:0 12px 32px -16px rgba(17,17,20,.28)}
+  body.ui3 nav.bottom button{color:var(--muted);font-weight:600;font-size:10.5px}
+  body.ui3 nav.bottom button span{background:none!important;color:inherit}
+  body.ui3 nav.bottom button.on{color:var(--ink)}
+  body.ui3 nav.bottom button.on span{background:var(--ink)!important;color:var(--on-accent)!important;border-radius:12px}
+  body.ui3 nav.bottom button.on span .ico{color:var(--on-accent)}
+}
+/* Menú lateral del computador */
+@media (min-width:1000px){
+  body.ui3 nav.bottom{background:var(--card)!important;border-right:1px solid var(--line)}
+  body.ui3 nav.bottom button{color:#3A3A42;font-weight:550}
+  body.ui3 nav.bottom button:hover{background:var(--soft)}
+  body.ui3 nav.bottom button.on{background:var(--soft);color:var(--ink);font-weight:650}
+  body.ui3 nav.bottom button.on span{color:var(--ink)!important}
+  body.ui3 nav.bottom button.on::before{background:var(--brand)!important}
+  body.ui3 nav.bottom .brand img{border-radius:10px;background:#111114}
+}
+/* Rojo de marca solo para lo que pide atención */
+body.ui3 nav.bottom .nb,body.ui3 .badge-n{background:var(--brand)!important;color:#fff!important}
+body.ui3 .bad-ink,body.ui3 .k3-alert{color:var(--brand)}
+/* Avatares y chips */
+body.ui3 .pv-av,body.ui3 .k3-av:not(.neg){background:#EDEDF0!important;color:#2A2A30!important;font-weight:650}
+body.ui3 .chip,body.ui3 .tag{border-radius:999px}
+/* Tu día */
+body.ui3 .md-dud{background:#FFF9EC;border-color:#F1DDA6}
+body.ui3 .md-dq{border:1px solid var(--line)}
+body.ui3 .dq-b{color:var(--ink);border-color:var(--line)}
+/* Movimiento suave al cambiar de pestaña */
+@media (prefers-reduced-motion:no-preference){body.ui3 #view > *{animation:ui3in .22s ease both}}
+@keyframes ui3in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+/* Modo oscuro del diseño Blackline */
+:root[data-oscuro] body.ui3{--ink:#F2F2F4;--muted:#9C9CA6;--line:#26262C;--soft:#1C1C21;--bg:#0B0B0D;--card:#141417;
+  --accent:#F2F2F4;--accent-ink:#F2F2F4;--accent-soft:#1E1E23;--on-accent:#0B0B0D;--grad:#F2F2F4;--brand:#FF4D55;--brand-soft:#2A1416;
+  --sh1:0 1px 0 rgba(255,255,255,.02)}
+:root[data-oscuro] body.ui3 .cb-hero{background:#1A1A1F!important;border:1px solid var(--line)}
+:root[data-oscuro] body.ui3 .pv-av,:root[data-oscuro] body.ui3 .k3-av:not(.neg){background:#222228!important;color:#E6E6EA!important}
+:root[data-oscuro] body.ui3 .md-dud{background:#2A2312;border-color:#4C401F}
+:root[data-oscuro] body.ui3 nav.bottom .brand img{background:#000}
+
+body.ui3 .hm-hero::before{display:none}
+body.ui3 .brand img,body.ui3 .lg-brand img{filter:grayscale(1) contrast(1.4) brightness(.45)}
+:root[data-oscuro] body.ui3 .brand img{filter:grayscale(1) brightness(1.6)}
 </style>
 </head>
 <body>
@@ -2978,6 +3072,8 @@ const LS = window.localStorage;
 // Diseño de la interfaz: «nuevo» (propuesta 2026) o «clásico». Se cambia en ⚙️ Ajustes.
 try { if (LS.ui === 'clasico') delete LS.ui; } catch (e) {}
 document.body.classList.add('ui2');
+// v107: diseño Blackline encima del anterior (en Ajustes → Apariencia se puede volver al de antes).
+if (LS.ui !== 'v2') document.body.classList.add('ui3');
 const UI2 = () => document.body.classList.contains('ui2');
 // Para qué sirve cada pestaña, en una línea (para que cualquiera del equipo entienda dónde está).
 const PROPOSITO = { hoy: 'Lo que hay que hacer hoy, en orden', tareas: 'Todas tus tareas y pendientes', semana: 'Agenda, entregas y eventos del mes', compras: 'Proveedores, stock y ventas de Bsale', negocios: 'Tus ventas en curso, de la primera consulta a la postventa', proy: 'Iniciativas largas y su avance', base: 'Clientes, proveedores y chats de WhatsApp', redes: 'Instagram, contenido y estudio de diseño', cerebro: 'Un solo cerebro con skills: qué hace solo, qué hace cuando lo pides y cuánto gasta' };
@@ -3067,7 +3163,7 @@ async function apiX(op, extra){
 // Nivel 2 del script Extras: recordatorios y base de contactos. Nivel 3: la base solo usa contacto@blacklinechile.cl. Nivel 4: eventos de varios días.
 function enCurso(k, fn){ S._p = S._p || {}; if (S._p[k]) return S._p[k]; const pr = Promise.resolve().then(fn).finally(() => { if (S._p[k] === pr) delete S._p[k]; }); S._p[k] = pr; return pr; }
 function extNivel(){ return S.extInactivo ? 0 : (S.ext && S.ext.nivel) || 1; }
-const APP_VER = 'v106', NIVEL_ULTIMO = 62;
+const APP_VER = 'v107', NIVEL_ULTIMO = 62;
 function necesitaActualizar(){ return !S.extInactivo && S.ext && extNivel() < NIVEL_ULTIMO; }
 let sincTimer = null;
 // Después de cambiar tareas, el script actualiza los recordatorios del calendario (en segundo plano).
@@ -7587,7 +7683,7 @@ function analizar(n){
   const h = hoy(), e = etapaDe(n), I = interDe(n).slice().sort((a, b) => a.fecha.localeCompare(b.fecha));
   const hist = historialDe(n), ultEtapa = hist.length ? hist[hist.length - 1].f : (n.creada || h);
   const c = n.contacto ? contactoPorId(n.contacto) : null;
-  const ultAct = [n.actividad, ultEtapa].concat(I.filter(i => !/^🎉/.test(i.tipo || '')).map(i => i.fecha)).filter(Boolean).sort().pop() || h;
+  const ultAct = [n.actividad, ultEtapa].concat(I.filter(i => !/^🎉/.test(i.tipo || '')).map(i => i.fecha)).filter(Boolean).map(x => String(x).slice(0, 10)).sort().pop() || h;
   const dEtapa = Math.max(0, diffDays(ultEtapa, h)), dAct = Math.max(0, diffDays(ultAct, h));
   const abierta = n.estado === 'Abierta', max = e.max || 7;
   const estancada = abierta && dAct > max;
@@ -10385,7 +10481,8 @@ temaAplicar();
 // Tarjetas de Ajustes (v103).
 function ajustes103(){
   const p = pushInfo(), wh = (S.ext && S.ext.bsaleWh) || {}, voz = (S.ext && S.ext.voz) || {}, n62 = extNivel() >= 62, t = LS.tema || 'claro';
-  let h = '<div class="card" id="ajTema"><b>🎨 Apariencia</b><div class="hint">El modo oscuro descansa la vista de noche. «Automático» sigue la configuración del teléfono.</div><div class="cb-seg" style="margin-top:8px">' + TEMAS.map(([k, l]) => '<button type="button" data-ia="tema" data-t="' + k + '" class="' + (t === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div></div>';
+  let h = '<div class="card" id="ajTema"><b>🎨 Apariencia</b><div class="hint">El modo oscuro descansa la vista de noche. «Automático» sigue la configuración del teléfono.</div><div class="cb-seg" style="margin-top:8px">' + TEMAS.map(([k, l]) => '<button type="button" data-ia="tema" data-t="' + k + '" class="' + (t === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' +
+    '<div class="hint" style="margin-top:10px">Diseño</div><div class="cb-seg" style="margin-top:6px">' + [['', '⚫ Blackline'], ['v2', 'Anterior']].map(([k, l]) => '<button type="button" data-ia="disenio" data-d="' + k + '" class="' + ((LS.ui === 'v2' ? 'v2' : '') === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div></div>';
   if (!n62) return h;
   h += '<div class="card" id="ajBsWh"><b>⚡ Bsale en tiempo real</b><div class="hint">' + (wh.ultimo ? 'Conectado: último aviso de Bsale ' + esc(fmtRel(String(wh.ultimo).slice(0, 10)).toLowerCase()) + ' a las ' + esc(new Date(wh.ultimo).toTimeString().slice(0, 5)) + '. Ventas, stock y «llegó lo que esperaba» se actualizan en 1–2 minutos.'
       : 'Aún no llegan avisos de Bsale (la app sigue revisando cada hora). Para activarlo, escribe a <b>ayuda@bsale.app</b> pidiendo los webhooks de <b>documentos</b> y <b>stock</b> hacia el link de tu puente terminado en <code>/bsale</code> (el mismo link del puente de WhatsApp, con su clave, más <code>/bsale</code> al final). Incluye el RUT de la empresa.') + '</div>' +
@@ -10405,6 +10502,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-ia]'); if (!b) return; const a = b.dataset.ia;
   try {
     if (a === 'tema'){ LS.tema = b.dataset.t; temaAplicar(); b.parentNode.querySelectorAll('button').forEach(z => z.classList.toggle('on', z === b)); return; }
+    if (a === 'disenio'){ if (b.dataset.d) LS.ui = b.dataset.d; else delete LS.ui; document.body.classList.toggle('ui3', LS.ui !== 'v2'); b.parentNode.querySelectorAll('button').forEach(z => z.classList.toggle('on', z === b)); render(); return; }
     if (a === 'pushon') return pushActivar(b);
     if (a === 'pushoff') return pushDesactivar();
     if (a === 'bscorreo'){ try { await navigator.clipboard.writeText(CORREO_BSALE); toast('📋 Texto copiado: completa el link y el RUT'); } catch(_){ modal('Correo para Bsale', '<pre class="err-st" style="white-space:pre-wrap">' + esc(CORREO_BSALE) + '</pre>'); } return; }
