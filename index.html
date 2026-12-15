@@ -3137,7 +3137,12 @@ async function api(action, extra){
 }
 async function apiUna(action, extra){
   if (['add', 'update', 'toggle', 'delete'].includes(action) || (action === 'extra' && OPS_CAMBIO.includes(extra && extra.op))) S.mutado = true;
-  const res = await fetch(LS.url, { method: 'POST', body: JSON.stringify(Object.assign({ token: LS.token, action, ses: LS.ses || '' }, extra || {})) });
+  const cuerpo = JSON.stringify(Object.assign({ token: LS.token, action, ses: LS.ses || '' }, extra || {}));
+  let res = null;
+  const lectura = action === 'state' || (action === 'extra' && extra && extra.op === 'arranque');   // los cambios nunca pasan por el puente
+  if (lectura && puenteApi()){ try { res = await fetch(puenteApi(), { method: 'POST', body: cuerpo }); if (!res.ok) res = null; } catch(_){ res = null; } }
+  if (!res) res = await fetch(LS.url, { method: 'POST', body: cuerpo });
+  const copiaT = +(res.headers.get('x-cache-t') || 0);
   const txt = await res.text();
   let j; try { j = JSON.parse(txt); } catch(e){ throw new Error('respuesta'); }
   if (!j.ok){
@@ -3148,7 +3153,20 @@ async function apiUna(action, extra){
   }
   // Piso de venta: las tareas personales del Admin no se muestran.
   if (action === 'state' && LS.rol === 'piso' && Array.isArray(j.tareas)) j.tareas = j.tareas.filter(t => t.area !== 'Personal');
+  if (action === 'state') S.copiaT = copiaT;   // >0: la planilla estaba ocupada y el puente entregó su última copia buena
   return j;
+}
+// Puente rápido (etapa 2): link del Worker de Cloudflare terminado en /api. Vacío = directo a Apps Script.
+function puenteApi(){ const u = String(LS.puente || '').trim().replace(/\/+$/, ''); return /^https:\/\/[^\s]+$/.test(u) ? (/\/api$/.test(u) ? u : u + '/api') : ''; }
+// Teléfono o computador nuevo (sin copia local): se pide al puente su copia guardada para mostrar algo al instante.
+async function copiaPuente(){
+  if (!puenteApi()) return null;
+  try {
+    const r = await fetch(puenteApi() + '?cache=1', { method: 'POST', body: JSON.stringify({ token: LS.token, action: 'state', ses: LS.ses || '' }) });
+    const j = await r.json(); if (!j || !j.ok) return null;
+    if (LS.rol === 'piso' && Array.isArray(j.tareas)) j.tareas = j.tareas.filter(t => t.area !== 'Personal');
+    return j;
+  } catch(_){ return null; }
 }
 // Si el script está ocupado (otra tarea tiene el candado), se reintenta solo un par de veces antes de mostrar el error.
 // Es seguro reintentar: cuando falla el candado, la consulta todavía no se ejecutó.
@@ -3163,7 +3181,7 @@ async function apiX(op, extra){
 // Nivel 2 del script Extras: recordatorios y base de contactos. Nivel 3: la base solo usa contacto@blacklinechile.cl. Nivel 4: eventos de varios días.
 function enCurso(k, fn){ S._p = S._p || {}; if (S._p[k]) return S._p[k]; const pr = Promise.resolve().then(fn).finally(() => { if (S._p[k] === pr) delete S._p[k]; }); S._p[k] = pr; return pr; }
 function extNivel(){ return S.extInactivo ? 0 : (S.ext && S.ext.nivel) || 1; }
-const APP_VER = 'v107', NIVEL_ULTIMO = 62;
+const APP_VER = 'v108', NIVEL_ULTIMO = 62;
 function necesitaActualizar(){ return !S.extInactivo && S.ext && extNivel() < NIVEL_ULTIMO; }
 let sincTimer = null;
 // Después de cambiar tareas, el script actualiza los recordatorios del calendario (en segundo plano).
@@ -3253,6 +3271,7 @@ async function load(){
   if (!S.climaD){ const c = lsGet('climaCache', null); if (c){ S.climaD = c.d; S.climaAt = c.t; } }
   loadClima(false).then(() => { if (['inicio', 'hoy'].includes(S.tab) && S.data && !$('#layer').innerHTML && !$('.pop-bg')) render(); });
   S.busy = true; head();
+  if (!S.data && puenteApi()) copiaPuente().then(c => { if (c && !S.data){ S.data = c; applyExtras(); render(); } });
   const antes = S.data ? +((S.data.indicadores || {})['Nivel']) || 0 : 0;
   try {
     const seq = S.loadSeq = (S.loadSeq || 0) + 1, st = await stateConReintento();
@@ -3260,6 +3279,7 @@ async function load(){
     S.data = st; LS.cache = JSON.stringify(S.data); S.offline = false; S.srvErr = '';
     try { const u = LS.ultErr && JSON.parse(LS.ultErr); if (u && /^(Conexión|Cargar la planilla)/.test(u.m || '')) localStorage.removeItem('ultErr'); } catch(_){}
     const ahora = +((S.data.indicadores || {})['Nivel']) || 0;
+    if (S.copiaT) toast('⚡ La planilla está ocupada: muestro la copia de las ' + new Date(S.copiaT).toTimeString().slice(0, 5) + '. Se pone al día sola.');
     if (antes && ahora > antes){ confetti(80); toast('🏅 ¡Subiste a nivel ' + ahora + ' · ' + ((S.data.indicadores || {})['Nombre del nivel'] || '') + '!'); }
   } catch(e){
     if (e.message === 'auth'){ toast('La clave no coincide'); S.busy = false; return showSetup(); }
@@ -10483,6 +10503,8 @@ function ajustes103(){
   const p = pushInfo(), wh = (S.ext && S.ext.bsaleWh) || {}, voz = (S.ext && S.ext.voz) || {}, n62 = extNivel() >= 62, t = LS.tema || 'claro';
   let h = '<div class="card" id="ajTema"><b>🎨 Apariencia</b><div class="hint">El modo oscuro descansa la vista de noche. «Automático» sigue la configuración del teléfono.</div><div class="cb-seg" style="margin-top:8px">' + TEMAS.map(([k, l]) => '<button type="button" data-ia="tema" data-t="' + k + '" class="' + (t === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' +
     '<div class="hint" style="margin-top:10px">Diseño</div><div class="cb-seg" style="margin-top:6px">' + [['', '⚫ Blackline'], ['v2', 'Anterior']].map(([k, l]) => '<button type="button" data-ia="disenio" data-d="' + k + '" class="' + ((LS.ui === 'v2' ? 'v2' : '') === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div></div>';
+  h += '<div class="card" id="ajPuente"><b>⚡ Puente rápido (Cloudflare)</b><div class="hint">Opcional. Pega el link de tu puente de Cloudflare (el mismo de WhatsApp, sin la clave del final). Las lecturas pasan por ahí: si la planilla está ocupada, se muestra al instante la última copia buena en vez del error. Los cambios siempre van directo a la planilla. Vacío = como siempre.</div>' +
+    '<div style="display:flex;gap:8px;margin-top:8px"><input id="ajPuenteU" type="url" inputmode="url" placeholder="https://tu-puente.workers.dev" value="' + esc(LS.puente || '') + '" style="flex:1;min-width:0"><button class="btn sm" data-ia="puente">Guardar</button></div><div class="hint" id="ajPuenteE" style="margin-top:6px"></div></div>';
   if (!n62) return h;
   h += '<div class="card" id="ajBsWh"><b>⚡ Bsale en tiempo real</b><div class="hint">' + (wh.ultimo ? 'Conectado: último aviso de Bsale ' + esc(fmtRel(String(wh.ultimo).slice(0, 10)).toLowerCase()) + ' a las ' + esc(new Date(wh.ultimo).toTimeString().slice(0, 5)) + '. Ventas, stock y «llegó lo que esperaba» se actualizan en 1–2 minutos.'
       : 'Aún no llegan avisos de Bsale (la app sigue revisando cada hora). Para activarlo, escribe a <b>ayuda@bsale.app</b> pidiendo los webhooks de <b>documentos</b> y <b>stock</b> hacia el link de tu puente terminado en <code>/bsale</code> (el mismo link del puente de WhatsApp, con su clave, más <code>/bsale</code> al final). Incluye el RUT de la empresa.') + '</div>' +
@@ -10503,6 +10525,16 @@ document.addEventListener('click', async e => {
   try {
     if (a === 'tema'){ LS.tema = b.dataset.t; temaAplicar(); b.parentNode.querySelectorAll('button').forEach(z => z.classList.toggle('on', z === b)); return; }
     if (a === 'disenio'){ if (b.dataset.d) LS.ui = b.dataset.d; else delete LS.ui; document.body.classList.toggle('ui3', LS.ui !== 'v2'); b.parentNode.querySelectorAll('button').forEach(z => z.classList.toggle('on', z === b)); render(); return; }
+    if (a === 'puente'){
+      const u = (($('#ajPuenteU') || {}).value || '').trim(), out = $('#ajPuenteE');
+      if (!u){ delete LS.puente; out.textContent = 'Desactivado: la app va directo a la planilla.'; return; }
+      if (!/^https:\/\//.test(u)){ out.textContent = 'El link debe empezar con https://'; return; }
+      if (LS.url && u.indexOf(LS.url) === 0){ out.textContent = 'Ese es el link de la planilla, no el del puente.'; return; }
+      const prev = LS.puente; LS.puente = u.replace(/\/+$/, ''); out.innerHTML = '<span class="spin"></span>Probando…';
+      try { const r = await fetch(puenteApi()); const j = await r.json(); if (!j || j.puente !== 'api') throw new Error('x');
+        out.innerHTML = '✓ Conectado' + (j.d1 ? ' con copia rápida (D1).' : '. Falta enlazar la base D1 con el nombre <b>DB</b> para la copia rápida (por ahora solo pasa directo).'); }
+      catch(_){ if (prev) LS.puente = prev; else delete LS.puente; out.textContent = '✗ No responde como puente. ¿Pegaste el código nuevo del puente en Cloudflare?'; }
+      return; }
     if (a === 'pushon') return pushActivar(b);
     if (a === 'pushoff') return pushDesactivar();
     if (a === 'bscorreo'){ try { await navigator.clipboard.writeText(CORREO_BSALE); toast('📋 Texto copiado: completa el link y el RUT'); } catch(_){ modal('Correo para Bsale', '<pre class="err-st" style="white-space:pre-wrap">' + esc(CORREO_BSALE) + '</pre>'); } return; }

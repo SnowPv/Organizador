@@ -22,6 +22,7 @@
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
+    if (url.pathname.replace(/\/+$/, '').endsWith('/api')) return rutaApi(req, env, ctx, url);   // la app pasa por aquí (lecturas rápidas)
     const extra = await rutasExtra(req, env, ctx, url);   // Bsale y avisos al teléfono
     if (extra) return extra;
 
@@ -204,4 +205,72 @@ async function enviarPush(env, sub, mensaje) {
   const cifrado = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, k, unir(txt(mensaje), new Uint8Array([2]))));
   const cab = new Uint8Array(21); cab.set(sal, 0); new DataView(cab.buffer).setUint32(16, 4096); cab[20] = 65;
   return fetch(sub.endpoint, { method: 'POST', body: unir(cab, asPub, cifrado), headers: { 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '86400', Urgency: 'high', Authorization: await vapid(env, sub.endpoint) } });
+}
+
+/* ---------- /api · la app pasa por el puente (etapa 2: lecturas rápidas con Cloudflare D1) ----------
+ * La app (Ajustes → Puente rápido) envía aquí sus consultas; el puente las reenvía a tu Apps Script.
+ * - Lecturas grandes (state y arranque): se guarda la última copia buena en D1, comprimida.
+ *   Si Apps Script está ocupado (candado), lento o falla, se entrega esa copia al instante en vez del error.
+ *   Con ?cache=1 se pide solo la copia guardada (la app la usa para abrir en un teléfono nuevo sin esperar).
+ * - Escrituras (agregar, cambiar, borrar…): pasan directo, nunca se guardan ni se repiten.
+ * - Seguridad: la copia se guarda bajo una huella (SHA-256) de la consulta completa, que incluye tu clave y
+ *   tu sesión. Solo quien envía exactamente la misma consulta (misma clave y sesión) recibe esa copia.
+ * Requiere una base D1 enlazada con el nombre DB (Settings → Bindings → D1 database). Sin ella, el puente
+ * igual funciona, solo como paso directo.
+ */
+const API_CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400', 'access-control-expose-headers': 'x-cache-t' };
+const API_LECTURA = b => b && (b.action === 'state' || (b.action === 'extra' && b.op === 'arranque'));
+const API_OCUPADO = /bloqueo|lock|candado|ocupad|timeout|tiempo|service|servicio|invoked/i;
+async function rutaApi(req, env, ctx, url) {
+  const resp = (cuerpo, extra) => new Response(cuerpo, { status: 200, headers: Object.assign({ 'content-type': 'application/json; charset=utf-8' }, API_CORS, extra || {}) });
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: API_CORS });
+  if (req.method === 'GET') return resp(JSON.stringify({ ok: true, puente: 'api', d1: !!env.DB }));
+  if (req.method !== 'POST') return new Response('método no permitido', { status: 405, headers: API_CORS });
+  if (!env.APPS_SCRIPT_URL) return resp(JSON.stringify({ ok: false, error: 'Falta APPS_SCRIPT_URL en Cloudflare' }));
+  const cuerpo = await req.text();
+  let b = null; try { b = JSON.parse(cuerpo); } catch (e) {}
+  const guardar = !!env.DB && API_LECTURA(b);
+  const k = guardar ? await huella(cuerpo) : '';
+  if (guardar) await apiTabla(env);
+  if (guardar && url.searchParams.get('cache') === '1') {
+    const c = await apiLeer(env, k);
+    return c ? resp(c.v, { 'x-cache-t': String(c.t) }) : resp(JSON.stringify({ ok: false, error: 'sin copia', sinCopia: true }));
+  }
+  let txt = '', j = null, red = false;
+  try { const r = await fetch(env.APPS_SCRIPT_URL, { method: 'POST', redirect: 'follow', body: cuerpo }); txt = await r.text(); try { j = JSON.parse(txt); } catch (e) {} }
+  catch (e) { red = true; txt = JSON.stringify({ ok: false, error: 'Puente: ' + e.message }); }
+  if (guardar) {
+    if (j && j.ok) ctx.waitUntil(apiGuardar(env, k, txt).catch(e => console.log('D1: ' + e.message)));
+    else if (red || !j || API_OCUPADO.test(String(j.error || ''))) {
+      // Apps Script ocupado o caído: se entrega la última copia buena (la app la marca como «copia de hh:mm»).
+      const c = await apiLeer(env, k);
+      if (c) return resp(c.v, { 'x-cache-t': String(c.t) });
+    } else if (j && j.sesion === false) ctx.waitUntil(env.DB.prepare('DELETE FROM api_cache WHERE k = ?').bind(k).run());
+  }
+  return resp(txt);
+}
+async function huella(s) { return b64u(new Uint8Array(await crypto.subtle.digest('SHA-256', txt(s)))); }
+let apiTablaLista = false;
+async function apiTabla(env) {
+  if (apiTablaLista) return;
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS api_cache (k TEXT PRIMARY KEY, v BLOB, h TEXT, t INTEGER)').run();
+  apiTablaLista = true;
+}
+async function apiLeer(env, k) {
+  const f = await env.DB.prepare('SELECT v, t FROM api_cache WHERE k = ?').bind(k).first();
+  if (!f || !f.v) return null;
+  if (Date.now() - f.t > 14 * 864e5) return null;   // más de 14 días: ya no sirve
+  const datos = new Uint8Array(f.v instanceof ArrayBuffer ? f.v : (f.v.buffer ? f.v : Uint8Array.from(f.v)));
+  const v = await new Response(new Blob([datos]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  return { v, t: f.t };
+}
+async function apiGuardar(env, k, v) {
+  const h = await huella(v);
+  const prev = await env.DB.prepare('SELECT h FROM api_cache WHERE k = ?').bind(k).first();
+  if (prev && prev.h === h) { await env.DB.prepare('UPDATE api_cache SET t = ? WHERE k = ?').bind(Date.now(), k).run(); return; }
+  const gz = new Uint8Array(await new Response(new Blob([v]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+  if (gz.length > 1900000) return;   // D1 acepta hasta ~2 MB por fila
+  await env.DB.prepare('INSERT OR REPLACE INTO api_cache (k, v, h, t) VALUES (?, ?, ?, ?)').bind(k, gz, h, Date.now()).run();
+  // Limpieza ocasional de copias viejas (sesiones cerradas, claves cambiadas).
+  if (Math.random() < 0.02) await env.DB.prepare('DELETE FROM api_cache WHERE t < ?').bind(Date.now() - 30 * 864e5).run();
 }

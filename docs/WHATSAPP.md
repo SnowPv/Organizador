@@ -233,3 +233,11 @@ Todas requieren la clave del puente (`URL_KEY`) en la ruta o como `?k=`.
 - `GET /vapid` — clave pública para la app.
 - `POST /bsale` — webhook de Bsale; responde 200 al tiro y pasa el aviso al script (`op: bsaleAviso`).
 - `POST /push` — usado por el script para enviar avisos cifrados (RFC 8291) a tus dispositivos.
+
+## Puente rápido (opcional, gratis): copia instantánea con Cloudflare D1
+1. Pega el código nuevo de `whatsapp-puente/worker.js` en tu Worker de Cloudflare y pulsa **Deploy**.
+2. En Cloudflare, ve a **Storage & Databases → D1 → Create database**. Nómbrala `organizador` (plan gratis).
+3. Vuelve a tu Worker y entra en **Settings → Bindings → Add → D1 database**. En *Variable name* escribe `DB` y elige la base `organizador`. Guarda.
+4. En la app, entra en **Ajustes → ⚡ Puente rápido**, pega el link de tu puente (`https://….workers.dev`, sin la clave del final) y pulsa **Guardar**. Debe decir «✓ Conectado con copia rápida (D1)».
+
+Para desactivarlo, borra el link en Ajustes y guarda.

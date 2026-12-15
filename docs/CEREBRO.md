@@ -646,3 +646,11 @@ La invitación («¡10 años no pasan en vano…», BL Awards) y las respuestas 
 - Se puede volver al diseño anterior en Ajustes → Apariencia → Diseño → «Anterior» (`LS.ui = 'v2'`).
 - La fuente de Google ya no bloquea la carga inicial.
 - Arreglo: la probabilidad de un negocio mostraba «NaN%» cuando una interacción traía fecha con hora.
+
+## v108 · Puente rápido (Cloudflare D1)
+- Ruta nueva `/api` en `whatsapp-puente/worker.js`. La app (Ajustes → «⚡ Puente rápido») envía por ahí solo las lecturas grandes (`state` y `arranque`).
+- El puente guarda la última copia buena, comprimida, en D1 (enlace `DB`). La clave es la huella SHA-256 de la consulta completa (clave + sesión), así que nadie más puede recibirla.
+- Si Apps Script está ocupado (candado), lento o caído, se entrega esa copia al instante y la app avisa «muestro la copia de las hh:mm».
+- Un teléfono nuevo, sin copia local, abre al instante con `?cache=1`.
+- Los cambios (agregar, editar, borrar) nunca pasan por el puente: van directo a la planilla, así no hay riesgo de duplicados.
+- Si el puente no responde, la app vuelve sola a la planilla. Sin D1, el puente solo pasa las consultas.
