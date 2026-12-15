@@ -654,3 +654,11 @@ La invitación («¡10 años no pasan en vano…», BL Awards) y las respuestas 
 - Un teléfono nuevo, sin copia local, abre al instante con `?cache=1`.
 - Los cambios (agregar, editar, borrar) nunca pasan por el puente: van directo a la planilla, así no hay riesgo de duplicados.
 - Si el puente no responde, la app vuelve sola a la planilla. Sin D1, el puente solo pasa las consultas.
+
+## v109 · Cuatro pestañas y «Hoy · Ahora»
+- La barra inferior pasa de 10 secciones a 4: **Hoy** (Ahora · Tareas · Calendario), **Ventas** (Negocios · Contactos · Compras), **Marca** (Contenido · Proyectos) y **Cerebro**. Arriba de cada pestaña hay un selector con sus secciones, y cada pestaña recuerda la última que usaste (`LS.ultSeg`).
+- **Ahora** reemplaza Inicio + Hoy: destacado negro con las tarjetas de Tu día y el botón «Empezar», preguntas del revisor, 4 cifras (esperan, tareas o atrasadas, negocios, eventos), clima, agenda, clientes que esperan, tareas para hoy, hechas y avisos.
+- **Botón +** único: Tarea, Negocio, Contacto, Idea, Aviso o Preguntar al Cerebro (el primero cambia según la pestaña). El encabezado queda con lupa y Ajustes; Guía, Copiloto y Actualizar salen de ahí (en el celular se actualiza deslizando hacia abajo).
+- El título se achica al bajar y el selector queda fijo justo debajo.
+- En los botones y títulos los emojis se reemplazan por íconos de línea; lo que escribe el equipo no se toca.
+- Todo vive en `body.ui3`; con Ajustes → Apariencia → Diseño → «Anterior» vuelve la barra de antes.
