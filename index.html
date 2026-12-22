@@ -3400,7 +3400,7 @@ async function apiX(op, extra){
 // Nivel 2 del script Extras: recordatorios y base de contactos. Nivel 3: la base solo usa contacto@blacklinechile.cl. Nivel 4: eventos de varios días.
 function enCurso(k, fn){ S._p = S._p || {}; if (S._p[k]) return S._p[k]; const pr = Promise.resolve().then(fn).finally(() => { if (S._p[k] === pr) delete S._p[k]; }); S._p[k] = pr; return pr; }
 function extNivel(){ return S.extInactivo ? 0 : (S.ext && S.ext.nivel) || 1; }
-const APP_VER = 'v115', NIVEL_ULTIMO = 64;
+const APP_VER = 'v116', NIVEL_ULTIMO = 64;
 function necesitaActualizar(){ return !S.extInactivo && S.ext && extNivel() < NIVEL_ULTIMO; }
 let sincTimer = null;
 // Después de cambiar tareas, el script actualiza los recordatorios del calendario (en segundo plano).
@@ -11106,6 +11106,18 @@ window.addEventListener('error', e => { const msg = e.error && e.error.message |
 window.addEventListener('unhandledrejection', e => toast('Error: ' + (e.reason && e.reason.message || e.reason)));
 document.addEventListener('visibilitychange', () => { if (!document.hidden && LS.url && S.data){ if (Date.now() - (S._visAt || 0) > 60000){ S._visAt = Date.now(); load(); } focusPill(); } });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// Una pestaña que queda abierta por días sigue con la versión antigua: se revisa si hay una nueva y se recarga sola cuando no estás en medio de algo.
+async function revisarVersion(){
+  if (document.hidden || !navigator.onLine || Date.now() - (S._verAt || 0) < 10 * 60000) return; S._verAt = Date.now();
+  try {
+    const t = await (await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' })).text(), v = (/organizador-(v\d+)/.exec(t) || [])[1];
+    if (!v || +v.slice(1) <= +APP_VER.slice(1) || sessionStorage.verNueva === v) return;
+    const a = document.activeElement, ocupado = S.pend || $('#layer').innerHTML || $('.pop-bg') || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+    if (ocupado){ if (S._verAviso !== v){ S._verAviso = v; aviso('Hay una versión nueva de la app.', 'Actualizar', () => { sessionStorage.verNueva = v; location.reload(); }); } S._verAt = Date.now() - 9 * 60000; return; }
+    sessionStorage.verNueva = v; location.reload();
+  } catch(_){}
+}
+setInterval(revisarVersion, 60000); document.addEventListener('visibilitychange', () => setTimeout(revisarVersion, 500));
 
 /* ---------- v103 · Avisos al teléfono, Bsale en tiempo real, analista, voz, reseñas, tema y gestos ---------- */
 // Avisos (push): el teléfono se suscribe con la llave pública del puente; el script decide cuándo avisar.
