@@ -63,6 +63,9 @@ Una negociación abierta no es una tarea. Cada una tiene un **turno** y solo las
 | Dormida | Ya se insistió, o lleva semanas quieta | Tarjeta «se enfriaron»: se archivan juntas |
 | Ya compró | Aparece en Bsale | Tarjeta «ya compraron»: se marcan ganadas juntas |
 
+- **Red de seguridad (v117):** una negociación de $300.000 o más, o que ya llegó a «Prueba / visita», nunca queda «dormida» por tiempo. Si no responde, tiene fecha a los 3, 8, 18, 45 y 90 días («Largo plazo»), y luego cada 90. Solo la duerme el Cerebro cuando el cliente dijo que no. Al archivar en grupo, las de $300.000 o más vienen desmarcadas.
+- **Volvieron a escribir (v117):** clientes con negocio perdido que escribieron después del cierre (60 días). Se reabren desde Ventas → Tablero. La celebración no cuenta.
+- **Visita a la tienda (v117):** botón + → «Visita a la tienda». Crea contacto y negocio con próxima fecha a 3 días. No envía nada.
 - **Cupo:** 12 tarjetas. Al empezar queda fijo; terminar no trae más. Solo entra quien escribe después o algo urgente nuevo.
 - **Orden:** respuesta pendiente, luego probabilidad × valor, tareas por importancia del revisor.
 - **Conversación completa:** `ex_convTodas_` resume toda la hoja Interacciones (antes la app veía solo las últimas 1.500).

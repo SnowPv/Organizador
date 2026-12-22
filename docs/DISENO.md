@@ -27,23 +27,42 @@ Cuatro pestañas en la barra inferior. Cada una tiene un control segmentado de 3
 - El rol Piso ve Hoy y Ventas.
 
 ## 3. Tokens
+Desde la v117 la app usa **bento** (tarjetas de distinto tamaño que encajan) con tarjetas de **vidrio** sobre un **degradado** suave. Los valores viven en `<style id="ui5">` de `index.html`.
+
 | Token | Claro | Oscuro | Uso |
 |---|---|---|---|
-| `--bg` | #F6F6F7 | #0B0B0D | fondo |
-| `--card` | #FFFFFF | #151518 | tarjetas, listas |
-| `--ink` | #111114 | #F2F2F4 | texto, botón principal |
-| `--mut` | #6B6B76 | #9A9AA5 | texto secundario |
-| `--line` | #E7E7EA | #26262B | bordes y divisores |
-| `--soft` | #F0F0F2 | #1E1E22 | rellenos suaves, chips |
-| `--red` / `--redbg` | #E0262F / #FDECEC | #FF4D55 / #3A1518 | urgente |
-| `--ok` / `--okbg` | #1F8A4C / #E7F5EC | #4CC17E / #132A1D | logrado |
-| `--amb` / `--ambbg` | #B26A00 / #FFF4E0 | #F0B04A / #2E2310 | pregunta, por revisar |
+| `--bg` | #DFE9EE | #06121A | base del fondo |
+| `--m1` … `--m5` | celestes #6FB3CC, #86C1D0, #78B4CB y duraznos #FFB98C, #FFC79F | petróleos #0C495D, #0C3A4E, #083B53 y tierras #66341C, #4C2A1C | manchas del degradado. Solo en el fondo |
+| `--gl` / `--gl2` | blanco 55 % / 50 % | blanco 8 % / 9 % | vidrio de tarjetas / de botones y campos |
+| `--bd` | blanco 85 % | blanco 18 % | borde del vidrio |
+| `--veil` | #F4F8FA 80 % | #14232C 80 % | piezas que flotan sobre el contenido |
+| `--solid` | #F4F8FA | #14232C | hojas, menús y avisos |
+| `--ink` | #0C161C | #F3F7F9 | texto, botón principal |
+| `--muted` | #35454E | #C3D0D8 | texto secundario |
+| `--line` / `--soft` | tinta 12 % / 7 % | blanco 12 % / 9 % | divisores / rellenos y chips |
+| `--brand` / `--dot5` | #A30F18 / #D81F29 | #FFA3A7 / #FF5058 | texto urgente / punto o marca urgente |
+| `--act1` → `--act2` | #E0303A → #B3121B | igual | la tarjeta roja de acción |
+| `--ok4` / `--okbg4` | #0B5A30 / verde 12 % | #6FDC9B / verde 14 % | logrado |
+| `--amb4` / `--ambbg4` | #6B4000 / ámbar 40 % | #FFCB7D / ámbar 12 % | pregunta, por revisar |
 
-No se permite ningún otro color fuera de esta tabla. Los gráficos usan `--ink` en distintas opacidades (1, .78, .6, .4, .25) y rojo solo para la serie en alerta.
+No se permite ningún otro color fuera de esta tabla. Los gráficos usan `--ink` en distintas opacidades (`--s1` a `--s5`) y rojo solo para la serie en alerta.
 
-**Letra:** Inter, con cifras tabulares (`font-feature-settings:"tnum"`). Hay 6 tamaños:
+**Vidrio, con medida**
+- El texto va siempre con `--ink` o `--muted`: contraste mínimo 4,5:1 (texto grande, 3:1) incluso sobre la mancha más intensa.
+- El desenfoque real (`backdrop-filter`) va solo en piezas que flotan (encabezado, segmentado, barra inferior) y, en computador, en las tarjetas. En el celular las tarjetas son translúcidas sin desenfoque, para que el scroll no se trabe.
+- Una tarjeta dentro de otra no lleva sombra y usa esquina de 16.
+- Hojas, ventanas y menús usan `--solid`.
+- Ajustes → Apariencia → Tarjetas: **Vidrio** o **Sólido** (clase `solido`). El sistema con «reducir transparencia» activa Sólido solo.
+
+**Bento**
+- Rejilla `.b5` de 4 columnas en computador y 2 en celular, separación de 14. Tarjeta `.g5` con `c2 c3 c4` (ancho), `r2 r3` (alto) y `m2` (ancho completo en celular).
+- Una sola tarjeta roja por pantalla (`.act5`) y es la acción del momento.
+- Cada tarjeta responde una pregunta: título corto, una cifra o un gráfico y una línea. Sin huecos: si sobra media fila, la última tarjeta la ocupa.
+
+**Letra:** Inter, con cifras tabulares (`font-feature-settings:"tnum"`). Hay 7 tamaños:
 | Nombre | Tamaño / peso | Uso |
 |---|---|---|
+| Acción | 76 / 800 | solo el número de la tarjeta roja de Hoy |
 | Título | 32 / 800 | título de pestaña |
 | Cifra | 40 / 800 | el número principal de una tarjeta |
 | Sección | 17 / 700 | encabezado de sección |
@@ -51,15 +70,15 @@ No se permite ningún otro color fuera de esta tabla. Los gráficos usan `--ink`
 | Meta | 13 / 500 | datos secundarios |
 | Mini | 12 / 600 | etiquetas y chips |
 
-**Esquinas:** 10 (chips y etiquetas), 16 (tarjetas y listas), 24 (destacado y hojas). Los botones son de pastilla (altura / 2).
-**Sombras:** solo 3: ninguna (listas), suave (tarjetas, `0 1px 2px`) y flotante (barra inferior, botón +, hojas).
+**Esquinas:** 10 (etiquetas), 16 (tarjetas dentro de otra), 26 (tarjetas de vidrio y hojas). Los botones son de pastilla (altura / 2).
+**Sombras:** solo 3: ninguna (listas y tarjetas interiores), `--sh5` (tarjetas de vidrio) y `--sh-f` (barra inferior, botón +, hojas).
 **Espacios:** múltiplos de 4. Margen lateral de 16 y separación entre secciones de 22.
 **Toque mínimo:** 44 px.
 
 ## 4. Piezas (componentes)
 1. **Encabezado**: título, subtítulo de una línea, lupa y avatar.
 2. **Segmentado**: 3 opciones, fijo arriba al hacer scroll.
-3. **Destacado** (fondo `--ink`): una sola por pantalla, con la acción principal.
+3. **Tarjeta de acción** (roja): una sola por pantalla, con la acción principal.
 4. **Tarjeta de cifra**: etiqueta, cifra grande, comparación (▲ verde / ▼ rojo) y una barra de avance con marca de ritmo.
 5. **Lista**: filas de 56 px o más, con divisor de 1 px. Cada fila tiene: ícono, avatar o círculo; título de una línea; meta de una línea; dato a la derecha o etiqueta.
 6. **Fila de tarea**: círculo para completar (cambio inmediato) y el texto, que abre el detalle.
@@ -71,7 +90,10 @@ No se permite ningún otro color fuera de esta tabla. Los gráficos usan `--ink`
 12. **Barra apilada**: para el pipeline y la distribución por canal.
 13. **Interruptor**: para activar o pausar los agentes.
 14. **Estado vacío**: frase en negrita, explicación breve y una acción.
-15. **Silueta de carga**: bloques grises con la forma del contenido.
+15. **Mapa de clientes potenciales** (`.map5`): hacia arriba, más probable; hacia la derecha, más días sin contacto; tamaño, monto. Rojo = hoy, lleno = en seguimiento, hueco = largo plazo.
+16. **Tablero de ventas** (`tablero5`): el título de cada gráfico dice la conclusión.
+17. **Barra de seguimiento** (`.cad5`): los 5 pasos 3 · 8 · 18 · 45 · 90 días y en cuál va el cliente.
+18. **Silueta de carga**: bloques grises con la forma del contenido.
 
 ## 5. Textos
 - Tú, frases cortas, verbos al inicio («Empezar», «Mover etapa»).

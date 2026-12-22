@@ -110,7 +110,7 @@ nav.bottom button.on span{background:var(--soft);filter:none;opacity:1;transform
 .seg{display:flex;gap:7px;flex-wrap:wrap}
 .pill{border:1.5px solid var(--line);background:var(--card);border-radius:99px;padding:8px 14px;font-size:13.5px;font-weight:700;color:var(--ink)}
 .pill.on{background:var(--accent);color:#fff;border-color:var(--accent)}
-input[type=text],input[type=date],input[type=time],input[type=url],input[type=password],input[type=number],input[type=datetime-local],input[type=search],select,textarea{width:100%;padding:13px 14px;border-radius:15px;border:1.5px solid var(--line);background:var(--card);font-size:16px;color:var(--ink)}
+input[type=text],input[type=tel],input[type=date],input[type=time],input[type=url],input[type=password],input[type=number],input[type=datetime-local],input[type=search],select,textarea{width:100%;padding:13px 14px;border-radius:15px;border:1.5px solid var(--line);background:var(--card);font-size:16px;color:var(--ink)}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
 label.l{display:block;font-size:11px;color:var(--muted);margin:14px 0 6px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
 .btn{border:0;border-radius:15px;padding:14px 16px;font-weight:800;background:var(--grad);color:#fff;font-size:15.5px;box-shadow:0 6px 16px -6px rgba(164,77,240,.6)}
@@ -3205,6 +3205,248 @@ body.ui3 .pl3-l > .k3,body.ui3 .ct-row,body.ui3 .ncard{content-visibility:auto;c
 body.ui3 .cbh4{margin:4px 0 16px}
 :root[data-oscuro] .sw.on{background:var(--ok4,var(--ok))}
 </style>
+<style id="ui5">
+/* ===== v117 · Vidrio sobre degradado y bento. Sigue docs/DISENO.md (sección 3): todo color sale de estos tokens. ===== */
+body.ui3{--bg:#DFE9EE;--ink:#0C161C;--muted:#35454E;--card:#F4F8FA;--solid:#F4F8FA;--line:#0C161C1F;--soft:#0C161C12;
+  --gl:#FFFFFF8C;--gl2:#FFFFFF80;--bd:#FFFFFFD9;--veil:#F4F8FACC;--on-accent:#FFFFFF;
+  --accent:#0C161C;--accent-ink:#0C161C;--accent-soft:#0C161C12;--grad:#0C161C;--grad-warm:#0C161C;--grad-cool:#0C161C;
+  --brand:#A30F18;--brand-soft:#D81F291F;--dot5:#D81F29;--act1:#E0303A;--act2:#B3121B;--bad:#D81F29;--ok:#0F6B3A;--ok4:#0B5A30;--okbg4:#0F6B3A1F;--amb4:#6B4000;--ambbg4:#FFD79A66;--warn:#B26A00;
+  --s1:#0C161C40;--s2:#0C161C66;--s3:#0C161C99;--s4:#0C161CC7;--s5:#0C161C;
+  --m1:#6FB3CC;--m2:#FFB98C;--m3:#86C1D0;--m4:#FFC79F;--m5:#78B4CB;
+  --sh5:inset 0 1px 0 #FFFFFF,0 14px 34px #0D3A4D1F;--sh1:var(--sh5);--sh-f:0 20px 50px #0D3A4D38;--r5:26px;
+  background:none!important}
+:root[data-oscuro] body.ui3{--bg:#06121A;--ink:#F3F7F9;--muted:#C3D0D8;--card:#14232C;--solid:#14232C;--line:#FFFFFF1F;--soft:#FFFFFF17;
+  --gl:#FFFFFF14;--gl2:#FFFFFF17;--bd:#FFFFFF2E;--veil:#14232CCC;--on-accent:#0C161C;
+  --accent:#F3F7F9;--accent-ink:#F3F7F9;--accent-soft:#FFFFFF17;--grad:#F3F7F9;
+  --brand:#FFA3A7;--brand-soft:#FF505829;--dot5:#FF5058;--bad:#FF5058;--ok:#6FDC9B;--ok4:#6FDC9B;--okbg4:#6FDC9B24;--amb4:#FFCB7D;--ambbg4:#FFCB7D1F;--warn:#FFCB7D;
+  --s1:#F3F7F940;--s2:#F3F7F966;--s3:#F3F7F999;--s4:#F3F7F9C7;--s5:#F3F7F9;
+  --m1:#0C495D;--m2:#66341C;--m3:#0C3A4E;--m4:#4C2A1C;--m5:#083B53;
+  --sh5:inset 0 1px 0 #FFFFFF33,0 14px 34px #00000055;--sh1:var(--sh5);--sh-f:0 20px 50px #00000080}
+body.ui3,:root[data-oscuro] body.ui3{background:none!important}
+body.ui3 #view{overflow:visible}
+body.ui3{overflow-x:clip}
+html:has(body.ui3){background:#DFE9EE}
+:root[data-oscuro]:has(body.ui3){background:#06121A}
+body.ui3::before{content:"";position:fixed;inset:0;height:100lvh;z-index:-1;pointer-events:none;background:
+  radial-gradient(38vmax 34vmax at 8% 4%,var(--m1),transparent 72%),
+  radial-gradient(40vmax 34vmax at 96% 6%,var(--m2),transparent 70%),
+  radial-gradient(44vmax 38vmax at 62% 46%,var(--m3),transparent 72%),
+  radial-gradient(40vmax 36vmax at 4% 92%,var(--m4),transparent 72%),
+  radial-gradient(46vmax 40vmax at 98% 98%,var(--m5),transparent 70%),var(--bg)}
+/* Dentro de cada pestaña las tarjetas son de vidrio; hojas, menús y avisos usan --solid para leerse sobre cualquier cosa. */
+body.ui3 #view{--card:var(--gl);--bg:transparent}
+/* Encabezado: sin placa; al bajar flota sobre vidrio */
+body.ui3 header.top{background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;clip-path:none!important;border:0!important}
+body.ui3.ui2 header.top,:root[data-oscuro] body.ui3 header.top{background:none!important;box-shadow:none!important;border:0!important}
+body.ui3 header.top::before{content:"";position:absolute;inset:4px -12px;border-radius:22px;z-index:-1;opacity:0;pointer-events:none;background:var(--veil);border:1px solid var(--bd);box-shadow:var(--sh5);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5)}
+body.ui3.scr4 header.top{background:none!important;box-shadow:none!important;border:0!important}
+body.ui3.scr4 header.top::before{opacity:1}
+body.ui3 header.top .icon-btn{width:44px;height:44px;background:var(--gl2);border-color:var(--bd)}
+body.ui3 header.top > div:first-child{min-width:0;flex:1 1 0}
+body.ui3 header.top > div:first-child small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.ui3 header.top .row{flex:none}
+/* Segmentado */
+body.ui3 .seg4{background:var(--gl);border:1px solid var(--bd);border-radius:26px;padding:4px;box-shadow:var(--sh5);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5)}
+body.ui3.scr4 .seg4{background:var(--veil)}
+body.ui3 .seg4 button{height:44px;border-radius:22px}
+body.ui3 .seg4 button.on{background:var(--ink)!important;color:var(--on-accent);box-shadow:none}
+/* Tarjetas de vidrio */
+body.ui3 #view :is(.w,.sec,.card,.k2,.pv-t,.pv-s,.pv-hero,.cb-s,.cb-card,.tp3,.mas-an,.hm,.ks1,.kcard,.dt,.op,.md-card,.list4,.empty4,.a4-st,.a4-vt,.tablewrap,.pl3-l,.ct-list,.klist,.g5){
+  background:var(--gl)!important;border:1px solid var(--bd)!important;border-radius:var(--r5)!important;box-shadow:var(--sh5)!important}
+body.ui3 #view :is(.card,.w,.sec,.g5) :is(.card,.w,.sec,.list4,.op){box-shadow:none!important;border-radius:16px!important}
+body.ui3 #view :is(.kcard,.op,.ks1){border-radius:18px!important}
+body.ui3 #view :is(.k2.go,.pv-s,.cb-s,.g5.go,.kcard):hover{background:var(--gl2)!important}
+/* Vidrio de verdad (desenfoque) solo en computador: en celulares el degradado ya es suave y así no se pone lento */
+@media (min-width:1000px) and (hover:hover){body.ui3:not(.solido) #view :is(.g5,.k2,.w,.cb-s,.tp3){-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5)}}
+/* Menú lateral y barra inferior */
+@media (min-width:1000px){
+  body.ui3 nav.bottom{background:var(--gl)!important;border-right:1px solid var(--bd);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5)}
+  body.ui3 nav.bottom button{color:var(--ink)}
+  body.ui3 nav.bottom button:hover{background:var(--gl2)}
+  body.ui3 nav.bottom button.on{background:var(--gl2)}
+  body.ui3 nav.bottom .nb4s button{color:var(--muted)}
+  body.ui3 nav.bottom .nb4s button.on,:root[data-oscuro] body.ui3 nav.bottom .nb4s button.on{background:var(--ink)!important;color:var(--on-accent)!important}
+  :root[data-oscuro] body.ui3 nav.bottom .nb4.on{background:var(--gl2)!important}
+  body.ui3 nav.bottom button.on::before{background:var(--dot5)!important}
+}
+@media (max-width:999px){body.ui3 nav.bottom{background:var(--veil)!important;border:1px solid var(--bd);border-radius:30px;box-shadow:var(--sh-f);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5)}}
+body.ui3 nav.bottom .nb,body.ui3 .badge-n{background:#D81F29!important}
+/* Botones, campos y filtros */
+body.ui3 .btn:not(.sm){border-radius:22px}body.ui3 .btn.sm{border-radius:18px}
+body.ui3 #view .btn.sec,body.ui3 #view .mas4,body.ui3 #view .more4,body.ui3 #view .chips4 button,body.ui3 #view .ask4{background:var(--gl2);border-color:var(--bd)}
+body.ui3 #view :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea){background:var(--gl2);border-color:var(--bd);border-radius:16px;color:var(--ink)}
+body.ui3 #view :is(input,textarea)::placeholder{color:var(--muted);opacity:1}
+body.ui3 input:focus,body.ui3 select:focus,body.ui3 textarea:focus{box-shadow:0 0 0 3px var(--s1)}
+body.ui3 #view .pill:not(.on){background:var(--gl2);border:1px solid var(--bd);color:var(--ink)}
+body.ui3 .fab{background:var(--ink);box-shadow:var(--sh-f)}
+body.ui3 :focus-visible{outline:3px solid var(--dot5);outline-offset:2px}
+body.ui3 .h-prop{color:var(--muted)}
+body.ui3 #view :is(.views,.cb-seg,.btabs .tabs,.tp3 .views){border-radius:22px}
+body.ui3 #view .views{background:var(--gl2);border:1px solid var(--bd);padding:3px}
+body.ui3 #view .views button{height:38px;border-radius:19px;padding:0 16px;font-weight:600;color:var(--muted)}
+body.ui3 #view .views button.on{background:var(--ink);color:var(--on-accent);box-shadow:none}
+body.ui3 #view .av{background:var(--gl2)!important;color:var(--ink)!important;border:1px solid var(--bd)}
+/* Estados y rellenos de las piezas anteriores, llevados a los tokens (tools: lista única para no repetir colores) */
+body.ui3 #view :is(.pill2.bad,.tviews button.alert b,.nt-m em.hi,.hm-n.bad,.hm-chip.bad,.hm-pills .bad,.hm-av,.hh-d .down,.ig-st.lo,.k2-d.down,.pv-s.bad .pv-si,.pv-c.bad,.pl3-hb,.pl3-hb:hover,.k3-d.bad,.pv-slot > div.top){background:var(--brand-soft)!important}
+body.ui3 #view :is(.pill2.ok,.hh-d .up,.ig-x.hi,.ig-st.ok,.k2-d.up,.pv-s.ok .pv-si,.tp3-ok,.k3-ck:hover,.cm-acc .btn.ok){background:var(--okbg4)!important}
+body.ui3 #view :is(.rd-c.at,.cap-av,.pv-prev,.pv-s.warn .pv-si,.tp3-al){background:var(--ambbg4)!important}
+body.ui3 #view :is(.wd.busy,.kcol,.stepper button:hover:not(.on),.ai,.heat .l0,.mk-logo,.wx-card,.extz,.extz .wx-card,.sec.ext,.pz-fs.pr,.hm-ok,.hm-chip.ok,.dq-b,.cv-it,.sil-b,.hm-upd,.home-plan .ps-wx,.yr,.tlink:hover,.pp3-c:hover,.btn.sec:hover,.cb-s.off,.cb-meta span.exp,.cm-f span.sk,.pv-cg button.hoy i,.pv-ri:hover,.pv-p,.pv-n,.pv-w,.pv-p:hover,.pv-n:hover,.pv-w:hover,.pv-ok,.pv-ct button,.pv-ct button:hover,.k3-a,.pv-li button,.pv-li button:hover,.pv-ct > div,.pv-sw > div,.pv-slot > div,.pv-av,.k3-av:not(.neg),.pv-steps .pv-s:hover){background:var(--gl2)!important}
+body.ui3 #view :is(.pv-av,.k3-av){background:var(--gl2)!important;color:var(--ink)!important;border:1px solid var(--bd)}
+body.ui3 #view .kcol{background:var(--soft)!important;border-radius:22px!important}
+body.ui3 #view .k3-a{background:var(--veil)!important;border-radius:16px}
+body.ui3 #view .kdot{background:var(--ok4)!important}body.ui3 #view .kcol:nth-child(-n+5) .kdot{background:var(--ink)!important}
+body.ui3 #view .act5 .btn:not(.b5b){background:#fff!important}
+body.ui3 .tviews button{border-radius:18px;background:var(--gl2);border-color:var(--bd);min-height:36px}
+body.ui3 #view .tviews button.on{background:var(--ink);border-color:var(--ink);color:var(--on-accent)}
+body.ui3 #view .tviews button.on b,body.ui3 #view .tviews button.on.alert b{background:none!important;color:inherit!important}
+body.ui3 .tviews{background:none}
+/* Textos chicos de las piezas anteriores: siempre con tinta de los tokens */
+body.ui3 :is(.hint,.ib,.dt-i){color:var(--muted)!important}
+body.ui3 .hint :is(b,code,i,a){color:inherit}
+body.ui3 #view .pl3-l .k3{background:none!important}
+body.ui3 #view .pl3-c > :first-child :is(small,span){color:var(--muted)!important}
+body.ui3 #view .pl3-c > :first-child em{color:var(--ok4)!important}
+body.ui3 #view .pl3-c > :first-child .pl3-hb{color:var(--brand)!important}
+body.ui3 #view :is(.wdh *,.ctadd,.pc,.cp-pol span){color:var(--ink)!important}
+body.ui3 #view .proy .kf,body.ui3 #view .kf > span{color:var(--brand)!important}
+body.ui3 #view :is(.k3-a button,.k3-d,.pl3-add,.pl3-e,.pl3-h small,.kc5-f span,.cb-meta span,.cb-seg button,.tk,.k3-m){color:var(--muted)!important}
+body.ui3 #view :is(.k3-d.bad,.pl3-hb,.d.bad,.k2-d.down,.k2-v.bad,.dl.down,.mc-d .bad,.nx.bad,.ktx,.kf .bad,.pill2.bad,.tviews button.alert b,.pl3-c[data-col=atrasadas] .pl3-h b){color:var(--brand)!important}
+body.ui3 #view :is(.pill2.ok,.dl.up,.k2-d.up,.mc-d .ok,.pl3-h em){color:var(--ok4)!important}
+body.ui3 #view .d.warn{color:var(--amb4)!important}
+body.ui3 #view .nx:not(.bad){color:var(--ink)}
+body.ui3 #view .cb-seg button.on{color:var(--on-accent)!important}
+body.ui3 :is(.sheet,.pop) .av{background:var(--soft)!important;color:var(--ink)!important;border:1px solid var(--line)}
+body.ui3 .stepper button.on{background:var(--ink)!important;color:var(--on-accent)!important}
+body.ui3 .chips .chip:not(.on){color:var(--ink)!important}
+body.ui3 #view .pro5{margin-top:12px}
+body.ui3 .li5 > button,body.ui3 .li5 .row4{border-radius:0!important}
+body.ui3 :is(.sheet,.pop) .chips .chip:not(.on){background:var(--soft)!important}
+body.ui3 .btn.ia,:root[data-oscuro] body.ui3 .btn.ia{background:var(--ink)!important;color:var(--on-accent)!important}
+body.ui3 .ai,:root[data-oscuro] body.ui3 .ai,body.ui3 .md-rev,:root[data-oscuro] body.ui3 .md-rev{background:var(--soft)!important;border-color:var(--line)!important}
+body.ui3 .sheet .ico{color:var(--muted)}
+@media (min-width:761px){body.ui3 .pl3{margin:0 -14px;padding:0 14px 48px;scroll-padding-inline:14px}}
+/* Cerebro: la explicación larga queda en dos líneas; al pasar el mouse o tocar se lee completa */
+body.ui3 .cb-s p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--muted)}
+body.ui3 .cb-s:is(:hover,:focus-within) p{-webkit-line-clamp:9}
+body.ui3 .cb-meta span,body.ui3 .cb-meta span.exp{background:var(--soft);color:var(--ink)}
+/* Hojas y ventanas */
+body.ui3 :is(.sheet,.pop){background:var(--solid);border-radius:26px}
+@media (max-width:560px){body.ui3 .pop{border-radius:26px 26px 0 0}}
+@media (min-width:1000px){body.ui3 .sheet{border-radius:26px 0 0 26px}}
+@media (max-width:999px){body.ui3 .sheet{border-radius:26px 26px 0 0}}
+body.ui3 :is(.backdrop,.pop-bg){background:#06121A80}
+body.ui3 .qpop{background:var(--ink);color:var(--on-accent);border-radius:16px}
+/* Entrada */
+body.ui3 #login{background:none}
+body.ui3 .lg-card{background:var(--veil);border:1px solid var(--bd);border-radius:var(--r5);box-shadow:var(--sh-f);-webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5)}
+body:has(#login) > :not(#login):not(script):not(style){visibility:hidden}
+/* ---------- Bento ---------- */
+.b5{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(172px,auto);grid-auto-flow:dense;gap:14px}
+.g5{padding:20px;display:flex;flex-direction:column;min-width:0;color:var(--ink);text-align:left;font:inherit}
+button.g5{cursor:pointer}
+.g5.c2{grid-column:span 2}.g5.c3{grid-column:span 3}.g5.c4{grid-column:1/-1}.g5.r2{grid-row:span 2}.g5.r3{grid-row:span 3}
+.g5 h2{font-size:17px;line-height:1.25;font-weight:700;letter-spacing:-.01em;margin:0;display:flex;align-items:center;gap:6px}
+.g5 h2 span{color:var(--muted);font-weight:600}
+.g5 h2 .lnk4{margin-left:auto;min-height:44px;margin-block:-12px}
+.g5 .v5{display:block;font-size:40px;font-weight:800;letter-spacing:-.035em;line-height:1.05;margin:6px 0 12px;white-space:nowrap}
+.g5 small.p5{margin-top:auto;padding-top:10px;font-size:13px;line-height:1.4;color:var(--muted);font-weight:500}
+.g5 .d5{font-size:13px;font-weight:600;margin-top:2px}.d5.up{color:var(--ok4)}.d5.dn{color:var(--brand)}
+body.ui3 #view .act5{background:linear-gradient(150deg,var(--act1),var(--act2))!important;border-color:#FFFFFF4D!important;color:#fff;box-shadow:inset 0 1px 0 #FFFFFF66,0 14px 34px #A5101840!important}
+.act5 .n5{font-size:76px;font-weight:800;letter-spacing:-.06em;line-height:.9;margin-top:auto}
+.act5 .n5.t{font-size:32px;letter-spacing:-.03em;line-height:1.05}
+.act5 p{margin:6px 0 0;font-size:13px;line-height:1.4}
+.act5 .f5{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+body.ui3 #view .act5 .btn{height:44px;padding:0 18px;border-radius:22px;font-size:15px;font-weight:700;display:inline-flex;align-items:center;gap:8px;background:#fff!important;color:#0C161C!important;border:0}
+body.ui3 #view .act5 .btn.b5b{background:#FFFFFF26!important;color:#fff!important;padding:0 14px}
+.act5 .btn .ico{width:18px;height:18px}
+.pro5{display:block;height:10px;border-radius:5px;background:var(--line);position:relative;margin-top:auto}
+.pro5 i{display:block;height:100%;border-radius:5px;background:var(--ink)}
+.pro5 s{position:absolute;top:-4px;width:3px;height:18px;border-radius:2px;background:var(--dot5)}
+/* Mapa de potenciales */
+.map5{position:relative}
+.map5 .t5{display:flex;gap:6px 20px;justify-content:space-between;flex-wrap:wrap;align-items:center}
+.key5{display:flex;gap:14px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.key5 i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:var(--ink)}
+.key5 i.r{background:var(--dot5)}.key5 i.h{background:none;border:2px solid var(--ink)}
+.map5 svg{display:block;width:100%;flex:1;min-height:320px;margin-top:6px}
+.map5 svg g{cursor:pointer}.map5 svg text{font:500 13px Inter,sans-serif;fill:var(--muted)}.map5 svg text.n{fill:var(--ink);font-weight:600}
+.tip5{position:absolute;pointer-events:none;background:var(--solid);color:var(--ink);padding:9px 12px;border-radius:16px;font-size:13px;line-height:1.4;width:max-content;max-width:240px;z-index:3;box-shadow:var(--sh-f)}.tip5 b{display:block}
+/* A quién seguir */
+.sg5{display:flex;gap:6px;overflow-x:auto;margin:12px -20px 6px;padding:2px 20px;scrollbar-width:none;flex:none}.sg5::-webkit-scrollbar{display:none}
+.sg5 button{flex:none;height:44px;padding:0 15px;border-radius:22px;background:var(--gl2);border:1px solid var(--bd);font:inherit;font-weight:600;font-size:13px;color:var(--ink);cursor:pointer}
+.sg5 [aria-pressed=true]{background:var(--ink);color:var(--on-accent)}.sg5 span{opacity:.75;margin-left:6px}
+.li5{flex:1 1 0;min-height:0;overflow-y:auto;margin:0 -10px;padding:0 2px;scrollbar-width:thin}
+.w5{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;padding:9px 10px;min-height:60px;border-radius:16px;border:0;background:none;font:inherit;color:var(--ink);cursor:pointer}
+.w5 + .w5{box-shadow:0 -1px 0 var(--line)}.w5:hover{background:var(--gl2)}
+.w5 b,.w5 small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.w5 b{font-weight:600;font-size:15px}.w5 small{font-size:13px;color:var(--muted)}
+.w5 .e5{text-align:right;font-size:15px;font-weight:700}.w5 .e5 small{font-weight:500}.w5 .e5 small.red{color:var(--brand);font-weight:600}
+.w5 .pv-av{width:40px;height:40px;margin:0;border-radius:50%;display:grid;place-items:center;font-size:13px}
+.st5{display:flex;gap:2px;height:16px;margin:auto 0 10px}.st5 i{background:var(--ink);min-width:3px}.st5 i:first-child{border-radius:5px 0 0 5px}.st5 i:last-child{border-radius:0 5px 5px 0}
+.spk5{display:block;width:100%;height:52px;margin-top:auto}
+/* Barras del tablero */
+.hbs5{flex:1;display:flex;flex-direction:column;justify-content:space-evenly;padding-top:10px}
+.hb5{display:grid;grid-template-columns:112px minmax(0,1fr) 66px;gap:10px;align-items:center;font-size:13px;padding:6px 0;width:100%;border:0;background:none;color:var(--ink);text-align:left;font-family:inherit}
+button.hb5{cursor:pointer;border-radius:10px}button.hb5:hover{background:var(--gl2)}
+.hb5 i{display:block;height:20px;background:var(--ink);border-radius:0 5px 5px 0;min-width:3px}.hb5 b{text-align:right}.hb5 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cols5{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;align-items:end;flex:1;min-height:210px;margin-top:14px}
+.cols5 div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:13px;font-weight:700}
+.cols5 i{width:100%;max-width:52px;background:var(--ink);opacity:.32;border-radius:6px 6px 0 0;margin:4px 0 6px}.cols5 .h i{opacity:1}
+.cols5 small{font-size:13px;color:var(--muted);font-weight:500}
+/* Cadencia en la ficha del negocio */
+.cad5{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:14px 0 4px;font-size:12px;color:var(--muted)}
+.cad5 i{height:8px;border-radius:4px;background:var(--line)}.cad5 .on{background:var(--ink)}.cad5 .now{background:var(--dot5)}
+.cad5t{font-size:13px;color:var(--muted);margin:0 0 12px}
+/* Piezas que ya existían, dentro del bento */
+.g5 .ev4{padding:9px 0}.g5 .list4,body.ui3 #view .g5 .list4{background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;margin-top:6px}
+.g5 .list4 .row4{padding:9px 0}.g5 .list4.tk4 .task{padding:11px 0;background:none}
+.g5 .empty4,body.ui3 #view .g5 .empty4{background:none!important;border:0!important;box-shadow:none!important;padding:8px 0}
+body.ui3 #view .g5 .md-dud{background:none!important;border:0!important;box-shadow:none!important;padding:0;margin:0}
+.g5 .hy-wx{all:unset;cursor:pointer;display:block;font-size:13px;line-height:1.45;color:var(--muted);margin-top:auto}
+.g5 .hy-wx b{display:block;font-size:40px;font-weight:800;letter-spacing:-.035em;line-height:1.05;color:var(--ink)}
+.g5 .hy-wx span{white-space:normal}.g5 .hy-wx > svg,.g5 .hy-wx > .wxi,.g5 .hy-wx > img{float:right}
+.b5 + .chips4,.chips4 + .b5{margin-top:14px}
+/* Cifras de cada pestaña en bento: la primera manda */
+body.ui3 .d2-g{gap:14px;grid-auto-rows:minmax(132px,auto)}
+body.ui3 .k2{padding:18px 20px}
+body.ui3 .k2-l{font-size:13px;font-weight:600}body.ui3 .k2-v{font-size:32px;font-weight:800!important}
+body.ui3 .k2-v.bad{color:var(--brand)}body.ui3 .k2-v.ok{color:var(--ok4)}
+body.ui3 .k2-d,body.ui3 .k2-d.up,body.ui3 .k2-d.down{background:var(--soft);color:var(--ink)}
+body.ui3 .k2-d.up{color:var(--ok4)}body.ui3 .k2-d.down{color:var(--brand)}
+body.ui3 #view .k2-cols i{background:var(--ink);opacity:.32}body.ui3 #view .k2-cols i.hi{background:var(--ink);opacity:1}
+body.ui3 .k2-cols em{font-size:12px}body.ui3 .k2-cols u{border-color:var(--s3)}
+body.ui3 .k2-l > span:first-child{white-space:normal}body.ui3 .k2-l .dt-i{flex:none}
+body.ui3 .k2-chips,body.ui3 .k2-li,body.ui3 .k2-f{font-size:13px}
+body.ui3 .d2-now.bad > i{box-shadow:0 0 0 4px var(--brand-soft)}body.ui3 .d2-now.ok > i{box-shadow:0 0 0 4px var(--okbg4)}body.ui3 .d2-now.warn > i{box-shadow:0 0 0 4px var(--ambbg4)}
+@media (min-width:1200px){
+  body.ui3 .d2-g > .k2:first-child{grid-column:span 2}
+  body.ui3 .d2-g:has(> .k2:nth-child(4)) > .k2:first-child{grid-row:span 2}
+  body.ui3 .d2-g:has(> .k2:nth-child(4)) > .k2:first-child .k2-v{font-size:40px}
+  body.ui3 .d2-g:has(> .k2:nth-child(4)) > .k2:first-child .k2-stack{height:28px;border-radius:8px}
+  body.ui3 .d2-g:has(> .k2:nth-child(4)) > .k2:first-child .k2-cols{height:150px}
+  body.ui3 .d2-g:has(> .k2:nth-child(4)) > .k2:first-child:has(.k2-stack) .k2-viz{margin-top:0;flex:1;display:flex;flex-direction:column}
+  body.ui3 .d2-g:has(> .k2:nth-child(4)) > .k2:first-child .k2-stack + .k2-chips{flex:1;flex-direction:column;flex-wrap:nowrap;justify-content:space-evenly;gap:0;margin-top:8px;font-size:15px}
+  body.ui3 .d2-g:has(> .k2:nth-child(4)) > .k2:first-child .k2-stack + .k2-chips span{width:100%}
+  body.ui3 .d2-g:has(> .k2:nth-child(4)) > .k2:first-child .k2-stack + .k2-chips b{margin-left:auto}
+  body.ui3 .d2-g > .k2:nth-child(4):last-child{grid-column:span 2}
+}
+@media (max-width:1199px){
+  .b5{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(150px,auto)}
+  .g5.c3{grid-column:span 2}.g5.r2,.g5.r3{grid-row:auto}.g5.m2{grid-column:span 2}
+  .li5{flex:none;overflow:visible}.map5 svg{flex:none;height:320px}
+}
+@media (max-width:700px){
+  .b5{gap:10px}.g5{padding:16px}.g5 .v5{font-size:32px}.sg5{margin-inline:-16px;padding-inline:16px}.act5 .n5{margin-top:14px}
+  .map5 svg{height:300px;min-height:0}.hb5{grid-template-columns:96px minmax(0,1fr) 58px}
+  body.ui3 .d2-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 0;padding:0;overflow:visible}
+  body.ui3 .d2-g > .k2{padding:14px 16px;min-width:0}
+  body.ui3 .d2-g > .k2:first-child,body.ui3 .d2-g > .k2:nth-child(4),body.ui3 .d2-g > .k2:nth-child(2):last-child{grid-column:span 2}
+}
+/* Sólido: para teléfonos lentos o para leer mejor (Ajustes → Apariencia, o el ajuste del sistema) */
+body.ui3.solido{--gl:#F4F8FAF2;--gl2:#FFFFFFB3;--veil:#F4F8FA}
+:root[data-oscuro] body.ui3.solido{--gl:#14232CF2;--gl2:#FFFFFF17;--veil:#14232C}
+body.ui3.solido *,body.ui3.solido *::before{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+@media (prefers-reduced-transparency:reduce){body.ui3{--gl:#F4F8FAF2;--veil:#F4F8FA}:root[data-oscuro] body.ui3{--gl:#14232CF2;--veil:#14232C}}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -3254,10 +3496,11 @@ try { if (LS.ui === 'clasico') delete LS.ui; } catch (e) {}
 document.body.classList.add('ui2');
 // v107: diseño Blackline encima del anterior (en Ajustes → Apariencia se puede volver al de antes).
 if (LS.ui !== 'v2') document.body.classList.add('ui3');
+if (LS.solido) document.body.classList.add('solido');
 const UI2 = () => document.body.classList.contains('ui2');
 // Para qué sirve cada pestaña, en una línea (para que cualquiera del equipo entienda dónde está).
 const PROPOSITO = { hoy: 'Lo que hay que hacer hoy, en orden', tareas: 'Todas tus tareas y pendientes', semana: 'Agenda, entregas y eventos del mes', compras: 'Proveedores, stock y ventas de Bsale', negocios: 'Tus ventas en curso, de la primera consulta a la postventa', proy: 'Iniciativas largas y su avance', base: 'Clientes, proveedores y chats de WhatsApp', redes: 'Instagram, contenido y estudio de diseño', cerebro: 'Un solo cerebro con skills: qué hace solo, qué hace cuando lo pides y cuánto gasta' };
-let S = { data: null, tab: (/[?&]tab=(ahora|hoy|tareas|negocios|base|redes|semana|proy|compras|cerebro)\b/.exec(location.search) || [])[1] || 'inicio', filtro: 'todas', q: '', verHechas: false, vista: LS.vista || 'lista', offline: false, busy: false, google: null, googleBusy: false, googleAt: 0, ext: null, extInactivo: false, base: null, baseAt: 0, bf: 'todos', bq: '', mutado: false, subH: 'habitos', neg: null, negAt: 0, nv: LS.nv2 || '', nf: 'abiertas', nq: '' };
+let S = { data: null, tab: (/[?&]tab=(ahora|hoy|tareas|negocios|base|redes|semana|proy|compras|cerebro)\b/.exec(location.search) || [])[1] || 'inicio', filtro: 'todas', q: '', verHechas: false, vista: LS.vista || 'lista', offline: false, busy: false, google: null, googleBusy: false, googleAt: 0, ext: null, extInactivo: false, base: null, baseAt: 0, bf: 'todos', bq: '', mutado: false, subH: 'habitos', neg: null, negAt: 0, nv: (LS.ui === 'v2' ? LS.nv2 : LS.nv5) || '', nf: 'abiertas', nq: '' };
 // Cuenta Piso de venta: parte en Hoy y sin las pestañas de gestión.
 if (LS.rol === 'piso'){ document.body.classList.add('piso'); if (S.tab === 'inicio') S.tab = 'hoy'; }
 let deferredInstall = null;
@@ -3400,7 +3643,7 @@ async function apiX(op, extra){
 // Nivel 2 del script Extras: recordatorios y base de contactos. Nivel 3: la base solo usa contacto@blacklinechile.cl. Nivel 4: eventos de varios días.
 function enCurso(k, fn){ S._p = S._p || {}; if (S._p[k]) return S._p[k]; const pr = Promise.resolve().then(fn).finally(() => { if (S._p[k] === pr) delete S._p[k]; }); S._p[k] = pr; return pr; }
 function extNivel(){ return S.extInactivo ? 0 : (S.ext && S.ext.nivel) || 1; }
-const APP_VER = 'v116', NIVEL_ULTIMO = 64;
+const APP_VER = 'v117', NIVEL_ULTIMO = 64;
 function necesitaActualizar(){ return !S.extInactivo && S.ext && extNivel() < NIVEL_ULTIMO; }
 let sincTimer = null;
 // Después de cambiar tareas, el script actualiza los recordatorios del calendario (en segundo plano).
@@ -3801,7 +4044,7 @@ async function canvaGaleria(alElegir){
 }
 
 function go(tab){ $$('.qpop').forEach(x => x.remove()); if (!tabPermitida(tab)) tab = 'hoy'; const cambio = () => { S.tab = tab; render(); window.scrollTo(0, 0); };
-  if (document.startViewTransition && S.tab !== tab && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(cambio); else cambio(); }
+  if (document.startViewTransition && S.tab !== tab && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const vt = document.startViewTransition(cambio); [vt.ready, vt.finished].forEach(x => x && x.catch(() => {})); } else cambio(); }
 $$('nav.bottom button[data-tab]').forEach(b => b.onclick = () => go(b.dataset.tab));
 // Celular: la barra muestra las 5 secciones del día a día; el resto queda en «Más».
 $('#nbMas').onclick = () => {
@@ -3998,6 +4241,183 @@ function limpiarEmojis(root){
   new MutationObserver(() => limpiarEmojis(L)).observe(L, { childList: true });
   new MutationObserver(m => m.forEach(r => r.addedNodes.forEach(n => { if (n.classList && n.classList.contains('pop-bg')) limpiarEmojis(n); }))).observe(document.body, { childList: true }); })();
 
+/* ---------- v117 · Clientes potenciales: mapa, lista y tablero ---------- */
+// Una fila por negociación abierta que sigue viva: probabilidad, días sin contacto, monto y cuándo toca.
+function potenciales(Q){
+  if (!S.neg || !S.base) return [];
+  const h = hoy(); let F = new Set();
+  try { F = new Set((Q || colaDia()).foco.filter(k => k.neg).map(k => k.neg.n.id)); } catch(e){}
+  return abiertos().map(n => {
+    const a = analizar(n), u = a.turno || {}, c = a.c, d = Math.max(0, u.dU != null ? u.dU : a.dAct), debe = u.t === 'toca' || u.t === 'sigue';
+    if (u.t === 'compro' || u.t === 'duda' || u.t === 'duerme' || (c && fueraDelDia(c))) return null;
+    const pr = Math.round(u.x && u.x.p != null ? +u.x.p : a.prob * 100), hy = F.has(n.id);
+    return { n, a, u, c, d, pr, v: +n.valor || 0, hoy: hy, debe, f: u.f || '', largo: !debe && (!!u.lp || (!!u.f && diffDays(h, u.f) > 14)), nom: (c && (c.nombre || c.telefono)) || n.titulo };
+  }).filter(Boolean);
+}
+const POT_F = { todos: ['Todos', () => true], hoy: ['Hoy', x => x.hoy], cal: ['Calientes', x => x.pr >= 55], largo: ['Largo plazo', x => x.largo] };
+function potCuando(x){ return x.hoy ? 'Hoy' : x.debe ? 'En fila' : x.f ? fmtRel(x.f) : 'Al día'; }
+function potOrden(a, b){ const g = x => x.hoy ? 0 : x.debe ? 1 : 2; return g(a) - g(b) || (a.debe ? (b.pr + 5) * (b.v + 2e5) - (a.pr + 5) * (a.v + 2e5) : String(a.f || '9').localeCompare(String(b.f || '9'))); }
+function potFila(x){ return '<button class="w5" data-pot="' + esc(x.n.id) + '">' + avTenue(x.nom) + '<span><b>' + esc(x.nom) + '</b><small>' + esc([x.n.producto || (x.n.titulo !== x.nom ? x.n.titulo : x.n.etapa), x.d === 0 ? 'hoy' : x.d === 1 ? 'ayer' : 'hace ' + x.d + ' días'].join(' · ')) + '</small></span><span class="e5">' + (pisoLimitado() || !x.v ? '–' : clpCorto(x.v)) + '<small class="' + (x.hoy ? 'red' : '') + '">' + potCuando(x) + '</small></span></button>'; }
+function potListaHTML(P){
+  const k = POT_F[S.potF] ? S.potF : 'todos', L = P.filter(POT_F[k][1]).sort(potOrden), max = matchMedia('(min-width:1200px)').matches ? 40 : 7;
+  return '<h2>A quién seguir</h2><div class="sg5">' + Object.keys(POT_F).map(q => '<button data-potf="' + q + '" aria-pressed="' + (q === k) + '">' + POT_F[q][0] + '<span>' + P.filter(POT_F[q][1]).length + '</span></button>').join('') + '</div>' +
+    '<div class="li5">' + (L.length ? L.slice(0, max).map(potFila).join('') : '<div class="empty4"><b>Nadie aquí</b>Todo al día.</div>') + '</div>' + (L.length > max ? '<button class="more4" data-potv>Ver los ' + L.length + '</button>' : '');
+}
+// Mapa: hacia la derecha pasa el tiempo sin contacto; hacia arriba sube la probabilidad; el tamaño es el monto.
+function mapaPot(s, P){
+  const w = s.clientWidth, h = s.clientHeight; if (!w || !h) return;
+  const ch = w < 560, X = d => 14 + (w - 42) * Math.sqrt(Math.min(d, 95) / 95), Y = p => 32 + (h - 78) * (1 - Math.max(0, Math.min(1, (p - 5) / 85)));
+  const L = P.slice().sort((a, b) => (b.hoy - a.hoy) || b.v * b.pr - a.v * a.pr).slice(0, ch ? 24 : 60).sort((a, b) => b.v - a.v), top = L.slice().sort((a, b) => b.v * b.pr - a.v * a.pr).slice(0, ch ? 4 : 8);
+  let o = '';
+  [[0, 'Hoy'], [7, '1 sem.'], [30, '1 mes'], [90, ch ? '3 meses' : '3 meses sin contacto']].forEach(([d, t]) => { const x = X(d); o += '<line x1="' + x + '" x2="' + x + '" y1="28" y2="' + (h - 32) + '" stroke="var(--line)"/><text x="' + (d >= 90 ? w : d ? x : 0) + '" y="' + (h - 10) + '" text-anchor="' + (d >= 90 ? 'end' : d ? 'middle' : 'start') + '">' + t + '</text>'; });
+  o += '<text x="0" y="14">Más probable</text><text x="' + w + '" y="14" text-anchor="end">Tamaño: monto</text>';
+  // Los que caen en el mismo punto se separan un poco para que se vean todos.
+  const usados = {}, caja = L.map(x => { const k = Math.round(X(x.d) / 14) + '|' + Math.round(Y(x.pr) / 12), i = usados[k] = (usados[k] || 0) + 1, r = 6 + Math.sqrt(Math.min(x.v, 12e6) / 1e6) * (ch ? 4 : 5.6), g = (i - 1) * 2.4, dist = i > 1 ? 7 + 3.2 * Math.sqrt(i) * 2 : 0;
+    return { x, r, cx: Math.max(r + 2, Math.min(w - r - 2, X(x.d) + Math.cos(g) * dist)), cy: Math.max(26 + r * .4, Math.min(h - 34 - r, Y(x.pr) + Math.sin(g) * dist)) }; });
+  caja.forEach(({ x, r, cx, cy }) => { const lleno = x.hoy ? 'var(--dot5)' : x.largo ? 'var(--gl2)' : 'var(--ink)';
+    o += '<g data-pot="' + esc(x.n.id) + '"><circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + Math.max(r, 16).toFixed(1) + '" fill="transparent"/><circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + r.toFixed(1) + '" fill="' + lleno + '" stroke="' + (x.largo ? 'var(--ink)' : 'var(--bd)') + '" stroke-width="2"/></g>'; });
+  const ya = [];
+  caja.forEach(({ x, r, cx, cy }) => { if (!top.includes(x)) return; const n = String(x.nom).split(' ')[0], a = n.length * 7.8;
+    for (const [lx, ly] of [[cx + r + 7, cy + 4], [cx - r - 7 - a, cy + 4], [cx - a / 2, cy - r - 8], [cx - a / 2, cy + r + 17]]){ const b = [lx, ly - 12, lx + a, ly + 4];
+      if (b[0] < 0 || b[2] > w || b[1] < 18 || b[3] > h - 24 || ya.some(q => q[0] < b[2] && q[2] > b[0] && q[1] < b[3] && q[3] > b[1]) || caja.some(k => k.x !== x && k.cx + k.r > b[0] && k.cx - k.r < b[2] && k.cy + k.r > b[1] && k.cy - k.r < b[3])) continue;
+      ya.push(b); o += '<text class="n" x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" pointer-events="none">' + esc(n) + '</text>'; break; } });
+  s.innerHTML = o;
+}
+function mapaTile(){ return '<section class="g5 map5 c3 r2 m2"><div class="t5"><h2>Clientes potenciales</h2><div class="key5"><span><i class="r"></i>Hoy</span><span><i></i>En seguimiento</span><span><i class="h"></i>Largo plazo</span></div></div><svg id="map5" role="img" aria-label="Mapa de clientes potenciales: días sin contacto y probabilidad de compra. La lista «A quién seguir» tiene los mismos datos."></svg><div class="tip5" id="tip5" hidden></div></section>'; }
+let mapaRO = null;
+function bindPot(v, P){
+  const abrir = id => { const n = negociosTodos().find(x => x.id === id); if (n) openNegocio(n); };
+  const lista = () => { const b = v.querySelector('#pot5'); if (!b) return; b.innerHTML = potListaHTML(P);
+    b.querySelectorAll('[data-potf]').forEach(x => x.onclick = () => { S.potF = x.dataset.potf; const y = b.querySelector('.sg5').scrollLeft; lista(); b.querySelector('.sg5').scrollLeft = y; });
+    b.querySelectorAll('[data-pot]').forEach(x => x.onclick = () => abrir(x.dataset.pot));
+    const m = b.querySelector('[data-potv]'); if (m) m.onclick = () => { const L = P.filter((POT_F[S.potF] || POT_F.todos)[1]).sort(potOrden), md = modal('A quién seguir', '<div>' + L.map(potFila).join('') + '</div>', { wide: true, sinFoco: true }); md.el.querySelectorAll('[data-pot]').forEach(x => x.onclick = () => { md.cerrar(); abrir(x.dataset.pot); }); }; };
+  lista();
+  const s = v.querySelector('#map5'), t = v.querySelector('#tip5'); if (!s) return;
+  if (mapaRO) mapaRO.disconnect();
+  if (window.ResizeObserver){ let an = 0; mapaRO = new ResizeObserver(() => { const w = s.clientWidth + s.clientHeight / 1e4; if (w === an) return; an = w; mapaPot(s, P); }); mapaRO.observe(s); } else mapaPot(s, P);
+  s.onclick = e => { const g = e.target.closest('g'); if (g) abrir(g.dataset.pot); };
+  s.onpointermove = e => { const g = e.target.closest('g'); if (!g || e.pointerType === 'touch'){ t.hidden = true; return; } const x = P.find(p => p.n.id === g.dataset.pot); if (!x) return; t.hidden = false;
+    t.innerHTML = '<b>' + esc(x.nom) + '</b>' + esc(x.n.producto || x.n.etapa) + (x.v && !pisoLimitado() ? ' · ' + clpCorto(x.v) : '') + '<br>' + x.pr + '% probable · ' + (x.d === 0 ? 'hoy' : x.d === 1 ? 'ayer' : 'hace ' + x.d + ' días') + '<br>Próximo: ' + esc(potCuando(x).toLowerCase());
+    const R = s.parentNode.getBoundingClientRect(), px = e.clientX - R.left, py = e.clientY - R.top; t.style.left = Math.min(Math.max(8, px + 14), R.width - t.offsetWidth - 8) + 'px'; t.style.top = Math.max(8, py - t.offsetHeight - 12) + 'px'; };
+  s.onpointerleave = () => { t.hidden = true; };
+}
+// Porcentaje de clientes con su seguimiento al día. Se guarda un valor por día en este equipo para ver la tendencia.
+function alDia5(P){
+  const n = P.length, ok = P.filter(x => !x.debe).length, p = n ? Math.round(ok / n * 100) : 100, H = lsGet('alDia', {});
+  if (n && H[hoy()] !== p){ H[hoy()] = p; const K = Object.keys(H).sort().slice(-60), N = {}; K.forEach(k => N[k] = H[k]); lsSet('alDia', N); return { p, ok, n, H: N }; }
+  return { p, ok, n, H };
+}
+function linea5(H, alto){
+  const K = Object.keys(H).sort().slice(-14), D = K.map(k => H[k]); if (D.length < 3) return '';
+  const w = 300, h = alto || 52, x = i => 6 + (w - 12) * i / (D.length - 1), y = v => h - 6 - (h - 12) * v / 100;
+  return '<svg class="spk5" style="height:' + h + 'px" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" role="img" aria-label="Últimos ' + D.length + ' días: ' + D.join(', ') + ' por ciento"><polyline points="' + D.map((v, i) => x(i).toFixed(1) + ',' + y(v).toFixed(1)).join(' ') + '" fill="none" stroke="var(--ink)" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+}
+function alDiaTile(P, cls){ const A = alDia5(P), l = linea5(A.H); return '<section class="g5 ' + (cls || '') + '"><h2>Al día</h2><b class="v5">' + A.p + '%</b>' + (l || '<span class="pro5"><i style="width:' + A.p + '%"></i></span>') + '<small class="p5"' + (l ? ' style="margin-top:0"' : ' style="margin-top:0"') + '>' + A.ok + ' de ' + A.n + ' con su próximo contacto en fecha</small></section>'; }
+function etapas5(){ return ETAPAS.map(e => { const L = abiertos().filter(n => n.etapa === e.k); return { e, n: L.length, v: L.reduce((s, x) => s + (+x.valor || 0), 0) }; }); }
+function etapasTile(cls){
+  const T = etapas5(), tot = T.reduce((s, x) => s + x.v, 0), mx = T.slice().sort((a, b) => b.v - a.v)[0]; if (!tot) return '';
+  return '<button class="g5 go ' + (cls || '') + '" data-g5="etapas"><h2>Más plata en ' + esc(mx.e.k) + '</h2><span class="st5">' + T.filter(x => x.v).map(x => '<i title="' + esc(x.e.k + ': ' + clpCorto(x.v)) + '" style="flex:' + (x.v / tot).toFixed(4) + ';opacity:' + (x === mx ? 1 : .3) + '"></i>').join('') + '</span><small class="p5" style="margin:0;padding:0">' + clpCorto(mx.v) + ' de ' + clpCorto(tot) + ' en juego</small></button>';
+}
+function calientesTile(P){ const L = P.filter(x => x.pr >= 55), v = L.reduce((s, x) => s + x.v, 0); return '<button class="g5 go" data-g5="cal"><h2>Calientes</h2><b class="v5">' + L.length + '</b><small class="p5">' + (L.length ? (v && !pisoLimitado() ? clpCorto(v) + ' en juego' : 'Más de 55% de probabilidad') : 'Nadie sobre 55% por ahora') + '</small></button>'; }
+function ventas5(cls){
+  let v = null; try { v = ventasMes(); } catch(e){}
+  if (!v || v.espera || (!v.total && !v.ref)){ const m = metricasNeg(); return '<button class="g5 go ' + (cls || '') + '" data-g5="tablero"><h2>En juego</h2><b class="v5">' + clpCorto(m.abiertoV) + '</b><small class="p5">' + plural(m.an.length, 'negocio abierto', 'negocios abiertos') + ' · pronóstico ' + clpCorto(m.ponderado) + '</small></button>'; }
+  const pct = v.ref ? Math.min(1, v.total / v.ref) : 0, ritmo = v.dim ? v.dia / v.dim : 0, d = v.antFecha ? (v.total - v.antFecha) / v.antFecha : null;
+  return '<button class="g5 go ' + (cls || '') + '" id="a4Vt"><h2>Ventas de ' + esc(v.nombre || 'este mes') + '</h2><b class="v5">' + clpCorto(v.total) + '</b>' + (d != null && !v.ref ? '<span class="d5 ' + (d >= 0 ? 'up' : 'dn') + '">' + (d >= 0 ? '▲ ' : '▼ ') + Math.abs(Math.round(d * 100)) + '% vs. mes pasado</span>' : '') +
+    (v.ref ? '<span class="pro5"><i style="width:' + (pct * 100).toFixed(1) + '%"></i><s style="left:' + (ritmo * 100).toFixed(1) + '%"></s></span><small class="p5" style="margin-top:0">' + Math.round(v.total / v.ref * 100) + '% ' + (v.refMeta ? 'de ' + clpCorto(v.meta) : 'del mes anterior') + '. En rojo, el ritmo.</small>' : '') + '</button>';
+}
+function bindB5(v){
+  const X = { etapas: () => { S.nv = 'resumen'; go('negocios'); }, tablero: () => { S.nv = 'resumen'; go('negocios'); }, cal: () => { S.potF = 'cal'; const P = potenciales(); if (S.tab === 'ahora'){ bindPot(v, P); const b = v.querySelector('#pot5'); if (b) b.scrollIntoView({ block: 'center', behavior: 'smooth' }); } else go('ahora'); },
+    volvieron: () => abrirVolvieron(), sinmonto: () => { S.nf = 'sinmonto'; S.nv = 'lista'; viewNegocios(); }, perdidas: () => { S.nf = 'perdidas'; S.nv = 'lista'; viewNegocios(); }, agenda: () => go('semana') };
+  v.querySelectorAll('[data-g5]').forEach(b => b.onclick = () => (X[b.dataset.g5] || (() => {}))());
+  const vt = v.querySelector('#a4Vt'); if (vt) vt.onclick = () => { const md = modal('Ventas del mes', ventasHeroHTML(), { wide: true }), mt = md.el.querySelector('#hmMeta'); if (mt) mt.onclick = () => { md.cerrar(); editarMetaVentas(); }; };
+}
+const hbs5 = (L, u) => { const m = Math.max(1, ...L.map(x => x.v)); return '<div class="hbs5">' + L.map(x => { const t = x.go ? 'button' : 'div'; return '<' + t + ' class="hb5"' + (x.go ? ' ' + x.go : '') + ' title="' + esc(x.l + ': ' + u(x)) + '"><span>' + esc(x.l) + '</span><div><i style="width:' + (x.v / m * 100).toFixed(1) + '%"></i></div><b>' + esc(u(x)) + '</b></' + t + '>'; }).join('') + '</div>'; };
+// Ventas → Negocios → Tablero: todo en gráficos, sin tablas ni párrafos.
+// Motivos de pérdida: junta los que dicen lo mismo y deja los sueltos en «Otros».
+function motivos5(M){
+  const G = {}; Object.entries(M || {}).forEach(([k, v]) => { const t = norm(k), g = /no va a comprar|no compra|no quiere/.test(t) ? 'No va a comprar' : /posterg|mas adelante|despues/.test(t) ? 'Postergó la compra' : /precio|caro|presupuesto/.test(t) ? 'Precio' : /competencia|otra tienda|otro lado/.test(t) ? 'Compró en otro lado' : /stock|talla|disponib/.test(t) ? 'Sin stock o talla' : v < 2 || /^otro/.test(t) ? 'Otros' : k; G[g] = (G[g] || 0) + v; });
+  return Object.entries(G).sort((a, b) => (a[0] === 'Otros') - (b[0] === 'Otros') || b[1] - a[1]).slice(0, 5);
+}
+function tablero5(m){
+  const P = potenciales(), T = etapas5(), mx = T.slice().sort((a, b) => b.v - a.v)[0], V = m.meses, mv = Math.max(1, ...V.map(x => x.v)), h = hoy();
+  const mot = motivos5(m.motivos), vol = volvieron(), sin = abiertos().filter(n => !(+n.valor > 0)).length, act = V[V.length - 1];
+  let vm = null; try { vm = ventasMes(); } catch(e){} const falta = vm && !vm.espera && vm.refMeta ? Math.max(0, vm.meta - vm.total) : null;
+  let html = '<div class="b5"><section class="g5 c2 r2 m2"><h2>' + (act && act.v ? 'Negocios ganados en ' + esc(act.nom) + ': ' + clpCorto(act.v) : 'Negocios ganados por mes') + '</h2><div class="cols5">' + V.map((x, i) => '<div class="' + (i === V.length - 1 ? 'h' : '') + '" title="' + esc(x.nom + ': ' + clpCorto(x.v)) + '">' + (x.v ? clpCorto(x.v).replace('$', '') : '') + '<i style="height:' + Math.max(1, x.v / mv * 76).toFixed(1) + '%"></i><small>' + esc(x.nom) + '</small></div>').join('') + '</div></section>';
+  html += falta != null ? '<section class="g5"><h2>Falta para la meta</h2><b class="v5">' + clpCorto(falta) + '</b><small class="p5">Meta de ' + esc(vm.nombre) + ': ' + clpCorto(vm.meta) + '</small></section>' : '<section class="g5"><h2>Pronóstico</h2><b class="v5">' + clpCorto(m.ponderado) + '</b><small class="p5">Lo abierto, según la probabilidad de cada negocio</small></section>';
+  html += '<section class="g5"><h2>En juego</h2><b class="v5">' + clpCorto(m.abiertoV) + '</b><small class="p5">' + plural(m.an.length, 'negocio abierto', 'negocios abiertos') + '</small></section>';
+  html += alDiaTile(P) + '<section class="g5"><h2>Tasa de cierre</h2><b class="v5">' + (m.tasa == null ? '–' : Math.round(m.tasa * 100) + '%') + '</b><span class="pro5"><i style="width:' + Math.round((m.tasa || 0) * 100) + '%"></i></span><small class="p5" style="margin-top:0">' + (m.g90 + m.p90 ? m.g90 + ' ganados de ' + (m.g90 + m.p90) + ' en 90 días' : 'Sin negocios cerrados en 90 días') + '</small></section>';
+  html += '<section class="g5 c2 m2 r2"><h2>' + (mx.v ? 'La mayor parte está en ' + esc(mx.e.k) : 'Negocios por etapa') + '</h2>' + hbs5(T.map(x => ({ l: x.e.k, v: mx.v ? x.v : x.n, n: x.n, go: 'data-et5="' + esc(x.e.k) + '"' })), x => mx.v ? (x.v ? clpCorto(x.v) : x.n ? x.n + ' sin monto' : '0') : String(x.n)) + '</section>';
+  html += '<section class="g5 c2 m2 r2"><h2>' + (mot.length ? 'Lo que más se repite al perder: ' + esc(mot[0][0].toLowerCase()) : 'Por qué se pierden') + '</h2>' + (mot.length ? hbs5(mot.map(x => ({ l: x[0], v: x[1], go: 'data-g5="perdidas"' })), x => String(x.v)) : '<div class="empty4"><b>Sin pérdidas registradas</b>Al marcar un negocio como perdido, elige el motivo: aquí verás qué se repite.</div>') + '</section>';
+  html += '<section class="g5"><h2>Tiempo para cerrar</h2><b class="v5">' + (m.ciclo == null ? '–' : m.ciclo + ' d') + '</b><small class="p5">Ticket promedio ' + (m.ticket ? clpCorto(m.ticket) : '–') + '</small></section>';
+  html += '<button class="g5 go" data-g5="' + (vol.length ? 'volvieron' : 'perdidas') + '"><h2>Volvieron a escribir</h2><b class="v5">' + vol.length + '</b><small class="p5">' + (vol.length ? 'Estaban cerrados. Toca para reabrirlos.' : 'Ningún negocio cerrado por retomar') + '</small></button>';
+  html += '<button class="g5 go c2 m2" data-g5="sinmonto"><h2>Sin monto</h2><b class="v5">' + sin + '</b><span class="pro5"><i style="width:' + (m.an.length ? Math.round(sin / m.an.length * 100) : 0) + '%"></i></span><small class="p5" style="margin-top:0">' + (sin ? 'Con un monto aproximado se ordenan mejor en el mapa' : 'Todos tienen su monto') + '</small></button></div>';
+  const og = origenNegHTML(), op = oportunidadesHTML(); return html + (og || op ? '<div class="dash" style="margin-top:14px">' + og + op + '</div>' : '');
+}
+
+/* ---------- Red de seguridad: cerrados que volvieron a escribir ---------- */
+function volvieron(){
+  if (!S.neg || !S.base) return [];
+  const ab = new Set(abiertos().map(n => n.contacto)), U = new Map(), no = lsGet('volvNo', {});
+  negocios().forEach(n => { if (n.estado === 'Abierta' || !n.contacto || ab.has(n.contacto)) return; const f = fechaCierre(n), p = U.get(n.contacto); if (!p || f > p.f) U.set(n.contacto, { n, f }); });
+  return [...U.values()].map(({ n, f }) => {
+    if (n.estado !== 'Perdida') return null;
+    const c = contactoPorId(n.contacto); if (!c || fueraDelDia(c)) return null;
+    const K = convDe(n, true), e = K && K.e ? K.e.slice(0, 10) : ''; if (!e || e <= f || diffDays(e, hoy()) > 60 || no[n.id] === K.e) return null;
+    const t = norm(K.et || ''); if (RE_EV_INV.test(K.et || '') || (RE_EV_TEMA.test(t) && !RE_EV_VENTA.test(t))) return null;   // la celebración no es una venta
+    return { n, c, f, e, ek: K.e, t: K.et || '' };
+  }).filter(Boolean).sort((a, b) => (+b.n.valor || 0) - (+a.n.valor || 0) || b.e.localeCompare(a.e));
+}
+function abrirVolvieron(listo){
+  const L = volvieron(); if (!L.length) return;
+  const ult = n => { const o = historialDe(n).map(x => x.e).filter(e => etapaIdx(e) >= 0).pop(); return o || 'Contactado'; };
+  const m = modal('Volvieron a escribir', '<p class="hint" style="margin:0 0 10px">Su negociación estaba cerrada y después escribieron. Las marcadas se reabren en la etapa en que iban. No se envía ningún mensaje.</p><div class="md-ts md-gl">' +
+    L.map((x, i) => '<label class="md-t"><input type="checkbox" data-gi="' + i + '"' + (esArchivada(x.n) ? ' checked' : '') + '><span>' + esc(x.c.nombre || x.c.telefono || x.n.titulo) + '<small>' + esc([x.t ? '«' + x.t.slice(0, 90) + '»' : '', fmtRel(x.e), x.n.producto || '', +x.n.valor ? clpCorto(+x.n.valor) : ''].filter(Boolean).join(' · ')) + '</small></span></label>').join('') +
+    '</div><div class="md-foot"><button class="btn sec" id="vvNo">No son ventas</button><button class="btn" id="vvOk"></button></div>', { wide: true, sinFoco: true });
+  const el = m.el, sel = () => [...el.querySelectorAll('[data-gi]:checked')].map(x => L[+x.dataset.gi]), txt = () => { const k = sel().length, b = el.querySelector('#vvOk'); b.textContent = 'Reabrir ' + k; b.disabled = !k; };
+  el.querySelectorAll('[data-gi]').forEach(x => x.onchange = txt); txt();
+  const olvidar = Q => { const M = lsGet('volvNo', {}); Q.forEach(x => { M[x.n.id] = x.ek; }); lsSet('volvNo', M); };
+  el.querySelector('#vvNo').onclick = () => { olvidar(L); m.cerrar(); if (listo) listo(); else render(); };
+  el.querySelector('#vvOk').onclick = () => {
+    const Q = sel(), foto = Q.map(x => [x.n, { etapa: x.n.etapa, estado: x.n.estado, motivo: x.n.motivo, proxima: x.n.proxima, fechaProx: x.n.fechaProx }]), cam = Q.map(x => ({ id: x.n.id, etapa: ult(x.n), motivo: '', proxima: '', fechaProx: '' }));
+    const enviar = async C => { if (extNivel() >= 64){ for (let i = 0; i < C.length; i += 8) await apiX('negociosLote', { cambios: C.slice(i, i + 8) }); } else for (const c of C) await apiX('negocio', { negocio: c }); }, volver = () => foto.forEach(([n, a]) => Object.assign(n, a));
+    olvidar(L.filter(x => !Q.includes(x)));
+    guardarFondo({ aplicar: () => Q.forEach((x, i) => Object.assign(x.n, cam[i], { estado: 'Abierta' })), guardar: () => enviar(cam), deshacer: volver, error: 'No se reabrieron las negociaciones', recargar: { neg: 1 } });
+    m.cerrar(); if (listo) listo(); else render();
+    aviso(plural(Q.length, 'negociación reabierta', 'negociaciones reabiertas'), 'Deshacer', () => { volver(); guardarFondo({ guardar: () => enviar(foto.map(([n, a]) => ({ id: n.id, etapa: a.etapa, motivo: a.motivo || '', proxima: a.proxima || '', fechaProx: a.fechaProx || '' }))), error: 'No se pudo deshacer', recargar: { neg: 1 } }); render(); });
+  };
+}
+// Barra 3 · 8 · 18 · 45 · 90 en la ficha: cuántas veces insististe y cuándo vuelve.
+function cad5HTML(n, a){
+  const u = a.turno; if (!nav4() || !a.abierta || !u || !u.alto || !['toca', 'sigue', 'espera'].includes(u.t)) return '';
+  const k = u.t === 'toca' ? 0 : Math.min(5, Math.max(0, u.g || 0)), D = u.t === 'sigue';
+  return '<div class="cad5">' + SEG_ALTO.map((x, i) => '<i class="' + (i < k - (D ? 1 : 0) ? 'on' : D && i === Math.max(0, k - 1) ? 'now' : '') + '"></i>').join('') + SEG_ALTO.map(x => '<span>' + x + ' días</span>').join('') + '</div>' +
+    '<p class="cad5t">' + (u.t === 'toca' ? 'Espera tu respuesta.' : D ? 'Toca escribirle.' : 'Vuelve a tu lista ' + (u.f ? esc(fmtRel(u.f).toLowerCase()) : 'en unos días') + ', aunque no conteste.') + '</p>';
+}
+/* ---------- Entró alguien a la tienda: cuatro datos y queda en seguimiento ---------- */
+function abrirVisita(){
+  const prods = [...new Set(negocios().map(n => String(n.producto || '').trim()).filter(p => p && p.length < 40))].slice(0, 60);
+  const m = modal('Entró alguien a la tienda', '<p class="hint" style="margin:0">Cuatro datos y vuelve a tu lista en 3 días.</p><label class="l">Nombre</label><input type="text" id="vsN" autocomplete="off" placeholder="Ej.: Andrea Soto"><label class="l">Teléfono</label><input type="tel" id="vsT" inputmode="tel" autocomplete="off" placeholder="+56 9 5555 0000"><label class="l">Qué busca</label><input type="text" id="vsP" list="vsL" autocomplete="off" placeholder="Ej.: Turbo Levo talla S3"><datalist id="vsL">' + prods.map(p => '<option value="' + esc(p) + '">').join('') + '</datalist>' +
+    '<label class="l">Monto aproximado (opcional)</label><input type="text" id="vsV" inputmode="numeric" autocomplete="off" placeholder="Ej.: 6.990.000"><label class="l">¿Cuándo compra?</label>' + pills('vsC', [{ v: 'Este mes', t: 'Este mes' }, { v: 'En unos meses', t: 'En unos meses' }, { v: 'Solo mirando', t: 'Solo mirando' }], 'Este mes') + '<div class="btns"><button class="btn" id="vsOk">Guardar</button></div>');
+  const el = m.el, q = s => el.querySelector(s); bindPills('vsC');
+  q('#vsV').oninput = () => { const d = q('#vsV').value.replace(/\D/g, ''); q('#vsV').value = d ? (+d).toLocaleString('es-CL') : ''; };
+  q('#vsOk').onclick = async () => {
+    const nom = q('#vsN').value.trim(), tel = q('#vsT').value.replace(/[^\d+]/g, ''), prod = q('#vsP').value.trim(), valor = +q('#vsV').value.replace(/\D/g, '') || 0, cuando = val('vsC') || 'Este mes', ult8 = t => String(t || '').replace(/\D/g, '').slice(-8);
+    if (!nom && !tel){ toast('Escribe el nombre o el teléfono'); return; }
+    if (tel && ult8(tel).length < 8){ toast('Revisa el teléfono: faltan números'); return; }
+    const b = q('#vsOk'); b.disabled = true; b.textContent = 'Guardando…';
+    try {
+      const ya = tel ? contactos().find(c => ult8(c.telefono) === ult8(tel)) : contactos().find(c => norm(c.nombre) === norm(nom));
+      const id = ya ? ya.id : (await apiX('contacto', { contacto: { nombre: nom, telefono: tel, tipo: 'Cliente', etiquetas: prod, notas: 'Visitó la tienda el ' + fmt(hoy()) } })).id;
+      const ab = abiertos().find(n => n.contacto === id), nm = (ya && ya.nombre) || nom || tel, px = 'Escribirle después de su visita' + (prod ? ': ' + prod : ''), fp = addDays(hoy(), 3);
+      const r = await apiX('negocio', { negocio: ab ? Object.assign({ id: ab.id, proxima: px, fechaProx: fp }, valor && !ab.valor ? { valor } : {}) : { titulo: nm + (prod ? ' – ' + prod : ''), contacto: id, producto: prod, valor, etapa: cuando === 'Solo mirando' ? 'Contactado' : 'Prueba / visita', proxima: px, fechaProx: fp, notas: 'Visitó la tienda. Compra: ' + cuando.toLowerCase() } });
+      try { await apiX('negocioNota', { id: (ab && ab.id) || r.id, texto: 'Visitó la tienda' + (prod ? '. Busca: ' + prod : '') + '. Compra: ' + cuando.toLowerCase(), tipo: '🏪 Visita' }); } catch(e){}
+      m.cerrar(); toast(nm.split(' ')[0] + ' queda en seguimiento: vuelve ' + fmtRel(fp).toLowerCase());
+      await Promise.all([loadNeg(true), loadBase(true)]); render();
+    } catch(e){ b.disabled = false; b.textContent = 'Guardar'; toast('No se pudo guardar: ' + e.message); }
+  };
+}
+
 /* ---------- Hoy · Ahora: una sola pantalla con lo del día (reemplaza Inicio + Hoy) ---------- */
 function viewAhora(){
   if (!S.hoyCarga){ S.hoyCarga = 1; const p = []; if (!S.neg) p.push(loadNeg(false)); if (!S.base) p.push(loadBase(false)); if (p.length) Promise.all(p.map(x => x && x.catch ? x.catch(() => {}) : x)).then(() => { if (S.tab === 'ahora' && !$('#layer').innerHTML && !$('.pop-bg')) render(); }); }
@@ -4009,30 +4429,31 @@ function viewAhora(){
   const evF = D.ev.filter(e => e.todoElDia || !e.fin || e.fin > hhmm), prox = evF.find(e => !e.todoElDia);
   const rv = revisor(), rvC = rv && rv.fecha && diffDays(rv.fecha, h) <= 1 ? (rv.cerradas || []).length : 0;
   const foco = D.resp.length ? 'Parte respondiendo a ' + plural(D.resp.length, 'cliente que espera', 'clientes que esperan') + '.' : D.venc.length ? 'Parte por ' + plural(D.venc.length, 'tarea atrasada', 'tareas atrasadas') + '.' : prox ? 'Lo próximo: ' + prox.inicio + ' · ' + prox.titulo + '.' : n ? 'Lo más importante primero.' : 'Día despejado: buen momento para avanzar un proyecto.';
-  const r = 26, c = 2 * Math.PI * r, f = tot ? Math.min(1, hecho / tot) : 0;
-  let html = '<section class="a4-hero"><div class="a4-hl"><small>Tu día' + (rvC ? ' · el revisor cerró ' + plural(rvC, 'tarea', 'tareas') : '') + '</small><b>' + (n ? plural(n, 'tarjeta', 'tarjetas') : 'Todo al día') + '</b><p>' + (min ? '≈' + min + ' min · ' : '') + esc(foco) + '</p>' +
-    '<div class="a4-ha"><button class="btn a4-go" id="a4Dia">' + (n ? 'Empezar' : 'Revisar') + icon('arrow') + '</button>' + (extNivel() >= 16 && iaDisponible() ? '<button class="btn a4-g2" id="a4Plan">' + icon('spark') + 'Plan</button>' : '') + '</div></div>' +
-    '<svg class="a4-ring" viewBox="0 0 64 64" aria-label="' + hecho + ' de ' + tot + ' hechas"><circle cx="32" cy="32" r="' + r + '" fill="none" stroke="currentColor" stroke-opacity=".2" stroke-width="6"/><circle cx="32" cy="32" r="' + r + '" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + (c * f).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" font-size="15" font-weight="800" fill="currentColor">' + hecho + '/' + tot + '</text></svg></section>';
-  html += revDudasHTML();
-  if (jefe && necesitaActualizar()) html = '<button class="row4 upd4" id="a4Upd"><span class="ic4">' + icon('refresh') + '</span><span class="tx4"><b>Nueva versión del script</b><small>' + esc(novedadScript()) + '</small></span>' + icon('chev') + '</button>' + html;
-  const st = (k, v, t, mal) => '<button class="a4-st' + (mal && v ? ' mal' : '') + '" data-a4="' + k + '"><b>' + v + '</b><span>' + t + '</span></button>';
-  html += '<div class="a4-sts">' + st('resp', D.resp.length, 'Esperan', 1) + st('tareas', D.venc.length || D.hacer.length, D.venc.length ? 'Atrasadas' : 'Tareas', D.venc.length) + st('neg', Q ? Q.foco.filter(k => k.neg).length : D.negs.length, 'Negocios') + st('agenda', evF.length, 'Eventos') + '</div>';
-  if (jefe) html += ventas4HTML();
-  html += '<div class="a4-wx">' + hyWx() + '</div>';
-  if (jefe) html += '<div class="chips4"><button data-a4x="prod">' + icon('box') + 'Producto</button><button data-a4x="fz">' + icon('chart') + 'Fuentes</button><button data-a4x="plan">' + icon('spark') + 'Plan de la semana</button><button data-a4x="stats">' + icon('trophy') + 'Logros</button></div>';
-  if (evF.length) html += '<div class="sec4"><h2>Agenda</h2><button class="lnk4" data-a4="agenda">Calendario' + icon('chev') + '</button></div><div class="list4">' +
-    evF.slice(0, 5).map(e => '<div class="ev4"><time>' + (e.todoElDia ? 'Día' : esc(e.inicio)) + '</time><div class="' + (/test ride|entrega|reuni/i.test(e.titulo) ? 'x' : '') + '"><b>' + esc(e.titulo) + '</b>' + (e.fin && !e.todoElDia ? '<span>hasta ' + esc(e.fin) + '</span>' : '') + '</div></div>').join('') + '</div>';
-  if (D.resp.length) html += '<div class="sec4"><h2>Clientes que esperan<span>' + D.resp.length + '</span></h2><button class="lnk4" data-a4="resp">Todos' + icon('chev') + '</button></div><div class="list4">' +
-    D.resp.slice(0, 4).map((x, i) => { const nom = x.c.nombre || x.c.email || x.c.telefono || 'Cliente'; return '<button class="row4" data-a4r="' + i + '">' + avTenue(nom) + '<span class="tx4"><b>' + esc(nom) + '</b><small>' + esc(String(x.ultimo || x.texto || x.detalle || 'Escribió y espera respuesta').slice(0, 80)) + '</small></span>' + icon('chev') + '</button>'; }).join('') + '</div>';
-  const L = D.hacer.slice(0, 8);
-  html += '<div class="sec4"><h2>Para hoy<span>' + D.hacer.length + '</span></h2><button class="lnk4" data-a4="todas">Todas' + icon('chev') + '</button></div>' +
-    (L.length ? '<div class="list4 tk4">' + L.map(t => taskHTML(t)).join('') + '</div>' + (D.hacer.length > L.length ? '<button class="more4" data-a4="todas">Ver las ' + D.hacer.length + '</button>' : '')
-      : '<div class="empty4"><b>Nada pendiente para hoy</b>Agrega una tarea con el botón +, o adelanta algo de mañana.</div>');
-  if (D.hechas.length) html += '<details class="sec4d"><summary>Hechas hoy<span>' + D.hechas.length + '</span></summary><div class="list4 tk4">' + D.hechas.map(t => taskHTML(t)).join('') + '</div></details>';
-  const A = avisos(), puede = extNivel() >= 16 && !pisoLimitado();
-  html += '<div class="sec4"><h2>Avisos de la tienda' + (A.length ? '<span>' + A.length + '</span>' : '') + '</h2>' + (puede ? '<button class="lnk4" id="a4Av">' + icon('plus') + 'Aviso</button>' : '') + '</div>' +
+  const P = potenciales(Q), sv = P.filter(x => x.hoy).reduce((q, x) => q + x.v, 0), T = [];
+  const upd = jefe && necesitaActualizar() ? '<button class="row4 upd4" id="a4Upd"><span class="ic4">' + icon('refresh') + '</span><span class="tx4"><b>Nueva versión del script</b><small>' + esc(novedadScript()) + '</small></span>' + icon('chev') + '</button>' : '';
+  // Cada pieza: [html, ancho en columnas]. El orden es el de lectura en el celular.
+  T.push(['<section class="g5 act5 m2"><h2>Te toca hoy</h2><div class="n5' + (n ? '' : ' t') + '">' + (n || 'Todo al día') + '</div><p>' + (n && sv && !pisoLimitado() ? clpCorto(sv) + ' en juego · ' : '') + (min ? 'unos ' + min + ' min' : esc(foco)) + (hecho ? ' · ' + hecho + ' de ' + tot + ' listas' : '') + '</p>' +
+    '<div class="f5"><button class="btn" id="a4Dia">' + (n ? 'Empezar' : 'Revisar') + '</button>' + (extNivel() >= 16 && iaDisponible() ? '<button class="btn b5b" id="a4Plan">' + icon('spark') + 'Plan</button>' : '') + '</div></section>', 1]);
+  T.push([mapaTile(), 6]);
+  T.push([jefe ? ventas5('m2') : '<button class="g5 go m2" data-a4="resp"><h2>Esperan respuesta</h2><b class="v5">' + D.resp.length + '</b><small class="p5">' + (D.resp.length ? 'Toca para ver a quién' : 'Nadie espera respuesta') + '</small></button>', 1]);
+  T.push(['<section class="g5 c2 r3 m2" id="pot5"></section>', 6]);
+  T.push([alDiaTile(P), 1]); T.push([calientesTile(P), 1]);
+  const dud = revDudasHTML(); if (dud) T.push(['<section class="g5 c2 m2">' + dud + '</section>', 2]);
+  const et = etapasTile('c2 m2'); if (et) T.push([et, 2]);
+  T.push(['<section class="g5"><h2>Agenda<button class="lnk4" data-a4="agenda" aria-label="Ver el calendario">' + icon('chev') + '</button></h2>' + (evF.length ? '<div>' + evF.slice(0, 3).map(e => '<div class="ev4"><time>' + (e.todoElDia ? 'Día' : esc(e.inicio)) + '</time><div class="' + (/test ride|entrega|reuni/i.test(e.titulo) ? 'x' : '') + '"><b>' + esc(e.titulo) + '</b></div></div>').join('') + '</div>' : '<small class="p5">Sin eventos por hoy</small>') + '</section>', 1]);
+  const wxh = hyWx(); T.push([wxh ? '<section class="g5 wx5"><h2>Clima</h2>' + wxh + '</section>' : '<button class="g5 go" data-a4="tareas"><h2>Tareas</h2><b class="v5">' + D.hacer.length + '</b><small class="p5">' + (D.venc.length ? plural(D.venc.length, 'atrasada', 'atrasadas') : 'Ninguna atrasada') + '</small></button>', 1]);
+  const L = D.hacer.slice(0, 5), A = avisos(), puede = extNivel() >= 16 && !pisoLimitado();
+  T.push(['<section class="g5 c2 m2' + (jefe && D.resp.length ? ' r2' : '') + '"><h2>Tareas de hoy <span>' + D.hacer.length + '</span><button class="lnk4" data-a4="todas">Todas' + icon('chev') + '</button></h2>' + (L.length ? '<div class="list4 tk4">' + L.map(t => taskHTML(t)).join('') + '</div>' : '<div class="empty4"><b>Nada pendiente</b>Agrega una tarea con el botón +.</div>') +
+    (D.hechas.length ? '<details class="sec4d" style="margin-top:6px"><summary>Hechas hoy<span>' + D.hechas.length + '</span></summary><div class="list4 tk4">' + D.hechas.map(t => taskHTML(t)).join('') + '</div></details>' : '') + '</section>', 2]);
+  if (jefe && D.resp.length) T.push(['<section class="g5 c2 m2"><h2>Esperan respuesta <span>' + D.resp.length + '</span><button class="lnk4" data-a4="resp">Todos' + icon('chev') + '</button></h2><div class="list4">' +
+    D.resp.slice(0, 4).map((x, i) => { const nom = x.c.nombre || x.c.email || x.c.telefono || 'Cliente'; return '<button class="row4" data-a4r="' + i + '">' + avTenue(nom) + '<span class="tx4"><b>' + esc(nom) + '</b><small>' + esc(String(x.ultimo || x.texto || x.detalle || 'Escribió y espera respuesta').slice(0, 80)) + '</small></span>' + icon('chev') + '</button>'; }).join('') + '</div></section>', 2]);
+  T.push(['<section class="g5 c2 m2"><h2>Avisos de la tienda' + (A.length ? ' <span>' + A.length + '</span>' : '') + (puede ? '<button class="lnk4" id="a4Av">' + icon('plus') + 'Aviso</button>' : '') + '</h2>' +
     (A.length ? '<div class="list4">' + A.slice(0, 4).map(a => '<button class="row4" data-av4="' + esc(a.id) + '"><span class="ic4">' + icon('flag') + '</span><span class="tx4"><b>' + esc(a.titulo) + '</b><small>' + esc([a.fecha ? fmtRel(a.fecha) : '', a.detalle || ''].filter(Boolean).join(' · ').slice(0, 90)) + '</small></span></button>').join('') + '</div>'
-      : '<div class="empty4"><b>Sin avisos</b>Anota llegadas de pedidos, horarios especiales o lo que el equipo no debe olvidar.</div>');
+      : '<small class="p5">Anota llegadas de pedidos u horarios especiales</small>') + '</section>', 2]);
+  // Sin huecos al final: si sobra media fila, la última pieza ocupa todo el ancho.
+  if ((T.reduce((q, x) => q + x[1], 0) + (jefe && D.resp.length ? 2 : 0)) % 4) T[T.length - 1][0] = T[T.length - 1][0].replace('g5 c2 m2', 'g5 c4 m2');
+  let html = upd + '<div class="b5">' + T.map(x => x[0]).join('') + '</div>';
+  if (jefe) html += '<div class="chips4"><button data-a4x="prod">' + icon('box') + 'Producto</button><button data-a4x="fz">' + icon('chart') + 'Fuentes</button><button data-a4x="plan">' + icon('spark') + 'Plan de la semana</button><button data-a4x="stats">' + icon('trophy') + 'Logros</button></div>';
   $('#view').innerHTML = html;
   const v = $('#view'); bindTasks(v); bindExterno(v);
   const ir = { resp: () => irRutina('resp'), tareas: () => openTareasHoy(), todas: () => go('tareas'), neg: () => irRutina('neg'), agenda: () => go('semana') };
@@ -4042,22 +4463,12 @@ function viewAhora(){
   bindDudas(v);
   const bt = (id, fn) => { const b = $('#' + id); if (b) b.onclick = fn; };
   bt('a4Dia', () => modoEnfoque()); bt('a4Plan', () => cerebroPlan() ? abrirPlan() : planificarDia()); bt('a4Av', () => avisoForm());
-  const wx = v.querySelector('.a4-wx .hy-wx'); if (wx) wx.onclick = abrirClima;
+  bindPot(v, P); bindB5(v);
+  const wx = v.querySelector('.wx5 .hy-wx'); if (wx) wx.onclick = abrirClima;
   bt('a4Upd', showExtrasUpdate);
-  bt('a4Vt', () => { const md = modal('Ventas del mes', ventasHeroHTML(), { wide: true }); const mt = md.el.querySelector('#hmMeta'); if (mt) mt.onclick = () => { md.cerrar(); editarMetaVentas(); }; });
   const X = { prod: () => abrirProducto(), fz: abrirFuentes, plan: openPlanSemana, stats: () => modal('Estadísticas y logros', statsHTML(), { wide: true }) };
   v.querySelectorAll('[data-a4x]').forEach(b => b.onclick = () => X[b.dataset.a4x]());
 }
-// Tarjeta de cifra: ventas del mes (Bsale) con comparación y barra de avance con marca de ritmo.
-function ventas4HTML(){
-  let v = null; try { v = ventasMes(); } catch(e){}
-  if (!v || v.espera) return '';
-  const pct = v.ref ? Math.min(1, v.total / v.ref) : 0, ritmo = v.dim ? v.dia / v.dim : 0, d = v.antFecha ? (v.total - v.antFecha) / v.antFecha : null;
-  return '<button class="a4-vt" id="a4Vt"><span class="a4-vk">Ventas de ' + esc(v.nombre || 'este mes') + icon('chev') + '</span><b>' + clpCorto(v.total) + '</b>' +
-    (d != null ? '<span class="a4-vd ' + (d >= 0 ? 'up' : 'dn') + '">' + (d >= 0 ? '▲ ' : '▼ ') + Math.abs(Math.round(d * 100)) + '% vs. el mismo día del mes pasado</span>' : '') +
-    (v.ref ? '<span class="a4-vb"><i style="width:' + (pct * 100).toFixed(1) + '%"></i><s style="left:' + (ritmo * 100).toFixed(1) + '%"></s></span><small>' + Math.round(v.total / v.ref * 100) + '% ' + (v.refMeta ? 'de la meta (' + clpCorto(v.meta) + ')' : 'del mes anterior (' + clpCorto(v.antTotal) + ')') + ' · día ' + v.dia + ' de ' + v.dim + '</small>' : '') + '</button>';
-}
-
 /* ---------- Encabezado compacto al bajar y segmentado fijo justo debajo ---------- */
 (function(){
   const h = document.querySelector('header.top'); if (!h) return;
@@ -4089,6 +4500,7 @@ function masAcciones(v){
 /* ---------- Botón + : crear cualquier cosa desde cualquier pestaña ---------- */
 function abrirCrear(){
   const O = [['check', 'Tarea', 'Con fecha, cliente y área', () => openAdd(S.tab === 'ahora' ? { limite: hoy() } : undefined)]];
+  if (extNivel() >= 5) O.push(['store', 'Visita a la tienda', 'Nombre, qué busca y vuelve en 3 días', () => abrirVisita()]);
   if (extNivel() >= 5) O.push(['deal', 'Negocio', 'Cliente, producto y valor', () => openNegocio(null)]);
   if (extNivel() >= 2) O.push(['users', 'Contacto', 'Nombre y teléfono', () => openContacto(null)]);
   if (extNivel() >= 11 && !pisoLimitado()) O.push(['camera', 'Idea de contenido', 'Para el banco de ideas de Marca', () => openIdea(null)]);
@@ -4414,8 +4826,8 @@ document.addEventListener('beforeinput', e => {
 /* ---------- gráficos simples (SVG) ---------- */
 function ringSVG(p, size, color){
   size = size || 92; const r = size / 2 - 7, c = 2 * Math.PI * r;
-  return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '"><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="#E9EDF3" stroke-width="10"/>' +
-    '<circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="' + (color || 'var(--accent)') + '" stroke-width="10" stroke-linecap="round" stroke-dasharray="' + (c * Math.max(0, Math.min(1, p))).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')"/></svg>';
+  return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '"><circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="var(--line)" stroke-width="10"/>' +
+    '<circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="' + (color || 'var(--accent)') + '" stroke-width="10"' + (p > 0 ? ' stroke-linecap="round"' : '') + ' stroke-dasharray="' + (c * Math.max(0, Math.min(1, p))).toFixed(1) + ' ' + c.toFixed(1) + '" transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')"/></svg>';
 }
 const SEQ = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)', 'var(--s5)'];
 function saludoTxt(){ const hr = new Date().getHours(), nombre = params()['Tu nombre (para el saludo)']; return (hr < 12 ? 'Buenos días' : hr < 20 ? 'Buenas tardes' : 'Buenas noches') + (nombre ? ', ' + nombre : ''); }
@@ -7203,7 +7615,7 @@ function abrirProducto(q){
    La sesión la firma el servidor; aquí solo se guarda y se envía en cada consulta. El servidor decide
    qué puede ver cada cuenta: esconder pestañas en la app es comodidad, no seguridad. */
 const TABS_SOLO_ADMIN = ['inicio', 'compras', 'cerebro'];
-const LS_CONSERVAR = ['url', 'token', 'ui', 'inicio', 'reinUmbral', 'reinDias', 'usrActivos', 'rolUlt', 'guiaVista', 'guiaVistaP', 'waTienda', 'vista', 'extOff', 'rutinaItems', 'rutina', 'respondidos', 'respHoy', 'revNo', 'mdPausa'];
+const LS_CONSERVAR = ['url', 'token', 'ui', 'solido', 'inicio', 'reinUmbral', 'reinDias', 'usrActivos', 'rolUlt', 'guiaVista', 'guiaVistaP', 'waTienda', 'vista', 'extOff', 'rutinaItems', 'rutina', 'respondidos', 'respHoy', 'revNo', 'mdPausa'];
 function rol(){ return LS.rol === 'piso' ? 'piso' : 'admin'; }
 function esPiso(){ return rol() === 'piso'; }
 // Desde v99 Piso de venta ve y hace lo mismo que Admin; solo administrar la cuenta (claves, usuarios, empezar de cero) es del Admin.
@@ -8200,12 +8612,12 @@ function esCortesia(t){ const x = norm(t).replace(/\[(sticker|reaction)\]/g, ' '
    corresponde un seguimiento. Turnos: toca (te esperan) · sigue (seguimiento de hoy) · espera (le toca al cliente) · duerme (se enfrió)
    · compro (compró en Bsale: confirmar) · duda (¿se perdió?). Si el Cerebro ya leyó esta conversación y no ha cambiado, manda su lectura. */
 const PASO_GEN = /^(\S+\s)?(responder( por whatsapp)?|hacer seguimiento|seguimiento|contactar( al cliente)?|enviar el primer mensaje|dar seguimiento)\.?$/i;
-const SEG_ALTO = [3, 8, 18], SEG_BAJO = [4];   // días después del último mensaje para insistir (con valor o etapa avanzada · consultas)
+const SEG_ALTO = [3, 8, 18, 45, 90], SEG_BAJO = [4];   // días después del último mensaje para insistir (con valor o etapa avanzada · consultas)
 const RE_CONTACTO = /enviado|^(📞|💬 Mensaje|🏪|🚵|📄|✉️|📝 Seguimiento)/i;
-function convDe(n){
+function convDe(n, cerrado){
   const B = S.base, h = hoy(); if (!B || !n.contacto) return null;
   let K = B.conv ? B.conv[n.contacto] : null; const I = interIdx().c.get(n.contacto) || [];
-  if (!K && !B.conv){   // script anterior: solo con las últimas interacciones y sin hora
+  if (!K && (!B.conv || cerrado)){   // script anterior, o negocio cerrado (la planilla solo resume los abiertos): con las últimas interacciones y sin hora
     let e = '', et = '', s = ''; I.forEach(i => { const f = String(i.fecha).slice(0, 10); if (/recibido/i.test(i.tipo)){ if (!esCortesia(i.detalle) && f > e){ e = f; et = i.detalle; } } else if ((RE_CONTACTO.test(i.tipo) || /^✅ Respondido/.test(String(i.detalle))) && f > s) s = f; });
     K = e || s ? { e, et, s: s && s >= e ? s + ' 23:59' : s, st: '', g: s && s >= e ? 1 : 0, u: e > s ? e : s } : null;
   }
@@ -8227,28 +8639,36 @@ function turnoNeg(n){
   if (/¿se perdió/i.test(px)) return { t: 'duda', m: px.replace(/^\S+\s/, '') };
   const K = convDe(n), X = n.tri && K && n.tri.u === K.u ? n.tri : null, alto = (+n.valor || 0) >= 300000 || etapaIdx(n.etapa) >= 2;
   const dE = K && K.e ? diffDays(K.e.slice(0, 10), h) : 999, dU = K && K.u ? diffDays(K.u.slice(0, 10), h) : diffDays(String(n.actividad || n.creada || h).slice(0, 10), h);
-  const paso = (X && X.a) || (gen ? '' : px), D = (t, m, f) => ({ t, m, f: f || '', paso, x: X, dU, dE }), hace = d => d <= 0 ? 'hoy' : d === 1 ? 'ayer' : 'hace ' + d + ' días';
-  const pide = !!(K && K.e && K.e > (K.s || ''));
+  const paso = (X && X.a) || (gen ? '' : px), g0 = (K && K.g) || 0, D = (t, m, f, lp) => ({ t, m, f: f || '', paso, x: X, dU, dE, alto, g: g0, lp: lp ? 1 : 0 }), hace = d => d <= 0 ? 'hoy' : d === 1 ? 'ayer' : 'hace ' + d + ' días';
+  const pide = !!(K && K.e && K.e > (K.s || '')), b0 = K && K.u ? K.u.slice(0, 10) : String(n.actividad || n.creada || h).slice(0, 10);
+  // Red de seguridad (v117): con valor o etapa avanzada nadie queda sin fecha. A los 18 días pide seguimiento; después vuelve a los 45, a los 90 y cada 90 días.
+  const reposo = m => {
+    if (!alto) return D('duerme', m);
+    if (dU < 45 && g0 < 4) return D('sigue', m);
+    let c = g0 >= 5 || dU > 59 ? 90 : 45; while (diffDays(addDays(b0, c), h) > 14) c += 90;
+    const f = addDays(b0, c); return f <= h ? D('sigue', 'Largo plazo · ' + m.charAt(0).toLowerCase() + m.slice(1), '', 1) : D('espera', 'Largo plazo', f, 1);
+  };
   // 1) Leída por el Cerebro (la conversación no ha cambiado desde entonces).
   if (X){
     if (X.t === 'nadie') return D('duerme', X.m || 'No hay nada pendiente');
     if (fx > h && !(X.t === 'tienda' && X.f && X.f <= h)) return D('espera', 'Agendado', fx);
     if (X.f > h) return D('espera', X.m, X.f);
-    if (X.t === 'tienda') return dU <= 21 ? D('toca', X.m || 'Falta tu respuesta') : D('duerme', 'Quedó sin respuesta ' + hace(dU));
-    return !X.f || diffDays(X.f, h) <= 10 ? D('sigue', X.m || 'Toca seguimiento') : D('duerme', 'Sin movimiento ' + hace(dU));
+    if (X.t === 'tienda') return dU <= 21 ? D('toca', X.m || 'Falta tu respuesta') : reposo('Quedó sin respuesta ' + hace(dU));
+    return !X.f || diffDays(X.f, h) <= 10 ? D('sigue', X.m || 'Toca seguimiento') : reposo('Sin movimiento ' + hace(dU));
   }
   // 2) El cliente escribió algo con contenido y nadie le ha contestado.
   if (pide && dE <= 10) return fx > h && dE > 0 ? D('espera', 'Agendado', fx) : D('toca', 'Te escribió ' + hace(dE) + ' y no hay respuesta');
   if (fx > h) return D('espera', 'Agendado', fx);
   // 3) Un paso que anotaste y venció hace poco, si desde entonces nadie le ha escrito.
   if (!gen && fx && diffDays(fx, h) <= 10 && !(K && K.s && K.s.slice(0, 10) >= fx && fx < h)) return D('sigue', fx === h ? 'Es para hoy' : 'Quedó para el ' + fmt(fx));
-  if (pide) return alto && dE <= 21 ? D('sigue', 'Te escribió ' + hace(dE) + ' y no hay respuesta') : D('duerme', 'Quedó sin respuesta ' + hace(dE));
+  if (pide) return alto && dE <= 21 ? D('sigue', 'Te escribió ' + hace(dE) + ' y no hay respuesta') : reposo('Quedó sin respuesta ' + hace(dE));
   // 4) Ya le escribiste: seguimiento con calma (pocas veces) y después descansa.
-  const L = alto ? SEG_ALTO : SEG_BAJO, g = Math.max(1, (K && K.g) || 1), base = K && K.u ? K.u.slice(0, 10) : String(n.actividad || n.creada || h).slice(0, 10);
+  const L = alto ? SEG_ALTO : SEG_BAJO, g = Math.max(1, g0), base = b0;
+  if (g > L.length && alto) return reposo('No contestó después de ' + (g - 1) + ' seguimientos');
   if (g > L.length) return dU <= 10 ? D('espera', 'Ya insististe ' + (g - 1) + (g === 2 ? ' vez' : ' veces'), addDays(base, 11)) : D('duerme', 'No contestó después de ' + (g - 1) + (g === 2 ? ' seguimiento' : ' seguimientos'));
   const f = addDays(base, L[g - 1]);
-  if (f > h) return D('espera', 'Le toca al cliente', f);
-  return diffDays(f, h) <= 14 ? D('sigue', 'No contesta desde ' + (dU === 1 ? 'ayer' : 'hace ' + dU + ' días')) : D('duerme', 'Sin movimiento ' + hace(dU));
+  if (f > h) return D('espera', L[g - 1] >= 45 ? 'Largo plazo' : 'Le toca al cliente', f, L[g - 1] >= 45);
+  return diffDays(f, h) <= 14 ? D('sigue', 'No contesta desde ' + (dU === 1 ? 'ayer' : 'hace ' + dU + ' días')) : reposo('Sin movimiento ' + hace(dU));
 }
 const TURNO_TXT = { toca: 'Te espera', sigue: 'Seguimiento', espera: 'En espera', duerme: 'Dormida' };
 function analizar(n){
@@ -8350,7 +8770,7 @@ function openDeal(n, opt){
     const vencido = a.proxVencida || a.sinResponder != null || !n.proxima;
     html += '<div class="nextc' + (vencido ? ' bad' : '') + '"><div class="tx"><small>Próximo paso</small>' + (n.proxima ? '<b>' + esc(n.proxima) + '</b><span>' + (n.fechaProx ? (a.proxVencida ? 'Venció ' : '') + fmtLong(n.fechaProx) : 'sin fecha') + '</span>' : '<b>Sin próximo paso</b><span>Defínelo: los negocios sin siguiente paso son los que se pierden</span>') +
       (a.sinResponder != null ? '<span style="display:block">⚡ El cliente escribió ' + (a.sinResponder ? 'hace ' + a.sinResponder + ' d' : 'hoy') + ' y no hay respuesta</span>' : '') + '</div>' +
-      (n.proxima ? '<button class="btn sm" id="dx_done">✓ Hecho</button>' : '<button class="btn sm" id="dx_prox2">Definir</button>') + '</div>';
+      (n.proxima ? '<button class="btn sm" id="dx_done">✓ Hecho</button>' : '<button class="btn sm" id="dx_prox2">Definir</button>') + '</div>' + cad5HTML(n, a);
   } else {
     if (n.estado === 'Ganada'){
       const pi = Math.max(0, POST_ETAPAS.indexOf(n.etapa));
@@ -8777,7 +9197,7 @@ function requiereAtencion(a){ return a.abierta && (a.sinResponder != null || !!(
 function negFiltrados(){
   const q = norm(S.nq);
   let L = negocios().map(n => ({ n, a: analizar(n) }));
-  L = L.filter(x => S.nf === 'todas' ? true : S.nf === 'abiertas' ? x.a.abierta : S.nf === 'atencion' ? requiereAtencion(x.a) : S.nf === 'estancadas' ? x.a.estancada : S.nf === 'ganadas' ? x.n.estado === 'Ganada' : S.nf === 'archivadas' ? esArchivada(x.n) : x.n.estado === 'Perdida' && !esArchivada(x.n));
+  L = L.filter(x => S.nf === 'todas' ? true : S.nf === 'abiertas' ? x.a.abierta : S.nf === 'sinmonto' ? x.a.abierta && !(+x.n.valor > 0) : S.nf === 'atencion' ? requiereAtencion(x.a) : S.nf === 'estancadas' ? x.a.estancada : S.nf === 'ganadas' ? x.n.estado === 'Ganada' : S.nf === 'archivadas' ? esArchivada(x.n) : x.n.estado === 'Perdida' && !esArchivada(x.n));
   if (q) L = L.filter(x => norm([x.n.titulo, x.n.producto, x.n.notas, x.a.c && x.a.c.nombre, x.a.c && x.a.c.telefono, x.a.c && x.a.c.email].join(' ')).includes(q));
   if (S.netapa) L = L.filter(x => x.n.etapa === S.netapa);
   return L.sort((x, y) => y.a.prioridad - x.a.prioridad || (y.n.valor || 0) - (x.n.valor || 0));
@@ -8817,26 +9237,29 @@ function viewNegocios(){
     $('#ngAct').onclick = showExtrasSetup; return;
   }
   if (!S.neg){ $('#view').innerHTML = '<div class="empty"><span class="spin"></span>Cargando tus negociaciones…</div>'; Promise.all([loadNeg(true), loadBase(false)]).then(() => { if (S.tab === 'negocios') render(); }); return; }
-  if (!S.nv) S.nv = ANCHO() ? 'pipeline' : 'lista';
+  if (!S.nv) S.nv = nav4() ? 'resumen' : ANCHO() ? 'pipeline' : 'lista';
   const m = metricasNeg(), A = m.an, aten = A.filter(x => requiereAtencion(x.a)).length;
   const kp = (key, label, val, sub) => '<div class="nkpi" data-info="' + key + '"><small>' + label + ib(key) + '</small><b>' + val + '</b><span>' + sub + '</span></div>';
-  let html = '<div class="nkpis">' + kp('pipeline', '💼 Pipeline abierto', clpCorto(m.abiertoV), A.length + ' negocios abiertos') + kp('ponderado', '🔮 Pronóstico', clpCorto(m.ponderado), 'ponderado por probabilidad') +
+  let html = nav4() && S.nv === 'resumen' && !pisoLimitado() ? '' : '<div class="nkpis">' + kp('pipeline', '💼 Pipeline abierto', clpCorto(m.abiertoV), A.length + ' negocios abiertos') + kp('ponderado', '🔮 Pronóstico', clpCorto(m.ponderado), 'ponderado por probabilidad') +
     kp('ganadoMes', '🏆 Ganado este mes', clpCorto(m.gMesV), m.gMes.length + ' ventas') + kp('tasa', '🎯 Tasa de cierre', m.tasa == null ? '–' : Math.round(m.tasa * 100) + '%', 'últimos 90 días') + kp('atencion', '⚡ Requieren atención', aten, 'de ' + A.length + ' abiertos') + '</div>';
-  const vistas = [['pipeline', '▦ Pipeline'], ['lista', '☰ Lista'], ['resumen', '📊 Resumen']];
+  const vistas = nav4() ? [['resumen', 'Tablero'], ['pipeline', 'Etapas'], ['lista', 'Lista']] : [['pipeline', '▦ Pipeline'], ['lista', '☰ Lista'], ['resumen', '📊 Resumen']];
   const filtros = [['abiertas', 'Abiertas'], ['atencion', '⚡ Atención'], ['estancadas', '🧊 Estancadas'], ['ganadas', '🏆 Ganadas'], ['perdidas', '❌ Perdidas'], ['archivadas', '🗄️ Archivadas'], ['todas', 'Todas']];
+  if (nav4()) filtros.splice(3, 0, ['sinmonto', 'Sin monto']);
   html += '<div class="ntool"><div class="views">' + vistas.map(v => '<button class="' + (S.nv === v[0] ? 'on' : '') + '" data-nv="' + v[0] + '">' + v[1] + '</button>').join('') + '</div>' +
     (S.nv !== 'resumen' ? '<input type="text" id="nq" placeholder="Buscar cliente, producto o teléfono…" value="' + esc(S.nq) + '">' : '<span class="grow"></span>') +
     (bsaleActivo() ? '<button class="btn sm sec" id="ngStock">📦 Stock</button>' : '') + '<button class="btn sm sec" id="ngLimp" title="Archivar negociaciones viejas o que ya no están activas">🗄️ Limpiar</button><button class="btn sm" id="ngNew">＋ Nueva</button></div>';
   if (S.nv !== 'resumen') html += '<div class="filters">' + filtros.map(f => '<button class="pill ' + (S.nf === f[0] ? 'on' : '') + '" data-nf="' + f[0] + '">' + f[1] + '</button>').join('') + (S.netapa ? '<button class="pill on" id="netX" title="Quitar el filtro de etapa">Etapa: ' + esc(S.netapa) + ' ✕</button>' : '') + '</div>';
-  html += S.nv === 'pipeline' ? pipelineHTML() : S.nv === 'lista' ? listaNegHTML() : resumenNegHTML(m);
+  html += S.nv === 'pipeline' ? pipelineHTML() : S.nv === 'lista' ? listaNegHTML() : nav4() && negocios().length && !pisoLimitado() ? tablero5(m) : resumenNegHTML(m);
   $('#view').innerHTML = html;
-  $$('[data-nv]').forEach(b => b.onclick = () => { S.nv = LS.nv2 = b.dataset.nv; viewNegocios(); });
+  $$('[data-nv]').forEach(b => b.onclick = () => { S.nv = b.dataset.nv; LS[nav4() ? 'nv5' : 'nv2'] = S.nv; viewNegocios(); });
   $('#ngNew').onclick = () => openNegocio(null);
   const st = $('#ngStock'); if (st) st.onclick = () => openStock('');
   const lp = $('#ngLimp'); if (lp) lp.onclick = () => empezarDeCero({ soloNeg: true });
   $$('#view [data-neg]').forEach(b => b.onclick = () => openNegocio(negociosTodos().find(x => x.id === b.dataset.neg)));
+  if (S.nv === 'resumen'){ bindB5($('#view')); $$('#view [data-et5]').forEach(b => b.onclick = () => { S.netapa = b.dataset.et5; S.nf = 'abiertas'; S.nv = 'lista'; viewNegocios(); }); }
   $$('[data-nmv]').forEach(b => b.onclick = e => { e.stopPropagation(); moverEtapa(negociosTodos().find(x => x.id === b.dataset.nmv), b.dataset.k); });
   $$('[data-nf]').forEach(b => b.onclick = () => { S.nf = b.dataset.nf; viewNegocios(); });
+  const nm = $('#nMas'); if (nm) nm.onclick = () => { S.nmax = (S.nmax || 25) + 50; viewNegocios(); };
   const nx = $('#netX'); if (nx) nx.onclick = () => { S.netapa = ''; viewNegocios(); };
   $$('[data-opc]').forEach(b => b.onclick = () => openNegocio(null, { contacto: b.dataset.opc }));
   const q = $('#nq'); if (q) q.oninput = () => { S.nq = q.value; const pos = q.selectionStart; viewNegocios(); const q2 = $('#nq'); q2.focus(); q2.setSelectionRange(pos, pos); };
@@ -8904,6 +9327,7 @@ function listaNegHTML(){
   const L = negFiltrados();
   if (!L.length) return '<div class="card"><div class="empty">Nada con este filtro 🔍</div></div>';
   const pie = '<div class="hint">' + L.length + ' negociaciones · ordenadas por prioridad' + ib('prioridad') + '</div>';
+  if (!ANCHO() && nav4()){ const max = S.nmax || 25; return '<div class="list4" style="padding:4px 12px">' + L.slice(0, max).map(x => { const c = x.a.c, nom = (c && (c.nombre || c.telefono)) || x.n.titulo, u = x.a.turno, al = requiereAtencion(x.a); return '<button class="w5" data-neg="' + esc(x.n.id) + '">' + avTenue(nom) + '<span><b>' + esc(nom) + '</b><small>' + esc((x.n.producto || x.n.titulo) + ' · ' + x.n.etapa) + '</small></span><span class="e5">' + (x.n.valor && !pisoLimitado() ? clpCorto(x.n.valor) : '–') + '<small class="' + (al ? 'red' : '') + '">' + esc(x.a.abierta ? (al ? 'Te toca' : u && u.f ? fmtRel(u.f) : u && u.t === 'duerme' ? 'Se enfrió' : Math.round(x.a.prob * 100) + '%') : x.n.estado) + '</small></span></button>'; }).join('') + '</div>' + (L.length > max ? '<button class="more4" id="nMas">Ver ' + Math.min(50, L.length - max) + ' más de ' + L.length + '</button>' : ''); }
   if (!ANCHO()) return '<div class="klist">' + L.map(x => kcardHTML(x.n, x.a, { etapa: true })).join('') + '</div>' + pie;
   return '<div class="tablewrap"><table class="ntable"><thead><tr><th>Cliente · negociación</th><th>Etapa</th><th>Valor</th><th>Prob.' + ib('prob') + '</th><th>Salud' + ib('salud') + '</th><th>En etapa' + ib('dEtapa') + '</th><th>Próxima acción</th><th>Última actividad' + ib('dAct') + '</th></tr></thead><tbody>' +
     L.map(x => { const n = x.n, a = x.a, c = a.c, nombre = c ? (c.nombre || c.email) : n.titulo;
@@ -9731,17 +10155,19 @@ function mdGruposHTML(){
   const G = mdGrupos(), M = lsGet('mdGrupoNo', {}), ok = k => !(M[k] > hoy()), L = [];
   if (G.compro.length && ok('compro')) L.push(['compro', 'trophy', plural(G.compro.length, 'cliente ya compró', 'clientes ya compraron'), 'Aparecen en Bsale y su negociación sigue abierta.']);
   const dv = G.dormidas.filter(archivable).length;
+  const vv = volvieron().length; if (vv) L.push(['volvieron', 'refresh', plural(vv, 'cliente volvió', 'clientes volvieron') + ' a escribir', 'Su negociación estaba cerrada. Reábrelas con un toque.']);
   if (dv >= 3 && ok('dormidas')) L.push(['dormidas', 'clock', dv + ' negociaciones se enfriaron', 'Archívalas juntas. Si el cliente vuelve a escribir, se retoman.']);
   return L.length ? '<div class="list4 md-gr">' + L.map(([k, ic, t, d]) => '<button class="row4" data-gr="' + k + '"><span class="ic4">' + icon(ic) + '</span><span class="tx4"><b>' + esc(t) + '</b><small>' + esc(d) + '</small></span>' + icon('chev') + '</button>').join('') + '</div>' : '';
 }
 // Se ofrece archivar lo que lleva más de 21 días quieto o lo que el Cerebro leyó como terminado.
 const archivable = x => x.u.t === 'duda' || !!(x.u.x && x.u.x.t === 'nadie') || (x.u.dU || 0) > 21;
 function abrirGrupo(cual, listo){
+  if (cual === 'volvieron') return abrirVolvieron(listo);
   const gana = cual === 'compro', G = mdGrupos(), L = (gana ? G.compro : G.dormidas.filter(archivable)).slice().sort((a, b) => (+b.n.valor || 0) - (+a.n.valor || 0)); if (!L.length) return;
-  const marca = x => { if (!gana) return !(+x.n.valor >= 3e6 && (x.u.dU || 0) < 45); const m = montoBsale(x.n), v = +x.n.valor || 0; return !v || !m || m >= v * .4; };
+  const marca = x => { if (!gana) return !(+x.n.valor >= 3e5); const m = montoBsale(x.n), v = +x.n.valor || 0; return !v || !m || m >= v * .4; };
   const fila = (x, i) => { const nom = (x.c && (x.c.nombre || x.c.telefono)) || x.n.titulo, v = +x.n.valor && !pisoLimitado() ? clpCorto(+x.n.valor) : '', d = gana ? [montoBsale(x.n) ? 'Compró ' + clpCorto(montoBsale(x.n)) : 'Parece que compró', x.n.producto || x.n.titulo, v && 'negociación ' + v] : [x.u.m, x.n.producto || (x.n.titulo !== nom ? x.n.titulo : ''), v];
     return '<label class="md-t"><input type="checkbox" data-gi="' + i + '"' + (marca(x) ? ' checked' : '') + '><span>' + esc(nom) + '<small>' + esc(d.filter(Boolean).join(' · ')) + '</small></span></label>'; };
-  const m = modal(gana ? 'Ya compraron' : 'Se enfriaron', '<p class="hint" style="margin:0 0 10px">' + (gana ? 'Aparecen en Bsale después de abrir la negociación. Las marcadas pasan a ganadas, sin crear tareas. Las que desmarcas siguen abiertas: compraron otra cosa.' : 'Las marcadas se archivan. No se borra nada: quedan en Ventas → Archivadas y se retoman si el cliente vuelve a escribir.') + '</p>' +
+  const m = modal(gana ? 'Ya compraron' : 'Se enfriaron', '<p class="hint" style="margin:0 0 10px">' + (gana ? 'Aparecen en Bsale después de abrir la negociación. Las marcadas pasan a ganadas, sin crear tareas. Las que desmarcas siguen abiertas: compraron otra cosa.' : 'Las marcadas se archivan. Las que tienen un monto alto vienen sin marcar: decide tú. No se borra nada: quedan en Ventas → Archivadas y se retoman si el cliente vuelve a escribir.') + '</p>' +
     '<div class="md-ts md-gl">' + L.map(fila).join('') + '</div><div class="md-foot"><button class="btn sec" id="grNo">Más adelante</button><button class="btn" id="grOk"></button></div>', { wide: true });
   const el = m.el, sel = () => [...el.querySelectorAll('[data-gi]:checked')].map(x => L[+x.dataset.gi]), txt = () => { const k = sel().length; el.querySelector('#grOk').textContent = gana ? (k ? 'Marcar ' + k + (k === 1 ? ' ganada' : ' ganadas') : 'Ninguna es esta venta') : 'Archivar ' + k; el.querySelector('#grOk').disabled = !gana && !k; };
   el.querySelectorAll('[data-gi]').forEach(x => x.onchange = txt); txt();
@@ -11161,7 +11587,7 @@ const TEMAS = [['claro', '☀️ Claro'], ['auto', '🌗 Automático'], ['oscuro
 function temaAplicar(){
   const t = LS.tema || 'claro', osc = t === 'oscuro' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.toggleAttribute('data-oscuro', osc);
-  const m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', osc ? '#12161F' : '#F4F5F7');
+  const m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', document.body.classList.contains('ui3') ? (osc ? '#0F6079' : '#8FBFD0') : osc ? '#12161F' : '#F4F5F7');
 }
 try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', temaAplicar); } catch(e){}
 temaAplicar();
@@ -11170,7 +11596,8 @@ temaAplicar();
 function ajustes103(){
   const p = pushInfo(), wh = (S.ext && S.ext.bsaleWh) || {}, voz = (S.ext && S.ext.voz) || {}, n62 = extNivel() >= 62, t = LS.tema || 'claro';
   let h = '<div class="card" id="ajTema"><b>🎨 Apariencia</b><div class="hint">El modo oscuro descansa la vista de noche. «Automático» sigue la configuración del teléfono.</div><div class="cb-seg" style="margin-top:8px">' + TEMAS.map(([k, l]) => '<button type="button" data-ia="tema" data-t="' + k + '" class="' + (t === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' +
-    '<div class="hint" style="margin-top:10px">Diseño</div><div class="cb-seg" style="margin-top:6px">' + [['', '⚫ Blackline'], ['v2', 'Anterior']].map(([k, l]) => '<button type="button" data-ia="disenio" data-d="' + k + '" class="' + ((LS.ui === 'v2' ? 'v2' : '') === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div></div>';
+    '<div class="hint" style="margin-top:10px">Diseño</div><div class="cb-seg" style="margin-top:6px">' + [['', '⚫ Blackline'], ['v2', 'Anterior']].map(([k, l]) => '<button type="button" data-ia="disenio" data-d="' + k + '" class="' + ((LS.ui === 'v2' ? 'v2' : '') === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' +
+    (nav4() ? '<div class="hint" style="margin-top:10px">Tarjetas. «Sólido» se lee mejor al sol y es más liviano para teléfonos lentos.</div><div class="cb-seg" style="margin-top:6px">' + [['', 'Vidrio'], ['1', 'Sólido']].map(([k, l]) => '<button type="button" data-ia="solido" data-d="' + k + '" class="' + ((LS.solido || '') === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' : '') + '</div>';
   h += '<div class="card" id="ajPuente"><b>⚡ Puente rápido (Cloudflare)</b><div class="hint">Opcional. Pega el link de tu puente de Cloudflare (el mismo de WhatsApp, sin la clave del final). Las lecturas pasan por ahí: si la planilla está ocupada, se muestra al instante la última copia buena en vez del error. Además, los WhatsApp nuevos se ven en segundos y, si respondes, la tarjeta de Tu día se cierra sola. Los cambios siempre van directo a la planilla. Vacío = como siempre.</div>' +
     '<div style="display:flex;gap:8px;margin-top:8px"><input id="ajPuenteU" type="url" inputmode="url" placeholder="https://tu-puente.workers.dev" value="' + esc(LS.puente || '') + '" style="flex:1;min-width:0"><button class="btn sm" data-ia="puente">Guardar</button></div><div class="hint" id="ajPuenteE" style="margin-top:6px"></div></div>';
   if (!n62) return h;
@@ -11192,6 +11619,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-ia]'); if (!b) return; const a = b.dataset.ia;
   try {
     if (a === 'tema'){ LS.tema = b.dataset.t; temaAplicar(); b.parentNode.querySelectorAll('button').forEach(z => z.classList.toggle('on', z === b)); return; }
+    if (a === 'solido'){ if (b.dataset.d) LS.solido = '1'; else delete LS.solido; document.body.classList.toggle('solido', !!LS.solido); b.parentNode.querySelectorAll('button').forEach(z => z.classList.toggle('on', z === b)); return; }
     if (a === 'disenio'){ if (b.dataset.d) LS.ui = b.dataset.d; else delete LS.ui; document.body.classList.toggle('ui3', LS.ui !== 'v2'); b.parentNode.querySelectorAll('button').forEach(z => z.classList.toggle('on', z === b)); nav4Pintar(); render(); return; }
     if (a === 'puente'){
       const u = (($('#ajPuenteU') || {}).value || '').trim(), out = $('#ajPuenteE');
@@ -11289,7 +11717,7 @@ if (LS.usrActivos === '1' && LS.ses){ const bs = $('nav.bottom .brand small'); i
 
 /* ---------- Resumen de cada pestaña: qué hay aquí, explicado con gráficos ---------- */
 // Colores por categoría (orden fijo, validados para daltonismo). «Otras» siempre en gris.
-const CATC = ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#6250d6'], OTRAC = '#98A2B3';
+const CATC = document.body.classList.contains('ui3') ? ['var(--s5)', 'var(--s3)', 'var(--s2)', 'var(--s4)', 'var(--s1)'] : ['#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#6250d6'], OTRAC = document.body.classList.contains('ui3') ? 'var(--s1)' : '#98A2B3';
 // Torta (dona) en SVG: cada tramo con un espacio de 2 px y su detalle al pasar el mouse.
 function donutSVG(seg, size, centro, sub, grosor){
   size = size || 108; const w = grosor || 15, r = size / 2 - Math.max(9, w / 2 + 2), c = 2 * Math.PI * r, m = size / 2, L = seg.filter(x => x.v > 0), tot = L.reduce((s, x) => s + x.v, 0);
@@ -11327,7 +11755,7 @@ function tileHTML2(x, i){
   let head = '', viz = '';
   if (x.k === 'donut'){ head = big(x.centro, x.sub ? ' ' + x.sub : ''); viz = stackHTML(x.seg); }
   else if (x.k === 'ring'){ head = big(x.centro, x.sub ? ' ' + x.sub : ''); viz = '<div class="k2-prog"><i style="width:' + Math.round(Math.min(1, x.p || 0) * 100) + '%;background:' + (x.color || 'var(--accent)') + '"></i></div>' + (x.leg ? '<div class="k2-chips">' + x.leg.map(l => '<span><i style="background:' + l.c + '"></i>' + esc(l.l) + ' <b>' + esc(String(l.t != null ? l.t : l.v)) + '</b></span>').join('') + '</div>' : ''); }
-  else if (x.k === 'bars'){ head = big(x.v, x.sub); const mx = Math.max(1, x.meta || 0, ...x.vals.map(y => y.v || 0)); viz = '<div class="k2-cols">' + (x.meta ? '<u style="bottom:calc(' + (x.meta / mx * 72).toFixed(1) + '% + 18px)"></u>' : '') + x.vals.map(y => '<span title="' + esc(y.tip || String(y.v)) + '"><i class="' + (y.hi ? 'hi' : '') + '" style="height:' + (Math.max(4, (y.v || 0) / mx * 100) * .72).toFixed(1) + '%' + (y.c ? ';background:' + y.c : '') + '"></i><em>' + esc(String(y.lab || '').slice(0, 3)) + '</em></span>').join('') + '</div>'; }
+  else if (x.k === 'bars'){ head = big(x.v, x.sub); const mx = Math.max(1, x.meta || 0, ...x.vals.map(y => y.v || 0)); viz = '<div class="k2-cols">' + (x.meta ? '<u style="bottom:calc(' + (x.meta / mx * 72).toFixed(1) + '% + 18px)"></u>' : '') + x.vals.map(y => '<span title="' + esc(y.tip || String(y.v)) + '"><i class="' + (y.hi ? 'hi' : '') + '" style="height:' + (Math.max(4, (y.v || 0) / mx * 100) * .72).toFixed(1) + '%' + (y.c ? ';background:' + y.c : '') + '"></i><em>' + esc(/\//.test(y.lab) ? y.lab : String(y.lab || '').slice(0, 3)) + '</em></span>').join('') + '</div>'; }
   else if (x.k === 'hbars'){ head = big(x.v, x.sub); viz = hbarsHTML(x.vals.slice(0, 4)); }
   else { head = big(x.v, x.sub, x.tono); viz = (x.meter != null ? '<div class="k2-prog"><i style="width:' + Math.round(Math.min(1, x.meter) * 100) + '%;background:' + (x.mc || 'var(--accent)') + '"></i></div>' : '') + (x.list && x.list.length ? '<div class="k2-li">' + x.list.map(l => '<div>' + l + '</div>').join('') + '</div>' : ''); }
   const delta = x.delta ? '<span class="k2-d ' + (x.delta.dir || '') + '">' + (x.delta.dir === 'up' ? '▲ ' : x.delta.dir === 'down' ? '▼ ' : '') + esc(x.delta.tx) + '</span>' : '';
@@ -11368,6 +11796,7 @@ const DASH = {
 function ponerDash(tab){
   if ((esPiso() || S.vistaPiso || UI2()) && tab === 'hoy') return;
   if (tab === 'tareas' && UI2()) return;
+  if (tab === 'negocios' && nav4() && S.nv === 'resumen') return;
   if (tab === 'semana' && (S.per || 'mes') !== 'semana') return;   // Mes y Año ya traen sus cifras: el calendario va primero
   if (document.querySelector('#view .pv-hero')) return;   // las portadas nuevas ya resumen la pestaña   // Tareas tiene su propia franja compacta
   const v = $('#view'); if (!v || !DASH[tab] || v.querySelector(':scope > .dsh')) return;
@@ -11480,7 +11909,7 @@ function dashProy(){
 function dashBase(){
   if (!S.base) return null;
   const C = contactos(), h = hoy(), cli = C.filter(c => c.tipo === 'Cliente'), frios = contactosFrios(), esp = esperanRespuesta();
-  const sem = [7, 6, 5, 4, 3, 2, 1, 0].map(i => { const ini = addDays(h, -7 * i - 6), fin = addDays(h, -7 * i), n = C.filter(c => c.creado && c.creado.slice(0, 10) >= ini && c.creado.slice(0, 10) <= fin).length; return { v: n, lab: i ? fmt(ini) : 'esta sem.', tip: 'Semana del ' + fmt(ini) + ': ' + n, hi: !i }; });
+  const sem = [7, 6, 5, 4, 3, 2, 1, 0].map(i => { const ini = addDays(h, -7 * i - 6), fin = addDays(h, -7 * i), n = C.filter(c => c.creado && c.creado.slice(0, 10) >= ini && c.creado.slice(0, 10) <= fin).length; return { v: n, lab: nav4() ? +ini.slice(8) + '/' + +ini.slice(5, 7) : i ? fmt(ini) : 'esta sem.', tip: 'Semana del ' + fmt(ini) + ': ' + n, hi: !i }; });
   return { ic: 'users', t: 'Resumen de contactos', intro: 'Tu base de clientes y proveedores: quién espera respuesta y a quién conviene volver a escribir.',
     head: esp.length ? { tono: 'bad', tx: '<b>' + plural(esp.length, 'cliente espera', 'clientes esperan') + ' tu respuesta</b>' + (esp[0] ? ', partiendo por ' + esc(esp[0].c.nombre || esp[0].c.email || '') : '') + '.' } : frios.length ? { tono: 'warn', tx: '<b>' + plural(frios.length, 'cliente lleva', 'clientes llevan') + ' más de 30 días sin contacto.</b> Un saludo o una invitación a una salida mantiene la relación.' } : { tono: 'ok', tx: '<b>Base al día.</b>' },
     tiles: [

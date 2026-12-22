@@ -1,7 +1,8 @@
 import re, colorsys, sys
 P = '/home/user/Organizador/index.html'
 html = open(P).read()
-css = '\n'.join(re.findall(r'<style[^>]*>(.*?)</style>', html, re.S))
+# ui5 (vidrio) trae sus propios valores oscuros en los tokens: no se convierte.
+css = '\n'.join(re.findall(r'<style(?! id="ui5")[^>]*>(.*?)</style>', html, re.S))
 css = re.sub(r'/\*.*?\*/', '', css, flags=re.S)
 
 def parse(s):
