@@ -3130,7 +3130,7 @@ body.ui3 .md-dq .btn.sm{height:40px;border-radius:20px;flex:1 1 auto;font-size:1
 body.ui3 .md-tb button.on{background:var(--ink);border-color:var(--ink);color:var(--card)}
 @media (max-width:760px){body.ui3 .gs-av{flex-wrap:wrap}body.ui3 .gs-av span{flex:1 1 calc(100% - 34px)}}
 /* Tu día: grupos que se resuelven juntos */
-.md-gl{max-height:46vh;overflow:auto;-webkit-overflow-scrolling:touch}.md-gl .md-t{min-height:44px;align-items:center}.md-gl .md-t:has(input:checked) span{text-decoration:none;color:var(--ink)}.md-gr .tx4 small{white-space:normal}
+.md-gl{max-height:46vh;overflow:auto;-webkit-overflow-scrolling:touch}.md-ctx[hidden]{display:none}.md-gl .md-t{min-height:44px;align-items:center}.md-gl .md-t:has(input:checked) span{text-decoration:none;color:var(--ink)}.md-gr .tx4 small{white-space:normal}
 .md-neg small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
 /* Pregunta rápida dentro de Hoy · Ahora */
 /* Menú «…» */
@@ -3349,6 +3349,44 @@ async function copiaPuente(){
     return j;
   } catch(_){ return null; }
 }
+/* Mensajes al instante: el puente guarda cada WhatsApp en D1 apenas llega y la app pregunta «¿qué hay de nuevo?» mientras está a la
+   vista. Sirve para saber de quién es el turno sin esperar a la planilla. Solo lectura: nunca envía mensajes. */
+const VIVO_CADA = 25000;
+const tel9 = t => { const x = String(t || '').replace(/\D/g, '').slice(-9); return x.length === 9 ? x : ''; };
+const telCto = c => c ? tel9(c.telefono) || (/^wa:/.test(c.id) ? tel9(c.id) : '') : '';
+const fechaHora = ms => { const d = new Date(ms), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()); };
+// La invitación a los 10 años y sus respuestas van aparte de las ventas (mismo criterio que la planilla).
+const RE_EV_INV = /10 a[ñn]os no pasan en vano|BL Awards|celebraci[oó]n de estos 10 a[ñn]os/i, RE_EV_TEMA = /10 anos|celebraci|aniversario|awards|invitaci|asist|confirm|evento|fiesta|de ahi somos|ahi estar|alla estar|nos vemos|cuenten? conmigo|iremos|vamos a ir/;
+const RE_EV_VENTA = /precio|valor|cuanto|cotiz|disponib|stock|talla|cuota|comprar|venden|tienen|mantencion|servicio|taller|reserv|repuesto|levo|turbo|vado|kenevo|stumpjumper|bici|ebike|e-bike|\$|retir|pago|transfer|horquilla|shock|rueda|neumatic/;
+const RE_WA_CIERRA = /\bmas adelante\b|\b(te|les?|yo) (aviso|escribo|confirmo|llamo|cuento|digo)\b|\bme comunico\b|\b(paso|voy|pasare|ire|vamos)\b.{0,30}\b(manana|rato|tarde|enseguida|altiro|camino|lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b|\bme doy una vuelta\b|\bde una vuelta\b|\b(por el momento|por ahora) no\b|\bno,? (la|las|lo|los) voy a comprar\b/;
+function vivoCierra(t){ const x = norm(t); return !/[?¿]/.test(x) && (RE_WA_CIERRA.test(x) || (/\b(gra?cias|gcs|saludos|abrazo)\b/.test(x) && x.split(/\s+/).length <= 7)); }
+function vivoDe(c){
+  const V = S.vivo && S.vivo.p, k = V && telCto(c); if (!k || !V[k]) return null;
+  if (V[k].r) return V[k].r;
+  const inv = V[k].L.some(m => RE_EV_INV.test(m.t)) || (interIdx().c.get(c.id) || []).some(i => /^🎉/.test(i.tipo || ''));
+  const deEvento = m => { if (RE_EV_INV.test(m.t)) return true; if (!inv) return false; const x = norm(m.t); return !RE_EV_VENTA.test(x) && (RE_EV_TEMA.test(x) || (m.yo ? x.length <= 40 : x.length <= 80 && !/[?¿]/.test(x))); };
+  const r = { e: '', et: '', s: '', st: '', u: '', uyo: false };
+  V[k].L.forEach(m => { if (deEvento(m)) return; const f = fechaHora(m.f); r.u = f; r.uyo = !!m.yo; if (m.yo){ r.s = f; r.st = m.t; } else if (!esCortesia(m.t) && !vivoCierra(m.t)){ r.e = f; r.et = m.t; } });
+  return V[k].r = r;
+}
+async function vivoTraer(){
+  if (!puenteApi() || S.vivoNo || S._vivoP || !S.data) return false;
+  S._vivoP = 1; const V = S.vivo = S.vivo || { hasta: 0, ids: new Set(), p: {} }; let nuevos = 0;
+  try {
+    const r = await fetch(puenteApi() + '?nuevos=' + V.hasta, { method: 'POST', body: JSON.stringify({ token: LS.token, action: 'state', ses: LS.ses || '' }) }), j = await r.json();
+    if (!j || !Array.isArray(j.m)){ if (!j || !j.sinCopia) S.vivoNo = 1; return false; }   // puente antiguo o sin D1: se sigue como siempre
+    j.m.forEach(m => { if (V.ids.has(m.id)) return; V.ids.add(m.id); const x = V.p[m.tel] = V.p[m.tel] || { L: [] }; x.L.push(m); x.L.sort((a, b) => a.f - b.f); x.r = null; nuevos++; });
+    V.hasta = j.hasta || V.hasta;
+  } catch(_){ return false; } finally { S._vivoP = 0; }
+  if (!nuevos) return false;
+  document.dispatchEvent(new CustomEvent('vivo'));
+  const a = document.activeElement, escribe = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
+  if (['ahora', 'negocios'].includes(S.tab) && !escribe && !$('#layer').innerHTML && !$('.pop-bg')) render();
+  return true;
+}
+function vivoReloj(){ clearInterval(S._vivoT); S._vivoT = setInterval(() => { if (!document.hidden) vivoTraer(); }, VIVO_CADA); vivoTraer(); }
+// Al volver de WhatsApp, tu respuesta tarda unos segundos en llegar al puente: se mira varias veces seguidas.
+document.addEventListener('visibilitychange', () => { if (document.hidden || !puenteApi()) return; [300, 3000, 8000].forEach(t => setTimeout(() => { if (!document.hidden) vivoTraer(); }, t)); });
 // Si el script está ocupado (otra tarea tiene el candado), se reintenta solo un par de veces antes de mostrar el error.
 // Es seguro reintentar: cuando falla el candado, la consulta todavía no se ejecutó.
 async function apiX(op, extra){
@@ -3362,7 +3400,7 @@ async function apiX(op, extra){
 // Nivel 2 del script Extras: recordatorios y base de contactos. Nivel 3: la base solo usa contacto@blacklinechile.cl. Nivel 4: eventos de varios días.
 function enCurso(k, fn){ S._p = S._p || {}; if (S._p[k]) return S._p[k]; const pr = Promise.resolve().then(fn).finally(() => { if (S._p[k] === pr) delete S._p[k]; }); S._p[k] = pr; return pr; }
 function extNivel(){ return S.extInactivo ? 0 : (S.ext && S.ext.nivel) || 1; }
-const APP_VER = 'v114', NIVEL_ULTIMO = 64;
+const APP_VER = 'v115', NIVEL_ULTIMO = 64;
 function necesitaActualizar(){ return !S.extInactivo && S.ext && extNivel() < NIVEL_ULTIMO; }
 let sincTimer = null;
 // Después de cambiar tareas, el script actualiza los recordatorios del calendario (en segundo plano).
@@ -3458,6 +3496,7 @@ async function load(){
     const seq = S.loadSeq = (S.loadSeq || 0) + 1, st = await stateConReintento();
     if (seq !== S.loadSeq){ S.busy = false; return; }   // llegó una consulta más nueva: esta respuesta ya no sirve
     S.data = st; LS.cache = JSON.stringify(S.data); S.offline = false; S.srvErr = ''; bandejaAplicar();
+    if (!S._vivoT && puenteApi()) vivoReloj();
     if (!S.bandejaIni){ S.bandejaIni = 1; setTimeout(bandejaEnviar, 300); }
     try { const u = LS.ultErr && JSON.parse(LS.ultErr); if (u && /^(Conexión|Cargar la planilla)/.test(u.m || '')) localStorage.removeItem('ultErr'); } catch(_){}
     const ahora = +((S.data.indicadores || {})['Nivel']) || 0;
@@ -8170,6 +8209,12 @@ function convDe(n){
     let e = '', et = '', s = ''; I.forEach(i => { const f = String(i.fecha).slice(0, 10); if (/recibido/i.test(i.tipo)){ if (!esCortesia(i.detalle) && f > e){ e = f; et = i.detalle; } } else if ((RE_CONTACTO.test(i.tipo) || /^✅ Respondido/.test(String(i.detalle))) && f > s) s = f; });
     K = e || s ? { e, et, s: s && s >= e ? s + ' 23:59' : s, st: '', g: s && s >= e ? 1 : 0, u: e > s ? e : s } : null;
   }
+  // Mensajes que ya llegaron al puente y la planilla todavía no refleja.
+  const V = vivoDe(contactoPorId(n.contacto));
+  if (V && V.u && (!K || V.u > (K.u || ''))){
+    const k0 = K || { e: '', et: '', s: '', st: '', g: 0, u: '' }, e = V.e > k0.e ? V.e : k0.e, sal = V.s > (k0.s || '');
+    K = Object.assign({}, k0, { e, et: V.e > k0.e ? V.et : k0.et, u: V.u }, sal ? { s: V.s, st: V.st, g: e > (k0.s || '') ? 1 : (k0.g || 0) + ((k0.s || '').slice(0, 10) < V.s.slice(0, 10) ? 1 : 0) } : {});
+  }
   // Lo que acabas de anotar en la app cuenta al tiro, sin esperar a la planilla.
   const loc = I.filter(i => i.hora && (/^✅ Respondido/.test(String(i.detalle)) || /^(📞|💬 Mensaje|🏪|🚵|📄|📝 Seguimiento)/.test(i.tipo))).map(i => i.fecha + ' ' + i.hora).sort().pop();
   if (loc && (!K || loc > (K.s || ''))) K = Object.assign({ e: '', et: '', st: '' }, K, { s: loc, g: K && K.e > (K.s || '') ? 1 : Math.max(1, (K && K.g) || 0) + (K && K.s && K.s.slice(0, 10) < h ? 1 : 0), u: K && K.u > loc ? K.u : loc });
@@ -9402,7 +9447,8 @@ function esperanRespuesta(){
   const ini = inicioApp();
   // «Ya respondí» se guarda en la ficha (✅ Respondido): así vale en el Mac de la tienda y en el teléfono.
   const respondioDespues = x => (interIdx().c.get(x.c.id) || []).some(i => String(i.fecha) >= String(x.g.idea.fecha).slice(0, 10) && (/^✅ Respondido/.test(String(i.detalle)) || /WhatsApp enviado|Mensaje enviado|Silenciado/.test(String(i.tipo))));
-  return contactos().filter(c => !fueraDelDia(c)).map(c => ({ c, g: agenteDe(c.id) })).filter(x => x.g.idea && (!ini || String(x.g.idea.fecha).slice(0, 10) >= ini) && R[x.c.id] !== x.g.idea.fecha + '|' + String(x.g.idea.detalle).slice(0, 24) && !respondioDespues(x)).sort((a, b) => String(a.g.idea.fecha).localeCompare(String(b.g.idea.fecha)));
+  const vivoYa = x => { const v = vivoDe(x.c); return !!(v && v.s && v.s >= v.e && v.s.slice(0, 10) >= String(x.g.idea.fecha).slice(0, 10)); };
+  return contactos().filter(c => !fueraDelDia(c)).map(c => ({ c, g: agenteDe(c.id) })).filter(x => x.g.idea && !vivoYa(x) && (!ini || String(x.g.idea.fecha).slice(0, 10) >= ini) && R[x.c.id] !== x.g.idea.fecha + '|' + String(x.g.idea.detalle).slice(0, 24) && !respondioDespues(x)).sort((a, b) => String(a.g.idea.fecha).localeCompare(String(b.g.idea.fecha)));
 }
 async function marcarRespondido(x, nota){
   const R = lsGet('respondidos', {}); R[x.c.id] = x.g.idea.fecha + '|' + String(x.g.idea.detalle).slice(0, 24); lsSet('respondidos', R);
@@ -9646,8 +9692,8 @@ function mdMarcar(id){ const r = mdHechos(); if (r.ids.indexOf(id) < 0) r.ids.pu
 // Lo que ya viste no vuelve al día siguiente: la respuesta y la negociación descansan hasta la fecha elegida, salvo que el cliente escriba de nuevo.
 // Mensajes con contenido que el cliente ha escrito desde el día f (la planilla guarda solo la fecha, sin hora).
 const mdEntrantes = (c, f) => c ? (interIdx().c.get(c.id) || []).filter(i => /recibido/i.test(i.tipo) && String(i.fecha).slice(0, 10) >= f && !esCortesia(i.detalle)).length : 0;
-function mdPausar(k, hasta){ const P = lsGet('mdPausa', {}), h = hoy(); Object.keys(P).forEach(x => { if (P[x].h <= h) delete P[x]; }); P[k.id] = { h: hasta, f: h, c: k.c ? k.c.id : '', n: mdEntrantes(k.c, h) }; lsSet('mdPausa', P); }
-function mdEnPausa(id, c){ const p = lsGet('mdPausa', {})[id]; if (!p || p.h <= hoy()) return false; return mdEntrantes(p.c && contactoPorId(p.c) || c, p.f) <= p.n; }
+function mdPausar(k, hasta){ const P = lsGet('mdPausa', {}), h = hoy(); Object.keys(P).forEach(x => { if (P[x].h <= h) delete P[x]; }); P[k.id] = { h: hasta, f: h, t: fechaHora(Date.now()), c: k.c ? k.c.id : '', n: mdEntrantes(k.c, h) }; lsSet('mdPausa', P); }
+function mdEnPausa(id, c){ const p = lsGet('mdPausa', {})[id]; if (!p || p.h <= hoy()) return false; const v = vivoDe(p.c && contactoPorId(p.c) || c); if (v && p.t && v.e > p.t) return false; return mdEntrantes(p.c && contactoPorId(p.c) || c, p.f) <= p.n; }
 // Una persona con dos fichas (mismo teléfono o mismo nombre y apellido) es una sola tarjeta.
 function claveCli(c){ const t = String(c.telefono || '').replace(/\D/g, '').slice(-9), n = norm(c.nombre).trim(); return t.length === 9 ? t : n.split(/\s+/).length > 1 && !/\d/.test(n) ? n : c.id; }
 function colaDia(){
@@ -9822,7 +9868,17 @@ function modoEnfoque(){
   // Terminaste y quieres más: entran las 5 siguientes, no toda la lista.
   const adelantar = () => { Q = colaDia(); const L = Q.resto.slice(0, 5); if (!L.length) return; mdFijarPlan(L, true); lista = L; i = 0; hechas = 0; presupuesto = 0; fase = 'cartas'; pintar(); };
   const nombre = k => k.c ? (k.c.nombre || k.c.telefono || k.c.email) : k.neg ? k.neg.n.titulo : k.tareas[0].tarea;
-  const sig = ok => { if (ok) hechas++; mdMarcar(lista[i].id); i++; pintar(); };
+  const sig = ok => { if (ok) hechas++; mdMarcar(lista[i].id); i++; vista = ''; pintar(); };
+  // Respondiste por WhatsApp con la tarjeta abierta: se cierra sola. Con tareas, o si estás escribiendo, solo se avisa.
+  let vista = '';
+  const alVivo = () => {
+    if (!document.body.contains(box)){ document.removeEventListener('vivo', alVivo); return; }
+    const k = fase === 'intro' ? null : lista[i], v = k && k.c && vivoDe(k.c); if (!v || !v.s || v.s < vista || v.e > v.s) return;
+    const q = box.querySelector('#mdQ'), hora = v.s.slice(11), el = box.querySelector('#mdVivo');
+    if (!k.tareas.length && !(q && q.value.trim())){ mdPausar(k, addDays(hoy(), 2)); toast('✓ Le escribiste a ' + nombre(k) + ' a las ' + hora + ': tarjeta lista'); sig(true); return; }
+    if (el){ el.hidden = false; el.querySelector('span').textContent = 'Le escribiste a las ' + hora + ': «' + v.st.slice(0, 120) + '»'; }
+  };
+  document.addEventListener('vivo', alVivo);
   // Cada acción: se ve al instante y se guarda detrás (si falla, avisa con «Reintentar»).
   const ejecutar = (k, acciones, txt) => guardarFondo({ guardar: async () => { const h = await mdEjecutar(k, acciones); if (txt) toast('🧠 ' + nombre(k) + ': ' + txt); return h; }, error: 'No se completó lo de ' + nombre(k), recargar: { neg: 1, base: 1, state: 1 } });
   const pintar = () => {
@@ -9839,6 +9895,7 @@ function modoEnfoque(){
     const k = lista[i], c = k.c, g = c ? agenteDe(c.id) : {}, n = k.neg && k.neg.n, tel = c ? telWA(c) : '';
     // Teléfono a la vista (también el de los chats sin ficha completa), para buscarlo en WhatsApp o en Bsale.
     const crudo = c ? String(c.telefono || (/^wa:(\+?\d{8,15})$/.exec(c.id) || [])[1] || '').replace(/[^\d+]/g, '') : '', fono = crudo ? (/^\+?56(9)(\d{4})(\d{4})$/.test(crudo) ? crudo.replace(/^\+?56(9)(\d{4})(\d{4})$/, '+56 $1 $2 $3') : crudo) : '';
+    if (!vista) vista = fechaHora(Date.now());
     const u = (k.neg && k.neg.a.turno) || {}, pasoN = u.paso || (n && !PASO_GEN.test(n.proxima || '') && n.proxima) || 'Seguimiento';
     const chips = [k.resp || u.t === 'toca' ? '<span class="md-ch r">Espera respuesta</span>' : '', n ? '<span class="md-ch n">' + esc(n.etapa) + (n.valor && !pisoLimitado() ? ' · ' + clpCorto(n.valor) : '') + '</span>' : '', k.tareas.length ? '<span class="md-ch t">' + k.tareas.length + (k.tareas.length === 1 ? ' tarea' : ' tareas') + '</span>' : ''].join('');
     box.innerHTML = '<div class="md-top"><span>' + (presupuesto ? presupuesto + ' min' : 'Foco del día') + ' · ≈ ' + minRest() + ' min restantes</span><span>' + (i + 1) + ' de ' + lista.length + '</span></div><div class="pb"><i style="width:' + (i / lista.length * 100) + '%"></i></div>' +
@@ -9849,6 +9906,7 @@ function modoEnfoque(){
         (n ? '<p class="md-neg">' + icon('deal') + '<span><b>' + esc(n.titulo) + '</b>' + (u.paso ? ' · ' + esc(u.paso) : '') + (u.m ? '<small>' + esc(u.m) + '</small>' : '') + '</span></p>' + (u.t === 'toca' && convDe(n) && convDe(n).et ? '<p class="md-ctx">' + icon('chat') + '<span>«' + esc(convDe(n).et) + '»</span></p>' : '') : '') +
         (k.resp ? '<details class="md-idea"><summary>Idea de respuesta del Cerebro</summary><textarea id="mfT" rows="3">' + esc(k.resp.g.idea.detalle) + '</textarea>' + (tel ? '<button class="btn sm sec" id="mfWA">' + icon('chat') + ' Enviar por WhatsApp</button>' : '') + '</details>' : '') +
         (k.tareas.length ? '<div class="md-ts">' + k.tareas.map(t => '<label class="md-t"><input type="checkbox" data-mdt="' + t.row + '"><span>' + esc(t.tarea) + '<small' + (t.limite && t.limite < hoy() ? ' class="bad"' : '') + '>' + esc(t.limite ? fmtRel(t.limite) : 'sin fecha') + '</small></span></label>').join('') + '<div class="md-tip">Marca las que ya están hechas.</div></div>' : '') +
+        '<p class="md-ctx" id="mdVivo" hidden>' + icon('check') + '<span></span></p>' +
         '<textarea id="mdQ" class="md-q" rows="2" placeholder="¿Qué pasó? Ej.: «ya le respondí, las bicis ya están en la tienda» · «no va a comprar, quitar» · «viene el sábado a probarla»"></textarea>' +
         '<div class="md-acts">' +
           (k.resp ? '<button data-md="resp">' + icon('check') + 'Ya respondí</button>' : '') +
@@ -11101,7 +11159,7 @@ function ajustes103(){
   const p = pushInfo(), wh = (S.ext && S.ext.bsaleWh) || {}, voz = (S.ext && S.ext.voz) || {}, n62 = extNivel() >= 62, t = LS.tema || 'claro';
   let h = '<div class="card" id="ajTema"><b>🎨 Apariencia</b><div class="hint">El modo oscuro descansa la vista de noche. «Automático» sigue la configuración del teléfono.</div><div class="cb-seg" style="margin-top:8px">' + TEMAS.map(([k, l]) => '<button type="button" data-ia="tema" data-t="' + k + '" class="' + (t === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div>' +
     '<div class="hint" style="margin-top:10px">Diseño</div><div class="cb-seg" style="margin-top:6px">' + [['', '⚫ Blackline'], ['v2', 'Anterior']].map(([k, l]) => '<button type="button" data-ia="disenio" data-d="' + k + '" class="' + ((LS.ui === 'v2' ? 'v2' : '') === k ? 'on' : '') + '">' + l + '</button>').join('') + '</div></div>';
-  h += '<div class="card" id="ajPuente"><b>⚡ Puente rápido (Cloudflare)</b><div class="hint">Opcional. Pega el link de tu puente de Cloudflare (el mismo de WhatsApp, sin la clave del final). Las lecturas pasan por ahí: si la planilla está ocupada, se muestra al instante la última copia buena en vez del error. Los cambios siempre van directo a la planilla. Vacío = como siempre.</div>' +
+  h += '<div class="card" id="ajPuente"><b>⚡ Puente rápido (Cloudflare)</b><div class="hint">Opcional. Pega el link de tu puente de Cloudflare (el mismo de WhatsApp, sin la clave del final). Las lecturas pasan por ahí: si la planilla está ocupada, se muestra al instante la última copia buena en vez del error. Además, los WhatsApp nuevos se ven en segundos y, si respondes, la tarjeta de Tu día se cierra sola. Los cambios siempre van directo a la planilla. Vacío = como siempre.</div>' +
     '<div style="display:flex;gap:8px;margin-top:8px"><input id="ajPuenteU" type="url" inputmode="url" placeholder="https://tu-puente.workers.dev" value="' + esc(LS.puente || '') + '" style="flex:1;min-width:0"><button class="btn sm" data-ia="puente">Guardar</button></div><div class="hint" id="ajPuenteE" style="margin-top:6px"></div></div>';
   if (!n62) return h;
   h += '<div class="card" id="ajBsWh"><b>⚡ Bsale en tiempo real</b><div class="hint">' + (wh.ultimo ? 'Conectado: último aviso de Bsale ' + esc(fmtRel(String(wh.ultimo).slice(0, 10)).toLowerCase()) + ' a las ' + esc(new Date(wh.ultimo).toTimeString().slice(0, 5)) + '. Ventas, stock y «llegó lo que esperaba» se actualizan en 1–2 minutos.'
@@ -11129,8 +11187,8 @@ document.addEventListener('click', async e => {
       if (!/^https:\/\//.test(u)){ out.textContent = 'El link debe empezar con https://'; return; }
       if (LS.url && u.indexOf(LS.url) === 0){ out.textContent = 'Ese es el link de la planilla, no el del puente.'; return; }
       const prev = LS.puente; LS.puente = u.replace(/\/+$/, ''); out.innerHTML = '<span class="spin"></span>Probando…';
-      try { const r = await fetch(puenteApi()); const j = await r.json(); if (!j || j.puente !== 'api') throw new Error('x');
-        out.innerHTML = '✓ Conectado' + (j.d1 ? ' con copia rápida (D1).' : '. Falta enlazar la base D1 con el nombre <b>DB</b> para la copia rápida (por ahora solo pasa directo).'); }
+      try { const r = await fetch(puenteApi()); const j = await r.json(); if (!j || j.puente !== 'api') throw new Error('x'); S.vivoNo = 0; if (j.d1 && j.v >= 2) load();
+        out.innerHTML = '✓ Conectado' + (j.d1 ? (j.v >= 2 ? ' con copia rápida y mensajes al instante.' : ' con copia rápida (D1). Para ver los mensajes al instante, pega el código nuevo del puente en Cloudflare.') : '. Falta enlazar la base D1 con el nombre <b>DB</b> para la copia rápida (por ahora solo pasa directo).'); }
       catch(_){ if (prev) LS.puente = prev; else delete LS.puente; out.textContent = '✗ No responde como puente. ¿Pegaste el código nuevo del puente en Cloudflare?'; }
       return; }
     if (a === 'pushon') return pushActivar(b);
@@ -11675,7 +11733,9 @@ async function chatTab(c, box, forzar){
     catch(e){ box.innerHTML = '<div class="empty">No se pudo cargar el chat' + (e.message === 'respuesta' ? ' (el script tardó demasiado o está ocupado recibiendo mensajes)' : ': ' + esc(e.message)) + '.</div><div class="btns"><button class="btn sec" id="chRetry">↻ Reintentar</button></div>'; $('#chRetry').onclick = () => chatTab(c, box, true); return; }
     if (!document.body.contains(box) || (pane && S.chatSel !== c.id)) return;
   }
-  const r = S.chatC[c.id].r, L = (r.mensajes || []).filter(m => !/^\[(edit|errors|revoke|reaction|unsupported|system)\]$/.test(m.t));
+  const r = S.chatC[c.id].r, base = r.mensajes || [], ya = new Set(base.map(m => m.f + '|' + (m.yo ? 1 : 0) + '|' + String(m.t).slice(0, 60))), vk = S.vivo && S.vivo.p[telCto(c)];
+  const frescos = vk ? vk.L.map(m => ({ f: fechaHora(m.f), yo: !!m.yo, t: m.t, tipo: m.tipo })).filter(m => !ya.has(m.f + '|' + (m.yo ? 1 : 0) + '|' + m.t.slice(0, 60))) : [];
+  const L = (frescos.length ? base.concat(frescos).sort((a, b) => a.f < b.f ? -1 : a.f > b.f ? 1 : 0) : base).filter(m => !/^\[(edit|errors|revoke|reaction|unsupported|system)\]$/.test(m.t));
   const hora = f => String(f).slice(11, 16), dia = f => String(f).slice(0, 10);
   const diaTxt = d => d === hoy() ? 'Hoy' : fmtLong(d);
   let html = '<div class="chatbar"><span class="wsub" style="flex:1">' + (L.length ? (r.total || L.length).toLocaleString('es-CL') + ' mensajes · desde ' + esc(fmtLong(dia(L[0].f))) + (r.total > L.length ? ' (se muestran los últimos ' + L.length + ')' : '') : '') + '</span><button class="btn sm sec" id="chRef">↻</button></div>';

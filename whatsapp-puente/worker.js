@@ -38,7 +38,7 @@ export default {
         const txt = env.URL_KEY && !url.pathname.split('/').includes(env.URL_KEY)
           ? '✗ La clave al final del link no coincide con la variable URL_KEY de Cloudflare (revisa mayúsculas y espacios).'
           : await probar(env);
-        return new Response('Prueba del puente (versión 2026-12-09)\n\n' + txt, { status: 200, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+        return new Response('Prueba del puente (versión 2026-12-22)\n\n' + txt, { status: 200, headers: { 'content-type': 'text/plain; charset=utf-8' } });
       }
       return new Response('Organizador BlackLine: puente de WhatsApp activo ✓', { status: 200 });
     }
@@ -67,8 +67,11 @@ export default {
     // Se reenvía a la planilla y se espera hasta 15 s. Si la planilla rechaza el aviso, se responde con error
     // para que Meta lo vuelva a enviar más tarde (reintenta por días): así no se pierden mensajes ni el historial.
     // Si la planilla tarda más, se responde «ok» y el reenvío sigue en segundo plano.
+    // Con la base D1 enlazada, además queda una copia propia: la app ve el mensaje en segundos y, si la planilla falla, se reintenta.
+    const copia = msgGuardar(env, payload, cuerpo);
     const envio = reenviar(env, payload);
-    ctx.waitUntil(envio);
+    ctx.waitUntil(Promise.all([envio, copia]).then(([ok, id]) => ok && id ? msgEntregado(env, id) : null));
+    ctx.waitUntil(msgReintentar(env));
     const res = await Promise.race([envio, new Promise(r => setTimeout(() => r('lento'), 15000))]);
     if (res === false) return new Response('la planilla no aceptó el aviso; reintentar', { status: 503 });
     return new Response('ok', { status: 200 });
@@ -224,16 +227,17 @@ const API_OCUPADO = /bloqueo|lock|candado|ocupad|timeout|tiempo|service|servicio
 async function rutaApi(req, env, ctx, url) {
   const resp = (cuerpo, extra) => new Response(cuerpo, { status: 200, headers: Object.assign({ 'content-type': 'application/json; charset=utf-8' }, API_CORS, extra || {}) });
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: API_CORS });
-  if (req.method === 'GET') return resp(JSON.stringify({ ok: true, puente: 'api', d1: !!env.DB }));
+  if (req.method === 'GET') return resp(JSON.stringify({ ok: true, puente: 'api', d1: !!env.DB, v: 2 }));
   if (req.method !== 'POST') return new Response('método no permitido', { status: 405, headers: API_CORS });
   if (!env.APPS_SCRIPT_URL) return resp(JSON.stringify({ ok: false, error: 'Falta APPS_SCRIPT_URL en Cloudflare' }));
   const cuerpo = await req.text();
   let b = null; try { b = JSON.parse(cuerpo); } catch (e) {}
   const guardar = !!env.DB && API_LECTURA(b);
   const k = guardar ? await huella(cuerpo) : '';
-  if (guardar) await apiTabla(env);
+  if (guardar) await apiTabla(env).catch(e => console.log('D1: ' + e.message));
+  if (url.searchParams.has('nuevos')) return msgNuevos(env, ctx, b, k, url, resp);
   if (guardar && url.searchParams.get('cache') === '1') {
-    const c = await apiLeer(env, k);
+    const c = await apiLeer(env, k).catch(() => null);
     return c ? resp(c.v, { 'x-cache-t': String(c.t) }) : resp(JSON.stringify({ ok: false, error: 'sin copia', sinCopia: true }));
   }
   let txt = '', j = null, red = false;
@@ -243,7 +247,7 @@ async function rutaApi(req, env, ctx, url) {
     if (j && j.ok) ctx.waitUntil(apiGuardar(env, k, txt).catch(e => console.log('D1: ' + e.message)));
     else if (red || !j || API_OCUPADO.test(String(j.error || ''))) {
       // Apps Script ocupado o caído: se entrega la última copia buena (la app la marca como «copia de hh:mm»).
-      const c = await apiLeer(env, k);
+      const c = await apiLeer(env, k).catch(() => null);
       if (c) return resp(c.v, { 'x-cache-t': String(c.t) });
     } else if (j && j.sesion === false) ctx.waitUntil(env.DB.prepare('DELETE FROM api_cache WHERE k = ?').bind(k).run());
   }
@@ -273,4 +277,94 @@ async function apiGuardar(env, k, v) {
   await env.DB.prepare('INSERT OR REPLACE INTO api_cache (k, v, h, t) VALUES (?, ?, ?, ?)').bind(k, gz, h, Date.now()).run();
   // Limpieza ocasional de copias viejas (sesiones cerradas, claves cambiadas).
   if (Math.random() < 0.02) await env.DB.prepare('DELETE FROM api_cache WHERE t < ?').bind(Date.now() - 30 * 864e5).run();
+}
+
+/* ---------- Mensajes al instante (etapa 3: Cloudflare D1 como copia propia de WhatsApp) ----------
+ * Cada mensaje queda en D1 apenas llega, sin esperar a la planilla:
+ *  - tabla «mensajes»: la app pregunta «¿qué hay de nuevo?» (POST /api?nuevos=<ms>) y lo ve en segundos.
+ *  - tabla «pendientes»: el aviso completo, hasta que la planilla confirma que lo guardó. Si falló, se reintenta solo.
+ * Solo recibe y guarda: nunca envía mensajes a nadie. Nada de esto puede frenar el paso a la planilla: si D1 falla
+ * o llega a su límite diario, se anota en el registro y todo sigue como antes.
+ * Permiso de lectura: quien pregunta debe enviar la misma consulta «state» que la planilla aceptó hace menos de un día.
+ */
+const MSG_RUIDO = /^(edit|errors|revoke|reaction|unsupported|system|request_welcome|ephemeral)$/, MSG_DIAS = 120;
+let msgTablaLista = false;
+async function msgTabla(env) {
+  if (msgTablaLista) return;
+  await env.DB.batch([
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS mensajes (id TEXT PRIMARY KEY, tel TEXT, f INTEGER, yo INTEGER, t TEXT, tipo TEXT, nom TEXT, llego INTEGER) WITHOUT ROWID'),
+    env.DB.prepare('CREATE INDEX IF NOT EXISTS mensajes_llego ON mensajes (llego)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS pendientes (id INTEGER PRIMARY KEY AUTOINCREMENT, cuerpo TEXT, t INTEGER, n INTEGER DEFAULT 0)')
+  ]);
+  msgTablaLista = true;
+}
+const msgTel = x => { if (Array.isArray(x)) x = x[0]; return String((x && x.phone_number) || x || '').replace(/\D/g, '').slice(-9); };
+function msgTexto(m) {
+  if (m.text && m.text.body) return m.text.body;
+  if (m.button && m.button.text) return m.button.text;
+  if (m.interactive) { const r = m.interactive.button_reply || m.interactive.list_reply; if (r) return r.title; }
+  const media = m[m.type] || {};
+  return media.caption || '[' + (m.type || 'mensaje') + ']';
+}
+// Saca los mensajes del aviso (formato de Meta o de Telnyx). El historial antiguo no se copia: ya está en la planilla.
+function msgExtraer(p) {
+  const L = [], add = (m, yo, tel, nom) => { if (m && m.id && tel.length === 9 && !MSG_RUIDO.test(String(m.type || ''))) L.push({ id: String(m.id), tel, f: (+m.timestamp || 0) * 1000 || Date.now(), yo: yo ? 1 : 0, t: String(msgTexto(m)).slice(0, 1000), tipo: String(m.type || ''), nom: yo ? '' : String(nom || '').slice(0, 80) }); };
+  for (const en of (Array.isArray(p && p.entry) ? p.entry : [])) for (const ch of en.changes || []) {
+    if (ch.field === 'history') continue;
+    const v = ch.value || {}, propio = msgTel(v.metadata && v.metadata.display_phone_number), nombres = {};
+    for (const c of v.contacts || []) if (c.wa_id) nombres[msgTel(c.wa_id)] = (c.profile && c.profile.name) || '';
+    for (const m of v.messages || []) { const yo = ch.field === 'smb_message_echoes' || (!!propio && msgTel(m.from) === propio), tel = msgTel(yo ? m.to : m.from); add(m, yo, tel, nombres[tel]); }
+    for (const m of v.message_echoes || []) add(m, true, msgTel(m.to));
+  }
+  const d = p && p.data, ev = String((d && d.event_type) || '');
+  if (ev === 'message.received' || ev === 'message.echo') {
+    const pl = d.payload || {}, c = pl.body || {}, yo = ev === 'message.echo' || pl.direction === 'outbound';
+    const m = Object.assign({}, c, { id: c.foreign_id || pl.id || c.id, type: c.type || (pl.text ? 'text' : ''), timestamp: c.timestamp || Math.floor((Date.parse(pl.received_at || d.occurred_at || '') || Date.now()) / 1000) });
+    if (!m.text && pl.text) m.text = { body: pl.text };
+    add(m, yo, msgTel(yo ? pl.to : pl.from), pl.from && (pl.from.name || pl.from.profile_name));
+  }
+  return L;
+}
+// Devuelve el número del aviso guardado en «pendientes» (0 si no se guardó).
+async function msgGuardar(env, payload, cuerpo) {
+  if (!env.DB) return 0;
+  try {
+    await msgTabla(env);
+    const L = msgExtraer(payload), t = Date.now(); if (!L.length) return 0;
+    const ord = L.map(m => env.DB.prepare('INSERT OR IGNORE INTO mensajes (id, tel, f, yo, t, tipo, nom, llego) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(m.id, m.tel, m.f, m.yo, m.t, m.tipo, m.nom, t));
+    if (cuerpo.length < 500000) ord.push(env.DB.prepare('INSERT INTO pendientes (cuerpo, t) VALUES (?, ?)').bind(cuerpo, t + 180000));   // 3 min de gracia para el envío normal
+    const r = await env.DB.batch(ord);
+    if (Math.random() < 0.01) await env.DB.prepare('DELETE FROM mensajes WHERE llego < ?').bind(t - MSG_DIAS * 864e5).run();
+    return cuerpo.length < 500000 ? +r[r.length - 1].meta.last_row_id || 0 : 0;
+  } catch (e) { console.log('D1 mensajes: ' + e.message); return 0; }
+}
+async function msgEntregado(env, id) { try { await env.DB.prepare('DELETE FROM pendientes WHERE id = ?').bind(id).run(); } catch (e) { console.log('D1 pendientes: ' + e.message); } }
+// Avisos que la planilla no confirmó: se reenvían de a dos, esperando cada vez más entre intentos. La planilla ignora los repetidos.
+async function msgReintentar(env) {
+  if (!env.DB) return;
+  try {
+    await msgTabla(env);
+    const r = await env.DB.prepare('SELECT id, cuerpo, n FROM pendientes WHERE t < ? ORDER BY t LIMIT 2').bind(Date.now()).all();
+    for (const f of r.results || []) {
+      if (f.n >= 30) { await msgEntregado(env, f.id); continue; }
+      // Se aparta antes de enviar, para que otra visita simultánea no lo mande también.
+      const mio = await env.DB.prepare('UPDATE pendientes SET n = n + 1, t = ? WHERE id = ? AND n = ?').bind(Date.now() + Math.min(60, 3 * (f.n + 1)) * 60000, f.id, f.n).run();
+      if (mio.meta.changes && await reenviar(env, JSON.parse(f.cuerpo))) await msgEntregado(env, f.id);
+    }
+  } catch (e) { console.log('D1 reintento: ' + e.message); }
+}
+async function msgNuevos(env, ctx, b, k, url, resp) {
+  const no = (error, extra) => resp(JSON.stringify(Object.assign({ ok: false, error }, extra || {})));
+  if (!env.DB) return no('sin D1');
+  if (!k || !b || b.action !== 'state') return no('consulta inválida');
+  try {
+    await msgTabla(env);
+    const pase = await env.DB.prepare('SELECT t FROM api_cache WHERE k = ?').bind(k).first();
+    if (!pase || Date.now() - pase.t > 864e5) return no('sin permiso', { sinCopia: true });
+    const ahora = Date.now(), desde = Math.max(+url.searchParams.get('nuevos') || 0, ahora - 3 * 864e5);
+    const r = await env.DB.prepare('SELECT id, tel, f, yo, t, tipo, nom, llego FROM mensajes WHERE llego > ? ORDER BY llego LIMIT 1000').bind(desde).all();
+    const L = r.results || [];
+    ctx.waitUntil(msgReintentar(env));
+    return resp(JSON.stringify({ ok: true, hasta: L.length ? L[L.length - 1].llego : desde, m: L.map(({ llego, ...m }) => m) }));
+  } catch (e) { console.log('D1 nuevos: ' + e.message); return no('D1: ' + e.message); }
 }

@@ -238,6 +238,15 @@ Todas requieren la clave del puente (`URL_KEY`) en la ruta o como `?k=`.
 1. Pega el código nuevo de `whatsapp-puente/worker.js` en tu Worker de Cloudflare y pulsa **Deploy**.
 2. En Cloudflare, ve a **Storage & Databases → D1 → Create database**. Nómbrala `organizador` (plan gratis).
 3. Vuelve a tu Worker y entra en **Settings → Bindings → Add → D1 database**. En *Variable name* escribe `DB` y elige la base `organizador`. Guarda.
-4. En la app, entra en **Ajustes → ⚡ Puente rápido**, pega el link de tu puente (`https://….workers.dev`, sin la clave del final) y pulsa **Guardar**. Debe decir «✓ Conectado con copia rápida (D1)».
+4. En la app, entra en **Ajustes → ⚡ Puente rápido**, pega el link de tu puente (`https://….workers.dev`, sin la clave del final) y pulsa **Guardar**. Debe decir «✓ Conectado con copia rápida y mensajes al instante».
 
 Para desactivarlo, borra el link en Ajustes y guarda.
+
+### Mensajes al instante (v115)
+Con el mismo D1, el puente guarda cada WhatsApp apenas llega (las tablas se crean solas):
+- **`mensajes`**: la app pregunta cada 25 s, y al volver de WhatsApp, qué hay de nuevo (`POST /api?nuevos=<ms>`). Así el turno cambia en segundos: si respondiste, la tarjeta de Tu día se cierra sola; si un cliente escribe, entra. No escribe nada en la planilla.
+- **`pendientes`**: cada aviso queda aquí hasta que la planilla confirma que lo guardó. Si falló, el puente lo reintenta (a los 3 min y cada vez más espaciado). La planilla ignora los repetidos.
+- **Permiso:** solo responde a quien envía la misma consulta que la planilla aceptó hace menos de un día.
+- **Celebración 10 años:** la invitación y sus respuestas no cambian el turno.
+- **Retención:** 120 días. El historial completo sigue en la planilla.
+- **Límites del plan gratis:** 100.000 filas escritas y 5 millones leídas al día. Un mensaje usa unas 5 escrituras. Si se llega al límite, D1 rechaza consultas hasta las 00:00 UTC y todo sigue por la planilla.
