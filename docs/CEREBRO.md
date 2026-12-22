@@ -51,6 +51,23 @@ Pregúntale también a tu representante de Specialized si el B2B tiene una expor
 
 En Inicio → **Fuentes**, pega el link de cualquier Google Sheet tuyo: metas, proveedores, lista de precios, la planilla que aún no compartes. Agrega una línea de qué contiene. El Copiloto la busca cuando le preguntas, y el plan del día la tiene en cuenta.
 
+## Tu día realizable (nivel 64, v114)
+
+Una negociación abierta no es una tarea. Cada una tiene un **turno** y solo las dos primeras llegan a Tu día:
+
+| Turno | Cuándo | Dónde se ve |
+|---|---|---|
+| Te espera | El cliente escribió algo con contenido y nadie le contestó (hasta 10 días) | Tu día |
+| Seguimiento | Venció un paso que anotaste, o pasaron 3, 8 y 18 días sin respuesta (4 días si es una consulta sin valor) | Tu día |
+| En espera | Le toca al cliente o hay fecha futura | Ventas |
+| Dormida | Ya se insistió, o lleva semanas quieta | Tarjeta «se enfriaron»: se archivan juntas |
+| Ya compró | Aparece en Bsale | Tarjeta «ya compraron»: se marcan ganadas juntas |
+
+- **Cupo:** 12 tarjetas. Al empezar queda fijo; terminar no trae más. Solo entra quien escribe después o algo urgente nuevo.
+- **Orden:** respuesta pendiente, luego probabilidad × valor, tareas por importancia del revisor.
+- **Conversación completa:** `ex_convTodas_` resume toda la hoja Interacciones (antes la app veía solo las últimas 1.500).
+- **Skill «Prioridad de negociaciones»:** cada noche lee por lotes solo las conversaciones que cambiaron y deja turno, acción, fecha y probabilidad en la hoja «Prioridad negociaciones». No modifica las negociaciones. La app usa esa lectura mientras no haya mensajes nuevos. Modelo: propiedad `PRIORIDAD_MODELO`.
+
 ## Sin repetidos ni pérdidas (nivel 63)
 
 - **Tareas:** antes de crear una, el agente la compara con las abiertas, las ya hechas o descartadas (45 días) y el próximo paso de la negociación. Compara intención y producto, no solo las palabras. Si el cliente vuelve a escribir, puede crearla de nuevo.

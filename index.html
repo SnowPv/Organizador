@@ -3129,6 +3129,9 @@ body.ui3 .dq-b{height:32px;border-radius:16px;background:var(--card);border:1px 
 body.ui3 .md-dq .btn.sm{height:40px;border-radius:20px;flex:1 1 auto;font-size:15px;white-space:nowrap;padding:0 12px}
 body.ui3 .md-tb button.on{background:var(--ink);border-color:var(--ink);color:var(--card)}
 @media (max-width:760px){body.ui3 .gs-av{flex-wrap:wrap}body.ui3 .gs-av span{flex:1 1 calc(100% - 34px)}}
+/* Tu día: grupos que se resuelven juntos */
+.md-gl{max-height:46vh;overflow:auto;-webkit-overflow-scrolling:touch}.md-gl .md-t{min-height:44px;align-items:center}.md-gl .md-t:has(input:checked) span{text-decoration:none;color:var(--ink)}.md-gr .tx4 small{white-space:normal}
+.md-neg small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
 /* Pregunta rápida dentro de Hoy · Ahora */
 /* Menú «…» */
 body.ui3 .oc4{display:none!important}
@@ -3359,7 +3362,7 @@ async function apiX(op, extra){
 // Nivel 2 del script Extras: recordatorios y base de contactos. Nivel 3: la base solo usa contacto@blacklinechile.cl. Nivel 4: eventos de varios días.
 function enCurso(k, fn){ S._p = S._p || {}; if (S._p[k]) return S._p[k]; const pr = Promise.resolve().then(fn).finally(() => { if (S._p[k] === pr) delete S._p[k]; }); S._p[k] = pr; return pr; }
 function extNivel(){ return S.extInactivo ? 0 : (S.ext && S.ext.nivel) || 1; }
-const APP_VER = 'v113', NIVEL_ULTIMO = 63;
+const APP_VER = 'v114', NIVEL_ULTIMO = 64;
 function necesitaActualizar(){ return !S.extInactivo && S.ext && extNivel() < NIVEL_ULTIMO; }
 let sincTimer = null;
 // Después de cambiar tareas, el script actualiza los recordatorios del calendario (en segundo plano).
@@ -3386,7 +3389,7 @@ function guardarFondo(o){
 // Nota local (aparece al tiro en la ficha); la definitiva llega al releer la planilla.
 function notaLocal(id, tipo, detalle, neg){
   const b = S.base; if (!b) return () => {};
-  const I = b.interacciones = b.interacciones || [], x = { fecha: hoy(), id: id || '', tipo, detalle, neg: neg || '', link: '' };
+  const I = b.interacciones = b.interacciones || [], x = { fecha: hoy(), hora: new Date().toTimeString().slice(0, 5), id: id || '', tipo, detalle, neg: neg || '', link: '' };
   I.push(x); S._intX = null;
   const c = contactoPorId(id); if (c) c.ultima = hoy();
   return () => { const k = I.indexOf(x); if (k >= 0) I.splice(k, 1); S._intX = null; };
@@ -3962,7 +3965,7 @@ function viewAhora(){
   const D = datosHoy(), h = D.h, hhmm = new Date().toTimeString().slice(0, 5), jefe = !esPiso();
   if (jefe && bsvListo() && !S.bsv && !S._bsvPend) loadBsv().then(() => { if (S.tab === 'ahora' && !$('#layer').innerHTML && !$('.pop-bg')) render(); });
   let Q = null; try { Q = colaDia(); } catch(e){}
-  const n = Q ? Q.cartas.length : D.resp.length + D.hacer.length, min = Q ? Q.cartas.reduce((s, k) => s + (k.min || 0), 0) : 0;
+  const n = Q ? Q.foco.length : D.resp.length + D.hacer.length, min = Q ? Q.foco.reduce((s, k) => s + (k.min || 0), 0) : 0;
   const tot = D.resp.length + D.rh + D.hacer.length + D.hechas.length, hecho = D.rh + D.hechas.length;
   const evF = D.ev.filter(e => e.todoElDia || !e.fin || e.fin > hhmm), prox = evF.find(e => !e.todoElDia);
   const rv = revisor(), rvC = rv && rv.fecha && diffDays(rv.fecha, h) <= 1 ? (rv.cerradas || []).length : 0;
@@ -3974,7 +3977,7 @@ function viewAhora(){
   html += revDudasHTML();
   if (jefe && necesitaActualizar()) html = '<button class="row4 upd4" id="a4Upd"><span class="ic4">' + icon('refresh') + '</span><span class="tx4"><b>Nueva versión del script</b><small>' + esc(novedadScript()) + '</small></span>' + icon('chev') + '</button>' + html;
   const st = (k, v, t, mal) => '<button class="a4-st' + (mal && v ? ' mal' : '') + '" data-a4="' + k + '"><b>' + v + '</b><span>' + t + '</span></button>';
-  html += '<div class="a4-sts">' + st('resp', D.resp.length, 'Esperan', 1) + st('tareas', D.venc.length || D.hacer.length, D.venc.length ? 'Atrasadas' : 'Tareas', D.venc.length) + st('neg', D.negs.length, 'Negocios') + st('agenda', evF.length, 'Eventos') + '</div>';
+  html += '<div class="a4-sts">' + st('resp', D.resp.length, 'Esperan', 1) + st('tareas', D.venc.length || D.hacer.length, D.venc.length ? 'Atrasadas' : 'Tareas', D.venc.length) + st('neg', Q ? Q.foco.filter(k => k.neg).length : D.negs.length, 'Negocios') + st('agenda', evF.length, 'Eventos') + '</div>';
   if (jefe) html += ventas4HTML();
   html += '<div class="a4-wx">' + hyWx() + '</div>';
   if (jefe) html += '<div class="chips4"><button data-a4x="prod">' + icon('box') + 'Producto</button><button data-a4x="fz">' + icon('chart') + 'Fuentes</button><button data-a4x="plan">' + icon('spark') + 'Plan de la semana</button><button data-a4x="stats">' + icon('trophy') + 'Logros</button></div>';
@@ -4536,7 +4539,7 @@ function noticiasHome(){
 // Texto corto de lo que trae la versión nueva del script (el banner de actualización del Inicio).
 function novedadScript(){
   const n = extNivel();
-  return n >= 62 ? 'Menos repetidos: el Cerebro ya no crea dos veces la misma tarea ni pregunta lo que ya contestaste. Si falla la clave o el saldo, los chats quedan en espera y se recuperan solos. Y puedes preguntar tu inventario por marca, aro o talla.' : n >= 61 ? 'Bsale en tiempo real, analista de ventas semanal, Voz Blackline, asesor experto para el Cerebro, modo oscuro y gestos en Tu día.' : n >= 60 ? 'Revisor de tareas: cada noche cierra lo que ya se resolvió, archiva lo que no aplica y ordena Tu día por importancia (todo con Deshacer). Además: reglas que aprende el Cerebro, tope de gasto de la IA y conexión con Canva.' : n >= 59 ? 'Empezar mi día ya no se traba: mientras el Cerebro piensa, la app puede seguir guardando (adiós al error del «candado»).' : n >= 58 ? 'Piso de venta ahora ve todo: ventas, costos, proveedores, Inicio, Compras y Cerebro.' : n >= 57 ? 'El Cerebro funciona también en la cuenta Piso de venta.' : n >= 56 ? 'Aviso cuando la hoja Tareas se llena y botón para liberar espacio (las hechas pasan a «Tareas archivadas»).' : n >= 55 ? 'Tu día limpia solo lo que no necesita de ti (tareas repetidas, viejas o de contactos cerrados) y se adapta al tiempo que tienes.' : n >= 54 ? 'Tu día renovado: una tarjeta por cliente, el Cerebro ejecuta lo que escribes en «¿Qué pasó?», silenciar contactos y el equipo y proveedores fuera de Hoy.' : n >= 53 ? 'La app abre más rápido: carga todo en una sola consulta al script en vez de siete.' : n >= 52 ? 'El Estudio investiga en la web (lanzamiento, prensa y ficha oficial) y escribe con el modelo experto; cada lámina recibe la foto oficial que corresponde.' : n >= 51 ? 'Redes renovado: Instagram en vivo con tus fotos reales, y el Estudio investiga la ficha oficial, las fotos del modelo y la prensa antes de crear una pieza.' : n >= 50 ? 'Noticias con su foto y link original.' : n >= 49 ? 'Guardar notas y mover negociaciones es más rápido: el script actualiza solo el contacto afectado.' : n >= 48 ? 'Recompra de consumibles: la app detecta quién debería cambiar pastillas, cadena o cubiertas según sus compras en Bsale, con el stock para ofrecer y el mensaje listo (Contactos → Campañas).' : n >= 47 ? 'La revisión de los 30 días sugiere los accesorios que el cliente no compró (asesoría, sin descuentos).' : n >= 46 ? 'Cada negociación tiene su lista de productos (desde Bsale o a mano) con precios, costo, ganancia y margen; el Cerebro también los puede agregar.' : n >= 45 ? 'Los contactos internos (Blackline Servicio Técnico, el equipo) ya no generan tareas, negociaciones ni «espera respuesta».' : n >= 44 ? 'El Cerebro responde más rápido (busca en varias fuentes a la vez y tiene un tope de tiempo) y no deja a la app esperando tanto.' : n >= 43 ? 'El Cerebro confirma en el catálogo de Andes Industrial si un repuesto Shimano o Continental existe en el distribuidor.' : n >= 42 ? 'El Cerebro entiende mejor el ciclismo (Di2, AXS, modelos) y busca opciones de compra cuando una tarea es conseguir un repuesto.' : n >= 41 ? 'Proveedores fuera del pipeline (el agente ya no les abre negociaciones) y el Cerebro puede agregar contactos nuevos cuando le dictas.' : n >= 40 ? 'Empezar de cero: la fecha de inicio se guarda en el script y la ven todos los equipos (Admin y Piso de venta).' : n >= 39 ? 'Ahora hay dos cuentas con contraseña: Admin (todo, como siempre) y Piso de venta (parte en un Hoy nuevo, sin cifras de la tienda). Créalas en ⚙️ Ajustes → Usuarios.' : n >= 38 ? 'La app ahora tiene un solo Cerebro con 9 skills (en vez de agentes sueltos): mira qué hace solo, cuánto gasta y paúsalo en la pestaña Cerebro.' : n >= 36 ? 'Las tareas automáticas ya no bloquean la app (por ejemplo, la lectura de ventas de Bsale).' : n >= 35 ? 'Cuando un cliente con negociación abierta compra en Bsale, la app te propone marcarla como ganada.' : n >= 34 ? 'Ventas del mes igual que en Bsale (solo boletas y facturas, menos notas de crédito) y noticias con foto de portada.' : n >= 33 ? 'Meta y gráfico de ventas del mes en el Inicio, con el avance diario desde Bsale.' : n >= 32 ? 'Une sola las negociaciones duplicadas de una venta ganada.' : n >= 31 ? 'Etapas después del pago: seguimiento, entrega y postventa.' : n >= 30 ? 'Venta perdida: cierra tareas, eventos y la idea de respuesta del Cerebro.' : 'Funciones nuevas para el Organizador.';
+  return n >= 63 ? 'Tu día realizable: el Cerebro lee cada conversación completa, sabe a quién le toca mover y deja solo lo que depende de ti. Lo demás espera sin molestar.' : n >= 62 ? 'Menos repetidos: el Cerebro ya no crea dos veces la misma tarea ni pregunta lo que ya contestaste. Si falla la clave o el saldo, los chats quedan en espera y se recuperan solos. Y puedes preguntar tu inventario por marca, aro o talla.' : n >= 61 ? 'Bsale en tiempo real, analista de ventas semanal, Voz Blackline, asesor experto para el Cerebro, modo oscuro y gestos en Tu día.' : n >= 60 ? 'Revisor de tareas: cada noche cierra lo que ya se resolvió, archiva lo que no aplica y ordena Tu día por importancia (todo con Deshacer). Además: reglas que aprende el Cerebro, tope de gasto de la IA y conexión con Canva.' : n >= 59 ? 'Empezar mi día ya no se traba: mientras el Cerebro piensa, la app puede seguir guardando (adiós al error del «candado»).' : n >= 58 ? 'Piso de venta ahora ve todo: ventas, costos, proveedores, Inicio, Compras y Cerebro.' : n >= 57 ? 'El Cerebro funciona también en la cuenta Piso de venta.' : n >= 56 ? 'Aviso cuando la hoja Tareas se llena y botón para liberar espacio (las hechas pasan a «Tareas archivadas»).' : n >= 55 ? 'Tu día limpia solo lo que no necesita de ti (tareas repetidas, viejas o de contactos cerrados) y se adapta al tiempo que tienes.' : n >= 54 ? 'Tu día renovado: una tarjeta por cliente, el Cerebro ejecuta lo que escribes en «¿Qué pasó?», silenciar contactos y el equipo y proveedores fuera de Hoy.' : n >= 53 ? 'La app abre más rápido: carga todo en una sola consulta al script en vez de siete.' : n >= 52 ? 'El Estudio investiga en la web (lanzamiento, prensa y ficha oficial) y escribe con el modelo experto; cada lámina recibe la foto oficial que corresponde.' : n >= 51 ? 'Redes renovado: Instagram en vivo con tus fotos reales, y el Estudio investiga la ficha oficial, las fotos del modelo y la prensa antes de crear una pieza.' : n >= 50 ? 'Noticias con su foto y link original.' : n >= 49 ? 'Guardar notas y mover negociaciones es más rápido: el script actualiza solo el contacto afectado.' : n >= 48 ? 'Recompra de consumibles: la app detecta quién debería cambiar pastillas, cadena o cubiertas según sus compras en Bsale, con el stock para ofrecer y el mensaje listo (Contactos → Campañas).' : n >= 47 ? 'La revisión de los 30 días sugiere los accesorios que el cliente no compró (asesoría, sin descuentos).' : n >= 46 ? 'Cada negociación tiene su lista de productos (desde Bsale o a mano) con precios, costo, ganancia y margen; el Cerebro también los puede agregar.' : n >= 45 ? 'Los contactos internos (Blackline Servicio Técnico, el equipo) ya no generan tareas, negociaciones ni «espera respuesta».' : n >= 44 ? 'El Cerebro responde más rápido (busca en varias fuentes a la vez y tiene un tope de tiempo) y no deja a la app esperando tanto.' : n >= 43 ? 'El Cerebro confirma en el catálogo de Andes Industrial si un repuesto Shimano o Continental existe en el distribuidor.' : n >= 42 ? 'El Cerebro entiende mejor el ciclismo (Di2, AXS, modelos) y busca opciones de compra cuando una tarea es conseguir un repuesto.' : n >= 41 ? 'Proveedores fuera del pipeline (el agente ya no les abre negociaciones) y el Cerebro puede agregar contactos nuevos cuando le dictas.' : n >= 40 ? 'Empezar de cero: la fecha de inicio se guarda en el script y la ven todos los equipos (Admin y Piso de venta).' : n >= 39 ? 'Ahora hay dos cuentas con contraseña: Admin (todo, como siempre) y Piso de venta (parte en un Hoy nuevo, sin cifras de la tienda). Créalas en ⚙️ Ajustes → Usuarios.' : n >= 38 ? 'La app ahora tiene un solo Cerebro con 9 skills (en vez de agentes sueltos): mira qué hace solo, cuánto gasta y paúsalo en la pestaña Cerebro.' : n >= 36 ? 'Las tareas automáticas ya no bloquean la app (por ejemplo, la lectura de ventas de Bsale).' : n >= 35 ? 'Cuando un cliente con negociación abierta compra en Bsale, la app te propone marcarla como ganada.' : n >= 34 ? 'Ventas del mes igual que en Bsale (solo boletas y facturas, menos notas de crédito) y noticias con foto de portada.' : n >= 33 ? 'Meta y gráfico de ventas del mes en el Inicio, con el avance diario desde Bsale.' : n >= 32 ? 'Une sola las negociaciones duplicadas de una venta ganada.' : n >= 31 ? 'Etapas después del pago: seguimiento, entrega y postventa.' : n >= 30 ? 'Venta perdida: cierra tareas, eventos y la idea de respuesta del Cerebro.' : 'Funciones nuevas para el Organizador.';
 }
 
 /* ---------- Ventas del mes: avance diario acumulado contra el mes anterior y la meta ---------- */
@@ -4721,6 +4724,7 @@ function openPlanSemana(){
   m.el.querySelectorAll('[data-act]').forEach(b => b.onclick = () => { m.cerrar(); reprogramar(vencidas(), hoy(), b); });
 }
 function motivoAlerta(n, a){
+  if (a.turno && (a.turno.t === 'toca' || a.turno.t === 'sigue')) return a.turno.paso && a.turno.x ? a.turno.paso : a.turno.m;
   if (a.sinResponder != null) return 'Te escribió ' + (a.sinResponder ? 'hace ' + a.sinResponder + ' d' : 'hoy') + ' · sin respuesta';
   if (a.proxVencida) return 'Próximo paso vencido (' + fmt(n.fechaProx) + ')';
   if (a.estancada) return 'Sin actividad hace ' + a.dAct + '\u00a0d';
@@ -4780,7 +4784,7 @@ function insights(){
   const sin = P.filter(t => !t.limite);
   if (sin.length >= 3) out.push({ ic: '📌', c: '#6D5DFC', tx: '<b>' + sin.length + ' tareas</b> no tienen fecha. Con fecha es mucho más probable cumplirlas.', acts: [['Revisar', 'ver-sin']] });
   if (extNivel() >= 5 && S.neg){
-    const est = abiertos().map(n => ({ n, a: analizar(n) })).filter(x => x.a.estancada || x.a.sinResponder != null || x.a.proxVencida);
+    const est = abiertos().map(n => ({ n, a: analizar(n) })).filter(x => requiereAtencion(x.a));
     if (est.length) out.push({ ic: '🤝', c: '#FF8A4C', tx: '<b>' + est.length + (est.length === 1 ? ' negociación necesita' : ' negociaciones necesitan') + ' atención</b> (' + clpCorto(est.reduce((s, x) => s + (x.n.valor || 0), 0)) + ' en juego): ' + esc(est.sort((x, y) => y.a.prioridad - x.a.prioridad)[0].n.titulo) + (est.length > 1 ? ' y otras' : '') + '.', acts: [['Ver qué hacer', 'neg']] });
   }
   if (extNivel() >= 7 && S.base){
@@ -8152,6 +8156,56 @@ function revisarDuplicados(){
 // «Gracias», «ok» o un emoji del cliente no esperan respuesta.
 const RE_CORTES = /^(gracias|muchas|muchisimas|mil|saludos?|igualmente|un|una|abrazos?|(j[aeiou]+)+j?|de|nada|por|todo|toda|tu|su|la|el|ayuda|atencion|que|tengas?|tengan|este|estes|bien|buen|buena|buenas|buenos|lindo|linda|excelente|dia|dias|tardes?|noches?|fin|finde|semana|para|ti|usted|ustedes|tambien|amigo|amiga|estimado|estimada|bendiciones|cuidate|chao|chau|adios|a|muy|amable|ok|oki|okey|okay|oka|dale|ya|listo|lista|perfecto|perfecta|genial|super|buenisimo|buenisima|bueno|vale|bacan|si|claro|entendido|impecable|joya|espectacular|acuerdo|obvio)$/;
 function esCortesia(t){ const x = norm(t).replace(/\[(sticker|reaction)\]/g, ' '); if (/[?¿]/.test(x)) return false; const w = x.replace(/[^a-z0-9\s[\]]+/g, ' ').trim().split(/\s+/).filter(Boolean); return !!String(t || '').trim() && w.length <= 9 && w.every(y => RE_CORTES.test(y)); }
+/* ---------- ¿A quién le toca? (v114) ----------
+   Una negociación abierta NO es una tarea. Solo pide algo de ti si el cliente espera respuesta, si venció un paso que anotaste o si
+   corresponde un seguimiento. Turnos: toca (te esperan) · sigue (seguimiento de hoy) · espera (le toca al cliente) · duerme (se enfrió)
+   · compro (compró en Bsale: confirmar) · duda (¿se perdió?). Si el Cerebro ya leyó esta conversación y no ha cambiado, manda su lectura. */
+const PASO_GEN = /^(\S+\s)?(responder( por whatsapp)?|hacer seguimiento|seguimiento|contactar( al cliente)?|enviar el primer mensaje|dar seguimiento)\.?$/i;
+const SEG_ALTO = [3, 8, 18], SEG_BAJO = [4];   // días después del último mensaje para insistir (con valor o etapa avanzada · consultas)
+const RE_CONTACTO = /enviado|^(📞|💬 Mensaje|🏪|🚵|📄|✉️|📝 Seguimiento)/i;
+function convDe(n){
+  const B = S.base, h = hoy(); if (!B || !n.contacto) return null;
+  let K = B.conv ? B.conv[n.contacto] : null; const I = interIdx().c.get(n.contacto) || [];
+  if (!K && !B.conv){   // script anterior: solo con las últimas interacciones y sin hora
+    let e = '', et = '', s = ''; I.forEach(i => { const f = String(i.fecha).slice(0, 10); if (/recibido/i.test(i.tipo)){ if (!esCortesia(i.detalle) && f > e){ e = f; et = i.detalle; } } else if ((RE_CONTACTO.test(i.tipo) || /^✅ Respondido/.test(String(i.detalle))) && f > s) s = f; });
+    K = e || s ? { e, et, s: s && s >= e ? s + ' 23:59' : s, st: '', g: s && s >= e ? 1 : 0, u: e > s ? e : s } : null;
+  }
+  // Lo que acabas de anotar en la app cuenta al tiro, sin esperar a la planilla.
+  const loc = I.filter(i => i.hora && (/^✅ Respondido/.test(String(i.detalle)) || /^(📞|💬 Mensaje|🏪|🚵|📄|📝 Seguimiento)/.test(i.tipo))).map(i => i.fecha + ' ' + i.hora).sort().pop();
+  if (loc && (!K || loc > (K.s || ''))) K = Object.assign({ e: '', et: '', st: '' }, K, { s: loc, g: K && K.e > (K.s || '') ? 1 : Math.max(1, (K && K.g) || 0) + (K && K.s && K.s.slice(0, 10) < h ? 1 : 0), u: K && K.u > loc ? K.u : loc });
+  return K;
+}
+function turnoNeg(n){
+  if (n.estado !== 'Abierta') return null;
+  const h = hoy(), px = String(n.proxima || '').trim(), fx = String(n.fechaProx || '').slice(0, 10), gen = !px || PASO_GEN.test(px);
+  if (/^🧾 Compró|¿compró\?/i.test(px)) return { t: 'compro', m: 'Compró en Bsale' };
+  if (/¿se perdió/i.test(px)) return { t: 'duda', m: px.replace(/^\S+\s/, '') };
+  const K = convDe(n), X = n.tri && K && n.tri.u === K.u ? n.tri : null, alto = (+n.valor || 0) >= 300000 || etapaIdx(n.etapa) >= 2;
+  const dE = K && K.e ? diffDays(K.e.slice(0, 10), h) : 999, dU = K && K.u ? diffDays(K.u.slice(0, 10), h) : diffDays(String(n.actividad || n.creada || h).slice(0, 10), h);
+  const paso = (X && X.a) || (gen ? '' : px), D = (t, m, f) => ({ t, m, f: f || '', paso, x: X, dU, dE }), hace = d => d <= 0 ? 'hoy' : d === 1 ? 'ayer' : 'hace ' + d + ' días';
+  const pide = !!(K && K.e && K.e > (K.s || ''));
+  // 1) Leída por el Cerebro (la conversación no ha cambiado desde entonces).
+  if (X){
+    if (X.t === 'nadie') return D('duerme', X.m || 'No hay nada pendiente');
+    if (fx > h && !(X.t === 'tienda' && X.f && X.f <= h)) return D('espera', 'Agendado', fx);
+    if (X.f > h) return D('espera', X.m, X.f);
+    if (X.t === 'tienda') return dU <= 21 ? D('toca', X.m || 'Falta tu respuesta') : D('duerme', 'Quedó sin respuesta ' + hace(dU));
+    return !X.f || diffDays(X.f, h) <= 10 ? D('sigue', X.m || 'Toca seguimiento') : D('duerme', 'Sin movimiento ' + hace(dU));
+  }
+  // 2) El cliente escribió algo con contenido y nadie le ha contestado.
+  if (pide && dE <= 10) return fx > h && dE > 0 ? D('espera', 'Agendado', fx) : D('toca', 'Te escribió ' + hace(dE) + ' y no hay respuesta');
+  if (fx > h) return D('espera', 'Agendado', fx);
+  // 3) Un paso que anotaste y venció hace poco, si desde entonces nadie le ha escrito.
+  if (!gen && fx && diffDays(fx, h) <= 10 && !(K && K.s && K.s.slice(0, 10) >= fx && fx < h)) return D('sigue', fx === h ? 'Es para hoy' : 'Quedó para el ' + fmt(fx));
+  if (pide) return alto && dE <= 21 ? D('sigue', 'Te escribió ' + hace(dE) + ' y no hay respuesta') : D('duerme', 'Quedó sin respuesta ' + hace(dE));
+  // 4) Ya le escribiste: seguimiento con calma (pocas veces) y después descansa.
+  const L = alto ? SEG_ALTO : SEG_BAJO, g = Math.max(1, (K && K.g) || 1), base = K && K.u ? K.u.slice(0, 10) : String(n.actividad || n.creada || h).slice(0, 10);
+  if (g > L.length) return dU <= 10 ? D('espera', 'Ya insististe ' + (g - 1) + (g === 2 ? ' vez' : ' veces'), addDays(base, 11)) : D('duerme', 'No contestó después de ' + (g - 1) + (g === 2 ? ' seguimiento' : ' seguimientos'));
+  const f = addDays(base, L[g - 1]);
+  if (f > h) return D('espera', 'Le toca al cliente', f);
+  return diffDays(f, h) <= 14 ? D('sigue', 'No contesta desde ' + (dU === 1 ? 'ayer' : 'hace ' + dU + ' días')) : D('duerme', 'Sin movimiento ' + hace(dU));
+}
+const TURNO_TXT = { toca: 'Te espera', sigue: 'Seguimiento', espera: 'En espera', duerme: 'Dormida' };
 function analizar(n){
   const h = hoy(), e = etapaDe(n), I = interDe(n).slice().sort((a, b) => a.fecha.localeCompare(b.fecha));
   const hist = historialDe(n), ultEtapa = hist.length ? hist[hist.length - 1].f : (n.creada || h);
@@ -8159,19 +8213,21 @@ function analizar(n){
   const ultAct = [n.actividad, ultEtapa].concat(I.filter(i => !/^🎉/.test(i.tipo || '')).map(i => i.fecha)).filter(Boolean).map(x => String(x).slice(0, 10)).sort().pop() || h;
   const dEtapa = Math.max(0, diffDays(ultEtapa, h)), dAct = Math.max(0, diffDays(ultAct, h));
   const abierta = n.estado === 'Abierta', max = e.max || 7;
-  const estancada = abierta && dAct > max;
+  const estancada = abierta && dAct > max, turno = turnoNeg(n);
   const proxVencida = abierta && !!n.proxima && !!n.fechaProx && n.fechaProx < h;
   const sinProx = abierta && !n.proxima;
   const correos = I.filter(i => /correo|whatsapp/i.test(i.tipo)), ult = correos[correos.length - 1];
-  const sinResponder = abierta && ult && /recibido/i.test(ult.tipo) && !esCortesia(ult.detalle) && !I.some(i => i.fecha >= ult.fecha && /^✅ Respondido/.test(String(i.detalle))) ? Math.max(0, diffDays(ult.fecha, h)) : null;
+  // Con el turno calculado (v114) manda ese; el correo no tiene turno y se mira como antes.
+  const correoSin = abierta && ult && /correo/i.test(ult.tipo) && /recibido/i.test(ult.tipo) && !esCortesia(ult.detalle) && !I.some(i => i.fecha >= ult.fecha && /^✅ Respondido/.test(String(i.detalle))) ? Math.max(0, diffDays(ult.fecha, h)) : null;
+  const sinResponder = turno && turno.t === 'toca' ? (turno.dE < 900 ? turno.dE : 0) : correoSin != null && correoSin <= 10 ? correoSin : null;
   const corpus = norm([n.notas, n.producto, c && c.notas, c && c.etiquetas].concat(I.slice(-15).map(i => i.detalle)).join(' '));
   const senales = SENALES.filter(x => x.re.test(corpus));
   const recientes = I.filter(i => diffDays(i.fecha, h) <= 14).length;
   let salud = 100 - Math.min(55, dAct / max * 35) - (proxVencida ? 15 : 0) - (sinProx ? 10 : 0) - (sinResponder != null ? 15 : 0) + (recientes >= 2 ? 8 : 0) + (n.cierre && n.cierre >= h ? 4 : 0);
   salud = Math.max(5, Math.min(100, Math.round(salud)));
   const prob = abierta ? e.p * (0.55 + 0.45 * salud / 100) : (n.estado === 'Ganada' ? 1 : 0);
-  const urg = (sinResponder != null ? 4 : 0) + (proxVencida ? 3 : 0) + (estancada ? 2 : 0) + (n.fechaProx === h ? 2 : 0) + (n.cierre && n.cierre < h ? 1 : 0);
-  return { e, c, I, corpus, dEtapa, dAct, ultAct, estancada, proxVencida, sinProx, sinResponder, senales, salud, prob, abierta, prioridad: urg * 10 + Math.log10(1 + (n.valor || 0)) * prob * 3 };
+  const urg = (sinResponder != null ? 6 : 0) + (turno && turno.t === 'sigue' ? 4 : 0) + (turno && turno.t === 'duerme' ? -2 : 0) + (n.fechaProx === h ? 2 : 0) + (n.cierre && n.cierre < h ? 1 : 0);
+  return { e, c, I, corpus, dEtapa, dAct, ultAct, estancada, proxVencida, sinProx, sinResponder, turno, senales, salud, prob, abierta, prioridad: urg * 10 + Math.log10(1 + (n.valor || 0)) * prob * 3 };
 }
 // Próximos pasos sugeridos, del más urgente al menos urgente, cada uno con su botón de acción.
 function recomendaciones(n, a){
@@ -8671,7 +8727,8 @@ function ib(key, ref){ return '<i class="ib" data-info="' + key + '"' + (ref ? '
 // Fecha en que se ganó o se perdió (no la de la entrega ni la postventa): es la que cuentan los tableros.
 function fechaCierre(n){ const hi = historialDe(n), fin = hi.filter(x => x.e === (n.estado === 'Perdida' ? 'Perdida' : 'Ganada')).pop(); return fin ? fin.f : hi.length ? hi[hi.length - 1].f : (n.actividad || hoy()); }
 function fechaEtapa(n, k){ const x = historialDe(n).filter(y => y.e === k).pop(); return x ? x.f : ''; }
-function requiereAtencion(a){ return a.abierta && (a.sinResponder != null || a.proxVencida || a.estancada || a.sinProx); }
+// v114: solo lo que depende de ti (antes contaba toda negociación quieta o con fecha vencida: más de 130).
+function requiereAtencion(a){ return a.abierta && (a.sinResponder != null || !!(a.turno && (a.turno.t === 'toca' || a.turno.t === 'sigue'))); }
 function negFiltrados(){
   const q = norm(S.nq);
   let L = negocios().map(n => ({ n, a: analizar(n) }));
@@ -9355,7 +9412,7 @@ async function marcarRespondido(x, nota){
 // Con un próximo paso agendado para más adelante no se vuelve a mostrar, salvo que el cliente escriba.
 function negsAtencion(){
   if (!S.neg) return [];
-  const pend = metricasNeg().an.filter(x => requiereAtencion(x.a) && x.n.actividad !== hoy() && !(x.a.sinResponder == null && x.n.proxima && x.n.fechaProx > hoy()) && !fueraDelDia(x.a.c || (x.n.contacto ? contactoPorId(x.n.contacto) : null)));
+  const pend = metricasNeg().an.filter(x => requiereAtencion(x.a) && !fueraDelDia(x.a.c || (x.n.contacto ? contactoPorId(x.n.contacto) : null)));
   return pend.sort((a, b) => (b.n.valor || 0) - (a.n.valor || 0));
 }
 function negsAvanzadasHoy(){ return S.neg ? abiertos().filter(n => n.actividad === hoy()).length : 0; }
@@ -9371,7 +9428,7 @@ function datosHoy(){
   let ops = []; try { ops = oportunidades().slice(0, 5); } catch(e){}
   return { h, venc, hoyL, curso, hacer, top, ev, resp, negs, hechas, rh, nh, cont, ops, oc: ocupados()[h] };
 }
-function pendientesHoyN(){ if (!S.data) return 0; try { return colaDia().cartas.length; } catch(e){ const D = datosHoy(); return D.resp.length + D.hacer.length + D.negs.length; } }
+function pendientesHoyN(){ if (!S.data) return 0; try { return colaDia().foco.length; } catch(e){ const D = datosHoy(); return D.resp.length + D.hacer.length + D.negs.length; } }
 // Resumen del Cerebro: lo importante del día en frases cortas, con lo que pasa en las otras pestañas.
 function briefingHoy(D){
   const L = [], ahora = new Date().toTimeString().slice(0, 5);
@@ -9490,7 +9547,7 @@ const SIN_SEG = { ebike: ['turbo', 'levo', 'vado', 'kenevo', 'creo', 'ebike', 'e
 const NO_FILTRO = new Set(['seguimiento', 'seguir', 'clientes', 'cliente', 'ventas', 'venta', 'llamar', 'contactar', 'todos', 'todas', 'pendientes', 'pendiente', 'negociaciones', 'negociacion', 'leads', 'cotizaciones', 'cotizacion', 'recontactar', 'follow']);
 // Negociaciones abiertas que piden seguimiento hoy, filtradas por lo que dice la tarea (un cliente, un producto, un segmento).
 function negsParaSeguir(t){
-  const h = hoy(), todas = abiertos().map(n => ({ n, a: analizar(n) })).filter(x => requiereAtencion(x.a) || (x.n.fechaProx && x.n.fechaProx <= h) || x.a.dAct >= 3).sort((a, b) => b.a.prioridad - a.a.prioridad);
+  const h = hoy(), todas = abiertos().map(n => ({ n, a: analizar(n) })).filter(x => requiereAtencion(x.a) || (x.n.fechaProx && x.n.fechaProx === h)).sort((a, b) => b.a.prioridad - a.a.prioridad);
   if (!t) return { lista: todas, filtro: '' };
   const id = (/\((N-[^)]+)\)/.exec(t.notas || '') || [])[1];
   if (id){ const n = abiertos().find(x => x.id === id); if (n) return { lista: [{ n, a: analizar(n) }], filtro: n.titulo }; }
@@ -9581,8 +9638,11 @@ function rondaSeguimiento(t, opt){
    Ahora todo lo de un mismo cliente va en UNA tarjeta, el equipo, los proveedores y los silenciados no aparecen,
    y se muestra un foco de pocas tarjetas. Lo que escribes en «¿Qué pasó?» lo interpreta el Cerebro y se ejecuta en toda la app. */
 const FOCO_DIA = 12;
+// El cupo del día queda fijo al empezar: terminar tarjetas lo achica y no se rellena. Solo entran clientes que escriben hoy y tareas urgentes de hoy.
+function mdPlanHoy(){ const r = lsGet('mdPlan', {}); return r.dia === hoy() ? { ids: new Set(r.ids), vistas: new Set(r.vistas || []), t: r.t || '' } : null; }
+function mdFijarPlan(L, mas, todas){ const r = lsGet('mdPlan', {}), ids = new Set((r.dia === hoy() ? r.ids : mdHechos().ids).concat(L.map(k => k.id))); if (r.dia === hoy() && !mas) return; lsSet('mdPlan', r.dia === hoy() ? Object.assign(r, { ids: [...ids] }) : { dia: hoy(), t: hoy() + ' ' + new Date().toTimeString().slice(0, 5), ids: [...ids], vistas: (todas || L).map(k => k.id) }); }
 function mdHechos(){ const r = lsGet('mdHechos', {}); return r.dia === hoy() ? r : { dia: hoy(), ids: [] }; }
-function mdMarcar(id){ const r = mdHechos(); if (r.ids.indexOf(id) < 0) r.ids.push(id); lsSet('mdHechos', r); }
+function mdMarcar(id){ const r = mdHechos(); if (r.ids.indexOf(id) < 0) r.ids.push(id); r.t = r.t || {}; r.t[id] = hoy() + ' ' + new Date().toTimeString().slice(0, 5); lsSet('mdHechos', r); }
 // Lo que ya viste no vuelve al día siguiente: la respuesta y la negociación descansan hasta la fecha elegida, salvo que el cliente escriba de nuevo.
 // Mensajes con contenido que el cliente ha escrito desde el día f (la planilla guarda solo la fecha, sin hora).
 const mdEntrantes = (c, f) => c ? (interIdx().c.get(c.id) || []).filter(i => /recibido/i.test(i.tipo) && String(i.fecha).slice(0, 10) >= f && !esCortesia(i.detalle)).length : 0;
@@ -9600,11 +9660,55 @@ function colaDia(){
   D.hacer.forEach(t => { if (esCancelada(t)) return; const c = clienteDeTarea(t); if (c && fueraDelDia(c)){ fuera.push(t); return; } if (c){ carta(c).tareas.push(t); return; } const ig = solos.find(k => k.tareas[0] && tareaRepetida(k.tareas[0], t, '')); if (ig) ig.tareas.push(t); else solos.push({ id: 't:' + t.row, c: null, tareas: [t], resp: null, neg: null }); });
   const prio = k => { let s = 0, por = [];
     if (k.resp){ const d = Math.max(0, diffDays(String(k.resp.g.idea.fecha).slice(0, 10), hoy())); s += 60 + Math.min(20, d * 2); por.push('espera respuesta' + (d ? ' hace ' + d + ' d' : '')); }
-    if (k.neg){ const v = +k.neg.n.valor || 0; s += 20 + Math.min(40, Math.log10(v + 1) * 5) + (k.neg.a.proxVencida ? 10 : 0); por.push('negociación ' + (v ? clpCorto(v) : k.neg.n.etapa)); }
+    if (k.neg){ const v = +k.neg.n.valor || 0, u = k.neg.a.turno || {}, p = u.x ? u.x.p : Math.round((k.neg.a.prob || 0) * 100);
+      s += (u.t === 'toca' ? 90 - Math.min(12, u.dE) * 4 : 12) + Math.min(28, Math.log10(v + 1) * 4) + p * .35 + Math.min(36, p / 100 * v / 1e6 * 14); por.push('negociación ' + (v ? clpCorto(v) : k.neg.n.etapa)); }
     if (k.tareas.length){ s += Math.max(...k.tareas.map(revPuntaje)) + (k.tareas.length - 1) * 3; }
     k.prio = s; k.por = por; k.min = mdMinutos(k); return k; };
-  const cartas = [...porC.values(), ...solos].map(prio).filter(k => !H.has(k.id)).sort((a, b) => b.prio - a.prio);
-  return { cartas, foco: cartas.slice(0, FOCO_DIA), resto: cartas.slice(FOCO_DIA), fuera, D, respViejas, bruto: D.resp.length + D.hacer.length + D.negs.length };
+  const cartas = [...porC.values(), ...solos].map(prio).filter(k => !H.has(k.id) || (k.neg && k.neg.a.turno && k.neg.a.turno.t === 'toca' && ((convDe(k.neg.n) || {}).e || '') > ((mdHechos().t || {})[k.id] || '9'))).sort((a, b) => b.prio - a.prio);
+  const plan = mdPlanHoy(), h = hoy(), esHoy = f => String(f || '').slice(0, 10) === h;
+  // Entra al día ya empezado: lo que no existía al empezar (y es de hoy) o un cliente que escribió después.
+  const nueva = k => (k.neg && k.neg.a.turno && k.neg.a.turno.t === 'toca' && ((convDe(k.neg.n) || {}).e || '') > plan.t) || (!plan.vistas.has(k.id) && ((k.resp && esHoy(k.resp.g.idea.fecha)) || k.tareas.some(t => t.limite === h && quadOf(t) === 1)));
+  const foco = plan ? cartas.filter(k => plan.ids.has(k.id) || nueva(k)) : cartas.slice(0, FOCO_DIA), F = new Set(foco);
+  return { cartas, foco, resto: cartas.filter(k => !F.has(k)), fuera, D, respViejas, bruto: D.resp.length + D.hacer.length + D.negs.length };
+}
+// Negociaciones que no piden nada hoy: cuántas esperan al cliente, cuáles se enfriaron y cuáles ya compraron (se resuelven juntas, con un toque).
+function mdGrupos(){
+  const O = { espera: 0, dormidas: [], compro: [] }; if (!S.neg) return O;
+  abiertos().forEach(n => { const u = turnoNeg(n), c = n.contacto ? contactoPorId(n.contacto) : null; if (!u) return;
+    if (u.t === 'compro'){ O.compro.push({ n, u, c }); return; }
+    if (u.t === 'espera'){ O.espera++; return; }
+    if (u.t === 'duda' || u.t === 'duerme' || (c && fueraDelDia(c))) O.dormidas.push({ n, u, c }); });
+  return O;
+}
+const montoBsale = n => { const m = /\$\s?([\d.]+)/.exec(String(n.proxima || '')); return m ? +m[1].replace(/\./g, '') : 0; };
+function mdGruposHTML(){
+  const G = mdGrupos(), M = lsGet('mdGrupoNo', {}), ok = k => !(M[k] > hoy()), L = [];
+  if (G.compro.length && ok('compro')) L.push(['compro', 'trophy', plural(G.compro.length, 'cliente ya compró', 'clientes ya compraron'), 'Aparecen en Bsale y su negociación sigue abierta.']);
+  const dv = G.dormidas.filter(archivable).length;
+  if (dv >= 3 && ok('dormidas')) L.push(['dormidas', 'clock', dv + ' negociaciones se enfriaron', 'Archívalas juntas. Si el cliente vuelve a escribir, se retoman.']);
+  return L.length ? '<div class="list4 md-gr">' + L.map(([k, ic, t, d]) => '<button class="row4" data-gr="' + k + '"><span class="ic4">' + icon(ic) + '</span><span class="tx4"><b>' + esc(t) + '</b><small>' + esc(d) + '</small></span>' + icon('chev') + '</button>').join('') + '</div>' : '';
+}
+// Se ofrece archivar lo que lleva más de 21 días quieto o lo que el Cerebro leyó como terminado.
+const archivable = x => x.u.t === 'duda' || !!(x.u.x && x.u.x.t === 'nadie') || (x.u.dU || 0) > 21;
+function abrirGrupo(cual, listo){
+  const gana = cual === 'compro', G = mdGrupos(), L = (gana ? G.compro : G.dormidas.filter(archivable)).slice().sort((a, b) => (+b.n.valor || 0) - (+a.n.valor || 0)); if (!L.length) return;
+  const marca = x => { if (!gana) return !(+x.n.valor >= 3e6 && (x.u.dU || 0) < 45); const m = montoBsale(x.n), v = +x.n.valor || 0; return !v || !m || m >= v * .4; };
+  const fila = (x, i) => { const nom = (x.c && (x.c.nombre || x.c.telefono)) || x.n.titulo, v = +x.n.valor && !pisoLimitado() ? clpCorto(+x.n.valor) : '', d = gana ? [montoBsale(x.n) ? 'Compró ' + clpCorto(montoBsale(x.n)) : 'Parece que compró', x.n.producto || x.n.titulo, v && 'negociación ' + v] : [x.u.m, x.n.producto || (x.n.titulo !== nom ? x.n.titulo : ''), v];
+    return '<label class="md-t"><input type="checkbox" data-gi="' + i + '"' + (marca(x) ? ' checked' : '') + '><span>' + esc(nom) + '<small>' + esc(d.filter(Boolean).join(' · ')) + '</small></span></label>'; };
+  const m = modal(gana ? 'Ya compraron' : 'Se enfriaron', '<p class="hint" style="margin:0 0 10px">' + (gana ? 'Aparecen en Bsale después de abrir la negociación. Las marcadas pasan a ganadas, sin crear tareas. Las que desmarcas siguen abiertas: compraron otra cosa.' : 'Las marcadas se archivan. No se borra nada: quedan en Ventas → Archivadas y se retoman si el cliente vuelve a escribir.') + '</p>' +
+    '<div class="md-ts md-gl">' + L.map(fila).join('') + '</div><div class="md-foot"><button class="btn sec" id="grNo">Más adelante</button><button class="btn" id="grOk"></button></div>', { wide: true });
+  const el = m.el, sel = () => [...el.querySelectorAll('[data-gi]:checked')].map(x => L[+x.dataset.gi]), txt = () => { const k = sel().length; el.querySelector('#grOk').textContent = gana ? (k ? 'Marcar ' + k + (k === 1 ? ' ganada' : ' ganadas') : 'Ninguna es esta venta') : 'Archivar ' + k; el.querySelector('#grOk').disabled = !gana && !k; };
+  el.querySelectorAll('[data-gi]').forEach(x => x.onchange = txt); txt();
+  el.querySelector('#grNo').onclick = () => { const M = lsGet('mdGrupoNo', {}); M[cual] = addDays(hoy(), gana ? 2 : 7); lsSet('mdGrupoNo', M); m.cerrar(); if (listo) listo(); };
+  el.querySelector('#grOk').onclick = () => {
+    const Q = sel(), otras = gana ? L.filter(x => !Q.includes(x)) : [], h = hoy(), foto = Q.concat(otras).map(x => [x.n, { etapa: x.n.etapa, estado: x.n.estado, motivo: x.n.motivo, proxima: x.n.proxima, fechaProx: x.n.fechaProx }]);
+    const cam = Q.map(x => gana ? { id: x.n.id, etapa: 'Postventa', fechaEtapa: h, fechaGanada: /^\d{4}/.test(x.n.fechaProx || '') && x.n.fechaProx <= h ? String(x.n.fechaProx).slice(0, 10) : h, proxima: '', fechaProx: '' } : { id: x.n.id, etapa: 'Perdida', motivo: 'Archivada · se enfrió · ' + fmt(h) }).concat(otras.map(x => ({ id: x.n.id, proxima: '', fechaProx: '' })));
+    const poner = () => { Q.forEach(x => Object.assign(x.n, gana ? { etapa: 'Postventa', estado: 'Ganada', proxima: '', fechaProx: '' } : { etapa: 'Perdida', estado: 'Perdida', motivo: 'Archivada' })); otras.forEach(x => Object.assign(x.n, { proxima: '', fechaProx: '' })); }, volver = () => foto.forEach(([n, a]) => Object.assign(n, a));
+    const enviar = async C => { if (extNivel() >= 64){ for (let i = 0; i < C.length; i += 8) await apiX('negociosLote', { cambios: C.slice(i, i + 8) }); } else for (const c of C) await apiX('negocio', { negocio: c }); };
+    guardarFondo({ aplicar: poner, guardar: () => enviar(cam), deshacer: volver, error: gana ? 'No se guardaron las ventas ganadas' : 'No se archivaron las negociaciones', recargar: { neg: 1 } });
+    m.cerrar(); if (listo) listo(); else render();
+    if (Q.length) aviso(gana ? plural(Q.length, 'venta ganada', 'ventas ganadas') : plural(Q.length, 'negociación archivada', 'negociaciones archivadas'), 'Deshacer', () => { volver(); guardarFondo({ guardar: () => enviar(foto.map(([n, a]) => ({ id: n.id, etapa: a.etapa, motivo: a.motivo || '', proxima: a.proxima || '', fechaProx: a.fechaProx || '' }))), error: 'No se pudo deshacer', recargar: { neg: 1 } }); render(); });
+  };
 }
 // Minutos estimados de una tarjeta (para elegir cuánto hacer según el tiempo que tienes).
 function mdMinutos(k){ return (k.resp ? 3 : 0) + (k.neg ? 4 : 0) + k.tareas.slice(0, 3).reduce((s, t) => s + ({ Grande: 40, Mediana: 15 }[t.tamano] || 5), 0) || 3; }
@@ -9643,7 +9747,7 @@ function mdContexto(k){
   if (c){ const g = agenteDe(c.id); L.push('CLIENTE: ' + (c.nombre || c.telefono || c.id) + ' (' + (c.tipo || 'Por clasificar') + (c.telefono ? ', ' + c.telefono : '') + ')'); if (g.r) L.push('LO ÚLTIMO QUE ENTENDIÓ EL AGENTE (' + g.r.fecha + '): ' + String(g.r.detalle).slice(0, 600)); }
   else L.push('CLIENTE: (sin cliente asociado)');
   if (k.resp) L.push('ESPERA RESPUESTA desde ' + String(k.resp.g.idea.fecha).slice(0, 10) + '. Idea sugerida: ' + String(k.resp.g.idea.detalle).slice(0, 300));
-  if (k.neg){ const n = k.neg.n; L.push('NEGOCIACIÓN ABIERTA: «' + n.titulo + '» · etapa ' + n.etapa + (n.valor ? ' · $' + Math.round(n.valor).toLocaleString('es-CL') : '') + (n.proxima ? ' · próximo paso: ' + n.proxima + (n.fechaProx ? ' (' + n.fechaProx + ')' : '') : '')); }
+  if (k.neg){ const n = k.neg.n; L.push('NEGOCIACIÓN ABIERTA: «' + n.titulo + '» · etapa ' + n.etapa + (n.valor ? ' · $' + Math.round(n.valor).toLocaleString('es-CL') : '') + (n.proxima ? ' · próximo paso: ' + n.proxima + (n.fechaProx ? ' (' + n.fechaProx + ')' : '') : '')); const K = convDe(n); if (K && K.et) L.push('LO ÚLTIMO QUE ESCRIBIÓ (' + K.e + '): ' + K.et); }
   else L.push('NEGOCIACIÓN: ninguna abierta');
   L.push('TAREAS PENDIENTES (row · tarea · fecha límite · estado):' + (k.tareas.length ? '' : ' ninguna'));
   k.tareas.forEach(t => L.push('- ' + t.row + ' · ' + t.tarea + ' · ' + (t.limite || 'sin fecha') + ' · ' + (t.estado || 'Pendiente')));
@@ -9657,6 +9761,7 @@ async function mdEjecutar(k, acciones){
   for (const a of acciones){
     try {
       if (a.tipo === 'marcar_respondido' && k.resp){ await marcarRespondido(k.resp); hechos.push('respondido'); }
+      else if (a.tipo === 'escribi' && n){ notaLocal(n.contacto, '💬 Mensaje', 'Le escribí (Tu día)', n.id); await apiX('negocioNota', { id: n.id, texto: 'Le escribí (Tu día)', tipo: '💬 Mensaje' }); await apiX('negocio', { negocio: { id: n.id, proxima: 'Ver si contestó', fechaProx: a.fecha } }); n.proxima = 'Ver si contestó'; n.fechaProx = a.fecha; n.actividad = h; hechos.push('le escribiste'); }
       else if (a.tipo === 'cerrar_tareas'){ for (const t of filas(a)){ await api('toggle', { row: t.row, tarea: t.tarea, hecho: true }); t.hecho = true; t.cierre = h + 'T' + new Date().toTimeString().slice(0, 5); } hechos.push('tareas cerradas'); }
       else if (a.tipo === 'eliminar_tareas' && extNivel() >= 56){ const L = filas(a), notas = L.map(t => '❌ Cancelada el ' + fmt(h) + (a.motivo ? ' (' + a.motivo + ')' : '') + (t.notas ? '\n' + t.notas : ''));
         if (L.length) await apiX('tareasLote', { cambios: L.map((t, j) => ({ row: t.row, tarea: t.tarea, notas: notas[j], hecho: true })) });
@@ -9686,32 +9791,36 @@ async function mdEjecutar(k, acciones){
 function modoEnfoque(){
   // 1) Limpieza automática (una vez al día, con «Deshacer»).
   const bruto0 = colaDia().bruto, G = lsGet('mdLimpio', '') === hoy() ? null : mdPlanLimpieza(), deshacerL = G && extNivel() >= 56 ? mdAplicarLimpieza(G) : null;
-  let Q = colaDia(), lista = Q.foco, i = 0, hechas = 0, todo = false, fase = 'intro', presupuesto = 0;
-  if (!Q.cartas.length && !deshacerL){ toast('No tienes nada pendiente hoy 🙌'); return; }
+  let Q = colaDia(), lista = Q.foco, i = 0, hechas = 0, fase = 'intro', presupuesto = 0;
+  if (!Q.foco.length && !Q.resto.length && !deshacerL && !mdGruposHTML()){ toast('No tienes nada pendiente hoy 🙌'); return; }
   const m = modal(icon('arrow') + ' Tu día', '<div id="mf"></div>', { wide: true, sinFoco: true }), box = m.el.querySelector('#mf'); m.el.classList.add('mdm');
   const minRest = () => lista.slice(i).reduce((s, k) => s + k.min, 0);
   // 2) Portada: lo que se resolvió solo y cuánto tiempo tienes ahora.
   const intro = () => {
-    const tot = Q.cartas.reduce((s, k) => s + k.min, 0), auto = G ? [['🗄️', G.fuera.length, 'tareas del equipo, proveedores o silenciados archivadas'], ['🤝', G.cerradas.length, 'tareas de negociaciones ya cerradas archivadas'], ['🔁', G.dup.length, 'tareas repetidas unidas'], ['📥', G.viejas.length, 'tareas de hace más de 14 días pasadas a «Sin fecha»']].filter(x => x[1]) : [];
+    const tot = Q.foco.reduce((s, k) => s + k.min, 0), g0 = mdGrupos(), auto = G ? [['🗄️', G.fuera.length, 'tareas del equipo, proveedores o silenciados archivadas'], ['🤝', G.cerradas.length, 'tareas de negociaciones ya cerradas archivadas'], ['🔁', G.dup.length, 'tareas repetidas unidas'], ['📥', G.viejas.length, 'tareas de hace más de 14 días pasadas a «Sin fecha»']].filter(x => x[1]) : [];
     if (Q.respViejas) auto.push(['💬', Q.respViejas, 'respuestas sugeridas de hace más de 10 días descartadas']);
-    const T = [[10, '⚡ 10 min'], [30, '30 min'], [60, '1 hora'], [0, 'Todo el foco']];
-    box.innerHTML = '<div class="md-intro"><div class="md-ih"><h3>' + esc(saludoTxt()) + '</h3><p>' + (bruto0 > Q.cartas.length ? 'De <b>' + bruto0 + '</b> pendientes, quedan <b>' + Q.cartas.length + ' tarjetas</b> que necesitan de ti' : 'Tienes <b>' + Q.cartas.length + ' tarjetas</b>') + ' (≈ ' + tot + ' min).</p></div>' +
+    const T = [[10, '⚡ 10 min'], [30, '30 min'], [60, '1 hora'], [0, 'Todo']];
+    box.innerHTML = '<div class="md-intro"><div class="md-ih"><h3>' + esc(saludoTxt()) + '</h3><p>' + (Q.foco.length ? 'Hoy son <b>' + plural(Q.foco.length, 'tarjeta', 'tarjetas') + '</b> (≈ ' + tot + ' min), lo que más depende de ti.' : 'Tu lista de hoy está completa.') + (g0.espera ? ' Otras ' + g0.espera + ' negociaciones esperan al cliente: aparecen solas cuando corresponda.' : '') + '</p></div>' +
       (auto.length ? '<div class="md-auto"><b>' + icon('spark') + ' Resolví solo antes de empezar</b>' + auto.map(x => '<div><span>' + x[0] + '</span><em>' + x[1] + '</em>' + esc(x[2]) + '</div>').join('') + (deshacerL ? '<button class="btn sm sec" id="mdUndo">Deshacer la limpieza</button>' : '') + '</div>' : '') +
-      revResumenHTML() + revDudasHTML() + '<div class="md-tq"><b>¿Cuánto tiempo tienes ahora?</b><div class="md-tb">' + T.map(([v, l]) => '<button data-tb="' + v + '"' + (v === 30 ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div><small id="mdTbS"></small></div>' +
-      '<button class="btn md-go" id="mdGo">' + icon('arrow') + ' Empezar</button></div>';
-    let sel = 30; const resumen = () => { const L = elegir(sel); box.querySelector('#mdTbS').textContent = L.length + (L.length === 1 ? ' tarjeta' : ' tarjetas') + ' · ≈ ' + L.reduce((s, k) => s + k.min, 0) + ' min · lo más importante primero'; };
+      revResumenHTML() + revDudasHTML() + mdGruposHTML() + (!Q.foco.length ? (Q.resto.length ? '<button class="btn sec" id="mdAde">Adelantar ' + Math.min(5, Q.resto.length) + ' más</button>' : '') + '</div>' : '<div class="md-tq"><b>¿Cuánto tiempo tienes ahora?</b><div class="md-tb">' + T.map(([v, l]) => '<button data-tb="' + v + '"' + (v === 0 ? ' class="on"' : '') + '>' + l + '</button>').join('') + '</div><small id="mdTbS"></small></div>' +
+      '<button class="btn md-go" id="mdGo">' + icon('arrow') + ' Empezar</button></div>');
+    box.querySelectorAll('[data-gr]').forEach(b => b.onclick = () => abrirGrupo(b.dataset.gr, () => { Q = colaDia(); if (fase === 'intro' && box.isConnected) intro(); }));
+    if (box.querySelector('#mdAde')) box.querySelector('#mdAde').onclick = () => adelantar();
+    let sel = 0; const resumen = () => { if (!box.querySelector('#mdTbS')) return; const L = elegir(sel); box.querySelector('#mdTbS').textContent = L.length + (L.length === 1 ? ' tarjeta' : ' tarjetas') + ' · ≈ ' + L.reduce((s, k) => s + k.min, 0) + ' min · lo más importante primero'; };
     box.querySelectorAll('[data-tb]').forEach(b => b.onclick = () => { sel = +b.dataset.tb; box.querySelectorAll('[data-tb]').forEach(z => z.classList.toggle('on', z === b)); resumen(); });
     if (box.querySelector('#mdUndo')) box.querySelector('#mdUndo').onclick = () => { deshacerL(); Q = colaDia(); toast('Limpieza deshecha'); m.cerrar(); render(); };
-    box.querySelector('#mdGo').onclick = () => { Q = colaDia(); lista = elegir(sel); presupuesto = sel; fase = 'cartas'; pintar(); };
+    if (box.querySelector('#mdGo')) box.querySelector('#mdGo').onclick = () => { Q = colaDia(); mdFijarPlan(Q.foco, false, Q.cartas); lista = elegir(sel); presupuesto = sel; fase = 'cartas'; pintar(); };
     const rv = box.querySelector('#mdRevVer'); if (rv) rv.onclick = () => revVerCerradas(() => { Q = colaDia(); if (fase === 'intro') intro(); });
     bindDudas(box, () => { Q = colaDia(); resumen(); });
     if (box.querySelector('#mdRev:not(.ok)') && lsGet('revTry', '') !== hoy()){ lsSet('revTry', hoy());
       revisorCorrer().then(() => { Q = colaDia(); if (fase === 'intro' && box.isConnected) intro(); }, e => { const x = box.querySelector('#mdRev'); if (x) x.outerHTML = /SALDO|saldo/.test(e.message) ? '<div class="md-rev"><span>⚠️</span><div><b>El revisor no corrió</b><small>' + esc(e.message) + '</small></div></div>' : ''; });
     } else if (box.querySelector('#mdRev:not(.ok)') && !(S._p && S._p.revisor)){ const x = box.querySelector('#mdRev'); x.parentNode.removeChild(x); }
-    resumen(); setTimeout(() => { const g = box.querySelector('#mdGo'); if (g) g.focus(); }, 30);
+    resumen(); setTimeout(() => { const g = box.querySelector('#mdGo'); if (g) g.focus({ preventScroll: true }); }, 30);
   };
   // Lo que cabe en el tiempo: en orden de prioridad hasta llenar los minutos (siempre al menos una).
-  const elegir = min => { if (!min) return Q.foco.slice(); const L = []; let s = 0; for (const k of Q.cartas){ if (L.length && s + k.min > min) continue; L.push(k); s += k.min; if (s >= min) break; } return L; };
+  const elegir = min => { if (!min) return Q.foco.slice(); const L = []; let s = 0; for (const k of Q.foco){ if (L.length && s + k.min > min) continue; L.push(k); s += k.min; if (s >= min) break; } return L; };
+  // Terminaste y quieres más: entran las 5 siguientes, no toda la lista.
+  const adelantar = () => { Q = colaDia(); const L = Q.resto.slice(0, 5); if (!L.length) return; mdFijarPlan(L, true); lista = L; i = 0; hechas = 0; presupuesto = 0; fase = 'cartas'; pintar(); };
   const nombre = k => k.c ? (k.c.nombre || k.c.telefono || k.c.email) : k.neg ? k.neg.n.titulo : k.tareas[0].tarea;
   const sig = ok => { if (ok) hechas++; mdMarcar(lista[i].id); i++; pintar(); };
   // Cada acción: se ve al instante y se guarda detrás (si falla, avisa con «Reintentar»).
@@ -9719,31 +9828,32 @@ function modoEnfoque(){
   const pintar = () => {
     if (fase === 'intro') return intro();
     if (i >= lista.length){
-      Q.resto = Q.cartas.filter(k => lista.indexOf(k) < 0 && mdHechos().ids.indexOf(k.id) < 0);
-      const quedan = Q.resto.length && !todo;
-      box.innerHTML = '<div class="hy-fin">' + ringSVG(1, 84) + '<h3>' + (quedan ? '¡Foco del día listo!' : '¡Listo por ahora!') + '</h3><p>Revisaste ' + hechas + ' de ' + lista.length + (quedan ? '. Quedan <b>' + Q.resto.length + '</b> de menor prioridad.' : '. Día al día 💪') + '</p>' +
-        '<div class="btns" style="justify-content:center">' + (quedan ? '<button class="btn sec" id="mfMas">Seguir con las ' + Q.resto.length + ' restantes</button><button class="btn sec" id="mfPos">Pasar las restantes a la próxima semana</button>' : '') + '<button class="btn" id="mfX">Cerrar</button></div></div>';
+      Q = colaDia(); const V = new Set(lista.map(k => k.id)), faltan = Q.foco.filter(k => !V.has(k.id)).length, mas = Q.resto.filter(k => !V.has(k.id)).length;
+      box.innerHTML = '<div class="hy-fin">' + ringSVG(1, 84) + '<h3>' + (faltan ? '¡Bien! Bloque terminado' : '¡Día listo!') + '</h3><p>Revisaste ' + hechas + ' de ' + lista.length + '. ' + (faltan ? 'Te ' + (faltan === 1 ? 'queda' : 'quedan') + ' <b>' + faltan + '</b> de tu lista de hoy.' : (mas ? 'Lo demás puede esperar a mañana.' : 'No queda nada que dependa de ti.')) + '</p>' +
+        '<div class="btns" style="justify-content:center">' + (faltan ? '<button class="btn sec" id="mfMas">Seguir con ' + (faltan === 1 ? 'la última' : 'las ' + faltan) + '</button>' : mas ? '<button class="btn sec" id="mfAde">Adelantar ' + Math.min(5, mas) + ' más</button>' : '') + '<button class="btn" id="mfX">Cerrar</button></div></div>';
       box.querySelector('#mfX').onclick = () => { m.cerrar(); render(); };
-      if (box.querySelector('#mfMas')) box.querySelector('#mfMas').onclick = () => { todo = true; lista = lista.concat(Q.resto); pintar(); };
-      if (box.querySelector('#mfPos')) box.querySelector('#mfPos').onclick = () => { const f = nextMonday(hoy()); Q.resto.forEach(k => { if (k.tareas.length) ejecutar(k, [{ tipo: 'posponer_tareas', filas: [], fecha: f }]); mdMarcar(k.id); mdPausar(k, f); }); toast('Pasadas al ' + fmt(f)); m.cerrar(); render(); };
+      if (box.querySelector('#mfMas')) box.querySelector('#mfMas').onclick = () => { lista = lista.concat(Q.foco.filter(k => !V.has(k.id))); pintar(); };
+      if (box.querySelector('#mfAde')) box.querySelector('#mfAde').onclick = adelantar;
       return;
     }
     const k = lista[i], c = k.c, g = c ? agenteDe(c.id) : {}, n = k.neg && k.neg.n, tel = c ? telWA(c) : '';
     // Teléfono a la vista (también el de los chats sin ficha completa), para buscarlo en WhatsApp o en Bsale.
     const crudo = c ? String(c.telefono || (/^wa:(\+?\d{8,15})$/.exec(c.id) || [])[1] || '').replace(/[^\d+]/g, '') : '', fono = crudo ? (/^\+?56(9)(\d{4})(\d{4})$/.test(crudo) ? crudo.replace(/^\+?56(9)(\d{4})(\d{4})$/, '+56 $1 $2 $3') : crudo) : '';
-    const chips = [k.resp ? '<span class="md-ch r">Espera respuesta</span>' : '', n ? '<span class="md-ch n">' + esc(n.etapa) + (n.valor && !pisoLimitado() ? ' · ' + clpCorto(n.valor) : '') + '</span>' : '', k.tareas.length ? '<span class="md-ch t">' + k.tareas.length + (k.tareas.length === 1 ? ' tarea' : ' tareas') + '</span>' : ''].join('');
+    const u = (k.neg && k.neg.a.turno) || {}, pasoN = u.paso || (n && !PASO_GEN.test(n.proxima || '') && n.proxima) || 'Seguimiento';
+    const chips = [k.resp || u.t === 'toca' ? '<span class="md-ch r">Espera respuesta</span>' : '', n ? '<span class="md-ch n">' + esc(n.etapa) + (n.valor && !pisoLimitado() ? ' · ' + clpCorto(n.valor) : '') + '</span>' : '', k.tareas.length ? '<span class="md-ch t">' + k.tareas.length + (k.tareas.length === 1 ? ' tarea' : ' tareas') + '</span>' : ''].join('');
     box.innerHTML = '<div class="md-top"><span>' + (presupuesto ? presupuesto + ' min' : 'Foco del día') + ' · ≈ ' + minRest() + ' min restantes</span><span>' + (i + 1) + ' de ' + lista.length + '</span></div><div class="pb"><i style="width:' + (i / lista.length * 100) + '%"></i></div>' +
       (i === 0 && Q.fuera.length && extNivel() < 56 ? '<div class="md-aviso">' + icon('flag') + '<span>Hay <b>' + Q.fuera.length + '</b> tareas del equipo, de proveedores o de contactos silenciados. Ya no aparecen aquí.</span><button class="btn sm sec" id="mdLimp">Archivarlas</button></div>' : '') +
       '<div class="md-card"><div class="md-h">' + (c ? avatar(c, 44) : '<span class="md-ic">' + icon(k.tareas.length ? 'check' : 'deal') + '</span>') + '<div class="grow"><b>' + esc(nombre(k)) + '</b>' + (fono ? '<button class="md-tel" id="mdTel" title="Copiar el número">' + icon('phone') + esc(fono) + '<small>copiar</small></button>' : '') + '<div class="md-chs">' + chips + '</div></div>' +
         (c ? '<div class="md-lk">' + (tel ? '<a class="btn sm sec" target="_blank" href="https://wa.me/' + esc(tel) + '">' + icon('chat') + ' WhatsApp</a>' : '') + '<button class="btn sm sec" id="mdFi">Ficha</button></div>' : '') + '</div>' +
         (g.r ? '<p class="md-ctx">' + icon('brain') + '<span>' + esc(String(g.r.detalle).split(' · ')[0].slice(0, 260)) + '</span></p>' : '') +
-        (n ? '<p class="md-neg">' + icon('deal') + '<span><b>' + esc(n.titulo) + '</b>' + (n.proxima ? ' · próximo paso: ' + esc(n.proxima) + (n.fechaProx ? ' (' + esc(fmtRel(n.fechaProx).toLowerCase()) + ')' : '') : '') + '</span></p>' : '') +
+        (n ? '<p class="md-neg">' + icon('deal') + '<span><b>' + esc(n.titulo) + '</b>' + (u.paso ? ' · ' + esc(u.paso) : '') + (u.m ? '<small>' + esc(u.m) + '</small>' : '') + '</span></p>' + (u.t === 'toca' && convDe(n) && convDe(n).et ? '<p class="md-ctx">' + icon('chat') + '<span>«' + esc(convDe(n).et) + '»</span></p>' : '') : '') +
         (k.resp ? '<details class="md-idea"><summary>Idea de respuesta del Cerebro</summary><textarea id="mfT" rows="3">' + esc(k.resp.g.idea.detalle) + '</textarea>' + (tel ? '<button class="btn sm sec" id="mfWA">' + icon('chat') + ' Enviar por WhatsApp</button>' : '') + '</details>' : '') +
         (k.tareas.length ? '<div class="md-ts">' + k.tareas.map(t => '<label class="md-t"><input type="checkbox" data-mdt="' + t.row + '"><span>' + esc(t.tarea) + '<small' + (t.limite && t.limite < hoy() ? ' class="bad"' : '') + '>' + esc(t.limite ? fmtRel(t.limite) : 'sin fecha') + '</small></span></label>').join('') + '<div class="md-tip">Marca las que ya están hechas.</div></div>' : '') +
         '<textarea id="mdQ" class="md-q" rows="2" placeholder="¿Qué pasó? Ej.: «ya le respondí, las bicis ya están en la tienda» · «no va a comprar, quitar» · «viene el sábado a probarla»"></textarea>' +
         '<div class="md-acts">' +
           (k.resp ? '<button data-md="resp">' + icon('check') + 'Ya respondí</button>' : '') +
           (k.tareas.length ? '<button data-md="listo">' + icon('check') + 'Todo listo</button>' : '') +
+          (n && !k.resp ? '<button data-md="esc">' + icon('check') + (k.tareas.length ? 'Ya le escribí' : 'Listo, le escribí') + '</button>' : '') +
           '<button data-md="man">' + icon('clock') + 'Mañana</button><button data-md="sem">' + icon('cal') + 'Próx. semana</button>' +
           (n || c ? '<button data-md="ganada" class="ok">' + icon('trophy') + 'Ganada</button>' : '') +
           (n || c ? '<button data-md="nocompra" class="bad">' + icon('x') + 'No compra · quitar</button>' : '') +
@@ -9752,7 +9862,7 @@ function modoEnfoque(){
         '</div></div>' +
       '<div class="md-foot"><button class="btn sec" id="mfSk">Saltar</button><button class="btn" id="mfOk">Guardar y siguiente →</button></div>';
     const $b = s => box.querySelector(s);
-    mdSwipe(box.querySelector('.md-card'), d => { const b = box.querySelector(d > 0 ? '[data-md=listo],[data-md=resp]' : '[data-md=man]'); if (b) b.click(); else { const c0 = box.querySelector('.md-card'); if (c0) c0.style.transform = ''; toast(d > 0 ? 'Esta tarjeta no tiene «listo»: usa los botones' : 'Esta tarjeta no se puede pasar a mañana'); } });
+    mdSwipe(box.querySelector('.md-card'), d => { const b = box.querySelector(d > 0 ? '[data-md=listo],[data-md=resp],[data-md=esc]' : '[data-md=man]'); if (b) b.click(); else { const c0 = box.querySelector('.md-card'); if (c0) c0.style.transform = ''; toast(d > 0 ? 'Esta tarjeta no tiene «listo»: usa los botones' : 'Esta tarjeta no se puede pasar a mañana'); } });
     const marcadas = () => [...box.querySelectorAll('[data-mdt]:checked')].map(x => +x.dataset.mdt);
     $b('#mfSk').onclick = () => sig(false);
     if ($b('#mdFi')) $b('#mdFi').onclick = () => sobreModal(() => openCto(c));
@@ -9762,15 +9872,16 @@ function modoEnfoque(){
     // Botones rápidos: acción inmediata, sin escribir.
     const RAP = {
       resp: () => [{ tipo: 'marcar_respondido' }],
+      esc: () => [{ tipo: 'escribi', fecha: addDays(hoy(), n && ((+n.valor || 0) >= 300000 || etapaIdx(n.etapa) >= 2) ? 4 : 6) }],
       listo: () => [{ tipo: 'cerrar_tareas', filas: [] }].concat(k.resp ? [{ tipo: 'marcar_respondido' }] : []),
-      man: () => { const f = addDays(hoy(), 1); return (k.tareas.length ? [{ tipo: 'posponer_tareas', filas: [], fecha: f }] : []).concat(n ? [{ tipo: 'proximo_paso', texto: n.proxima || 'Seguimiento', fecha: f }] : []); },
-      sem: () => { const f = nextMonday(hoy()); return (k.tareas.length ? [{ tipo: 'posponer_tareas', filas: [], fecha: f }] : []).concat(n ? [{ tipo: 'proximo_paso', texto: n.proxima || 'Seguimiento', fecha: f }] : []); },
+      man: () => { const f = addDays(hoy(), 1); return (k.tareas.length ? [{ tipo: 'posponer_tareas', filas: [], fecha: f }] : []).concat(n ? [{ tipo: 'proximo_paso', texto: pasoN, fecha: f }] : []); },
+      sem: () => { const f = nextMonday(hoy()); return (k.tareas.length ? [{ tipo: 'posponer_tareas', filas: [], fecha: f }] : []).concat(n ? [{ tipo: 'proximo_paso', texto: pasoN, fecha: f }] : []); },
       nocompra: () => (n ? [{ tipo: 'cerrar_perdida', motivo: 'No va a comprar' }] : []).concat(k.tareas.length ? [{ tipo: 'eliminar_tareas', filas: [], motivo: 'no compra' }] : []).concat(k.resp ? [{ tipo: 'marcar_respondido' }] : []).concat(c ? [{ tipo: 'silenciar', motivo: 'No va a comprar' }] : []),
       sil: () => (k.tareas.length ? [{ tipo: 'eliminar_tareas', filas: [], motivo: 'silenciado' }] : []).concat(n ? [{ tipo: 'archivar_negocio' }] : []).concat([{ tipo: 'silenciar', motivo: 'No volver a mostrar' }]),
       del: () => [{ tipo: 'eliminar_tareas', filas: marcadas().length ? marcadas() : [] }],
       ganada: () => [{ tipo: 'ganada' }].concat(k.tareas.length ? [{ tipo: 'cerrar_tareas', filas: [] }] : []).concat(k.resp ? [{ tipo: 'marcar_respondido' }] : [])
     };
-    const TXT = { ganada: '🏆 venta ganada', resp: 'respondido', listo: 'todo listo', man: 'para mañana', sem: 'para la próxima semana', nocompra: 'cerrado y silenciado', sil: 'silenciado', del: 'tareas eliminadas' };
+    const TXT = { ganada: '🏆 venta ganada', resp: 'respondido', esc: 'anotado, ahora le toca al cliente', listo: 'todo listo', man: 'para mañana', sem: 'para la próxima semana', nocompra: 'cerrado y silenciado', sil: 'silenciado', del: 'tareas eliminadas' };
     box.querySelectorAll('[data-md]').forEach(b => b.onclick = () => {
       const q = b.dataset.md; if ((q === 'nocompra' || q === 'sil') && !confirm(q === 'sil' ? '¿Silenciar a ' + nombre(k) + '? No volverá a aparecer en Tu día ni generará tareas (se puede deshacer en su ficha).' : '¿Cerrar todo lo de ' + nombre(k) + '? Negociación perdida, tareas eliminadas y no vuelve a aparecer.')) return;
       const txt = $b('#mdQ').value.trim(), base = RAP[q]();
