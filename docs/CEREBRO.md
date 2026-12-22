@@ -51,6 +51,15 @@ Pregúntale también a tu representante de Specialized si el B2B tiene una expor
 
 En Inicio → **Fuentes**, pega el link de cualquier Google Sheet tuyo: metas, proveedores, lista de precios, la planilla que aún no compartes. Agrega una línea de qué contiene. El Copiloto la busca cuando le preguntas, y el plan del día la tiene en cuenta.
 
+## Sin repetidos ni pérdidas (nivel 63)
+
+- **Tareas:** antes de crear una, el agente la compara con las abiertas, las ya hechas o descartadas (45 días) y el próximo paso de la negociación. Compara intención y producto, no solo las palabras. Si el cliente vuelve a escribir, puede crearla de nuevo.
+- **Preguntas rápidas:** una por cliente, que cierra todas sus tareas relacionadas. «Sigue» no se vuelve a preguntar en 14 días.
+- **Empezar mi día:** lo que ya atendiste descansa (2 días, o hasta la fecha que elijas) y vuelve antes solo si el cliente escribe algo con contenido.
+- **Fallas de la IA** (clave, saldo o caída): los chats quedan en espera y se analizan solos al volver. La app muestra cuántos hay. Al instalar, recupera una vez los chats de los últimos 10 días que hayan quedado sin analizar.
+- **Consumo:** los «gracias», «ok» y emojis no gastan IA, y en los chats largos se lee el resumen guardado más lo nuevo.
+- **Inventario:** el Cerebro filtra por categoría, marca y medida, y el total lo suma el código.
+
 ## Instalación (una vez, unos 5 minutos)
 
 1. Abre el [código nuevo de Extras.gs](https://raw.githubusercontent.com/SnowPv/Organizador/main/apps-script/Extras.gs). Selecciónalo todo, pégalo en `Extras.gs` (reemplazando todo) y guarda 💾.

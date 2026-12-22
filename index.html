@@ -3126,7 +3126,9 @@ body.ui3 .md-dq{background:var(--ambbg4)!important;border:0!important;border-rad
 body.ui3 .md-dq > div > span{font-size:15px;font-weight:600;line-height:1.35}
 body.ui3 .md-dq .dq-t,body.ui3 .md-dq .dq-m{font-size:13px;color:var(--muted);opacity:1}
 body.ui3 .dq-b{height:32px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-size:13px;font-weight:600;padding:0 12px;display:inline-flex;align-items:center;gap:6px}
-body.ui3 .md-dq .btn.sm{height:40px;border-radius:20px;flex:1;font-size:15px}
+body.ui3 .md-dq .btn.sm{height:40px;border-radius:20px;flex:1 1 auto;font-size:15px;white-space:nowrap;padding:0 12px}
+body.ui3 .md-tb button.on{background:var(--ink);border-color:var(--ink);color:var(--card)}
+@media (max-width:760px){body.ui3 .gs-av{flex-wrap:wrap}body.ui3 .gs-av span{flex:1 1 calc(100% - 34px)}}
 /* Pregunta rápida dentro de Hoy · Ahora */
 /* Menú «…» */
 body.ui3 .oc4{display:none!important}
@@ -3324,7 +3326,8 @@ async function apiUna(action, extra){
     const m = String(j.error || 'error');
     if (j.sesion === false || /^(\[extra\] )?SESION/.test(m)) sesionVencida();
     if (/^(\[extra\] )?SALDO/.test(m) && S.ext){ S.ext.gasto = Object.assign({}, S.ext.gasto, { saldo: true }); try { gastoBanner(); } catch(_){} }
-    throw new Error(m.replace(/^(\[extra\] )?(SESION|PERMISO|SALDO): /, ''));
+    if (/^(\[extra\] )?CLAVE/.test(m) && S.ext){ S.ext.agente = Object.assign({}, S.ext.agente, { error: { tipo: 'clave' } }); try { gastoBanner(); } catch(_){} }
+    throw new Error(m.replace(/^(\[extra\] )?(SESION|PERMISO|SALDO|CLAVE): /, ''));
   }
   // Piso de venta: las tareas personales del Admin no se muestran.
   if (action === 'state' && LS.rol === 'piso' && Array.isArray(j.tareas)) j.tareas = j.tareas.filter(t => t.area !== 'Personal');
@@ -3356,7 +3359,7 @@ async function apiX(op, extra){
 // Nivel 2 del script Extras: recordatorios y base de contactos. Nivel 3: la base solo usa contacto@blacklinechile.cl. Nivel 4: eventos de varios días.
 function enCurso(k, fn){ S._p = S._p || {}; if (S._p[k]) return S._p[k]; const pr = Promise.resolve().then(fn).finally(() => { if (S._p[k] === pr) delete S._p[k]; }); S._p[k] = pr; return pr; }
 function extNivel(){ return S.extInactivo ? 0 : (S.ext && S.ext.nivel) || 1; }
-const APP_VER = 'v111', NIVEL_ULTIMO = 62;
+const APP_VER = 'v112', NIVEL_ULTIMO = 63;
 function necesitaActualizar(){ return !S.extInactivo && S.ext && extNivel() < NIVEL_ULTIMO; }
 let sincTimer = null;
 // Después de cambiar tareas, el script actualiza los recordatorios del calendario (en segundo plano).
@@ -3549,14 +3552,50 @@ function head(){
   $$('nav.bottom button').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab || (b.id === 'nbMas' && ['semana', 'compras', 'proy', 'redes', 'cerebro'].includes(S.tab))));
   const hb = $('nav.bottom [data-tab=hoy]'); if (hb){ let n = 0; try { n = pendientesHoyN(); } catch(e){} let x = hb.querySelector('.nb'); if (!x){ x = document.createElement('i'); x.className = 'nb'; hb.appendChild(x); } x.textContent = n > 99 ? '99+' : n; x.style.display = n ? '' : 'none'; badgeApp(n); }
 }
-function capBanner(){ const v = $('#view'); if (!v || !['hoy', 'tareas', 'inicio'].includes(S.tab) || v.querySelector('.cap-av')) return; const h = avisoCapHTML(); if (h) v.insertAdjacentHTML('afterbegin', h); }
+function capBanner(){ const v = $('#view'); if (!v || !['ahora', 'hoy', 'tareas', 'inicio'].includes(S.tab) || v.querySelector('.cap-av:not(.gs-av)')) return; const h = avisoCapHTML(); if (h) v.insertAdjacentHTML('afterbegin', h); }
 /* ---------- Revisor de tareas (script nivel 61) ----------
    De noche el Cerebro revisa cada tarea contra WhatsApp, Bsale y las negociaciones: cierra lo resuelto, archiva lo que no aplica,
    deja preguntas de un toque para lo dudoso y pone un puntaje de importancia que ordena «Tu día». Todo se puede deshacer. */
 function revisor(){ return (S.ext && S.ext.revisor) || null; }
 function revImp(){ const r = revisor(); return (r && r.fecha && diffDays(r.fecha, hoy()) <= 2 && r.imp) || {}; }
 function revPuntaje(t){ const imp = revImp()[t.row]; const p = puntaje(t).s; return imp === undefined ? p : Math.round(imp * 0.8 + p * 0.3); }
-function revDudas(){ const r = revisor(); if (!r || !r.dudas) return []; const P = new Set(pendientes().map(t => +t.row)); return r.dudas.filter(d => P.has(+d.row)); }
+// Preguntas por responder: una por cliente, sin las que ya contestaste (14 días) y primero las que cierran más tareas.
+const revClaveD = d => norm(d.tarea) + '|' + norm(d.contacto);
+function revDudas(){
+  const r = revisor(); if (!r || !r.dudas) return [];
+  const P = new Map(pendientes().map(t => [+t.row, t])), NO = lsGet('revNo', {}), O = [], porC = new Map();
+  r.dudas.forEach(d => {
+    const rows = (d.rows || [d.row]).filter(x => P.has(+x)); if (!rows.length) return;
+    const ya = NO[revClaveD(d)]; if (ya && diffDays(ya, hoy()) < 14) return;
+    let c = null; try { c = clienteDeTarea(P.get(+rows[0])); } catch(e){}
+    if (c && fueraDelDia(c)) return;
+    const k = c ? c.id : norm(d.contacto) || 'r' + d.row, g = porC.get(k), T = d.tareas || [d.tarea];
+    if (!g){ const x = Object.assign({}, d, { rows, tareas: T.filter((_, i) => P.has(+(d.rows || [d.row])[i])), orig: [d.row] }); porC.set(k, x); O.push(x); }
+    else if (parTar(g.pregunta, d.pregunta, d.contacto) >= .6 || mismaTarea(g.tarea, d.tarea, d.contacto)){ g.rows = g.rows.concat(rows); g.tareas = g.tareas.concat(T); g.orig.push(d.row); }
+  });
+  return O.sort((a, b) => b.rows.length - a.rows.length);
+}
+// ¿Dos tareas piden lo mismo aunque estén escritas distinto? Compara intención (cotizar, cobrar, coordinar visita…) y producto, sin el nombre del cliente.
+const INT_FAM = [['cobro', /\b(pag(o|os|ar|ue)|abono|saldo|transferencia|cuotas?|boleta|factura|cobrar)\b/], ['cotizar', /cotiz|presupuest|\bprecios?\b|\bvalor(es)?\b/], ['entrega', /\b(entreg\w*|retir\w*|despach\w*|armad\w*|armar)\b/], ['taller', /mantenc|revision|\btaller\b|\brepar\w*|garantia|servicio tecnico/], ['visita', /test ?ride|\bprob(ar|arla|arlo|arse)\b|\bprueba\b|\bvisita\w*|\bagendar?\b|\bviene\b|\b(pasa|pasar|pasara) (a|por)\b/], ['stock', /stock|disponib|\blleg(o|a|ada|ue|aron|uen|ar)\b|\bencarg\w*|\bpedi(r|do)\b|\breserv\w*/], ['info', /\b(enviar|mandar|pasar|compartir)\w*\b.*\b(fotos?|videos?|info|informacion|fichas?|catalogo|link|medidas?|detalles?)\b/], ['contacto', /respond|contest|seguimiento|retomar|recontact|\bllamar|escribir|contactar|consultar|preguntar|\bsaber si\b|confirmar|hablar|recordar/]];
+const INT_VAC = new Set('para con por que del los las una uno sus como este esta esto sobre entre hacer pendiente cliente clientes bici bicis bicicleta bicicletas whatsapp hoy manana pasado ayer lunes martes miercoles jueves viernes sabado domingo semana mes dia dias antes despues respecto interes interesado interesada modelo opcion opciones tienda blackline desde hasta cuando aun sigue quiere necesita nuevo nueva proximo proxima todavia enviar enviarle mandar mandarle avisar avisarle confirmar confirmarle responder responderle llamar llamarle escribir escribirle contactar preguntar preguntarle consultar coordinar revisar ofrecer dar darle cotizacion cotizar presupuesto precio precios valor stock disponibilidad disponible llegada llego llegue llega seguimiento retomar pago saldo abono transferencia entrega entregar retiro retirar mantencion revision taller visita prueba test ride agendar informacion info foto fotos video videos ficha link detalle detalles medidas encargar encargo pedido pedir reservar reserva gustavo don senor senora'.split(' '));
+const tokTar = (t, nom) => { const N = new Set(norm(nom).split(/[^a-z0-9]+/)); return [...new Set(norm(t).split(/[^a-z0-9.]+/).map(w => w.replace(/^\.+|\.+$/g, '')).filter(w => w.length > 2 && !N.has(w)))]; };
+const intencion = t => { const n = norm(t), f = INT_FAM.find(x => x[1].test(n)); return f ? f[0] : ''; };
+const choqueMed = (a, b) => { const f = t => norm(t).split(/[^a-z0-9.,]+/).map(w => w.replace(/^[.,]+|[.,]+$/g, '')).filter(w => /\d/.test(w) && w.length <= 6), A = f(a), B = f(b); return !!A.length && !!B.length && !A.some(w => B.includes(w)); };
+function parTar(a, b, nom){ const A = tokTar(a, nom), B = tokTar(b, nom); if (!A.length || !B.length) return 0; const c = A.filter(w => B.includes(w)).length; return Math.max(c / (A.length + B.length - c), c >= 3 ? c / Math.min(A.length, B.length) * .9 : 0); }
+function mismaTarea(a, b, nom){
+  if (choqueMed(a, b)) return false; if (parTar(a, b, nom) >= .6) return true;
+  const i = intencion(a); if (!i || i !== intencion(b)) return false;
+  const pr = t => tokTar(t, nom).filter(w => !INT_VAC.has(w)), A = pr(a), B = pr(b);
+  return !A.length || !B.length || A.some(w => B.includes(w));
+}
+const tareaGenerica = (t, nom) => intencion(t) === 'contacto' && !tokTar(t, nom).some(w => !INT_VAC.has(w));
+// La misma tarea dos veces (del mismo cliente). Las que escribiste tú solo se unen si dicen casi lo mismo.
+function tareaRepetida(q, t, nom){
+  if (q.repetir || t.repetir || /🏆|📦|♻️/.test((q.notas || '') + (t.notas || '') + t.tarea + q.tarea)) return false;
+  if (!/🧠/.test(q.notas || '') || !/🧠/.test(t.notas || '')) return !choqueMed(q.tarea, t.tarea) && parTar(q.tarea, t.tarea, nom) >= .75;
+  if (q.limite && t.limite && Math.abs(diffDays(q.limite, t.limite)) > 21) return false;
+  return mismaTarea(q.tarea, t.tarea, nom) || tareaGenerica(t.tarea, nom);
+}
 function revAplicarLocal(r){
   if (!r) return; if (S.ext) S.ext.revisor = r;
   const C = new Set((r.cerradas || []).map(c => +c.row));
@@ -3574,19 +3613,29 @@ function revResumenHTML(){
   return '<div class="md-rev ok" id="mdRev"><span>🧹</span><div><b>Revisor ' + (r.modo === 'lote' ? 'nocturno' : 'de hoy') + ' (' + esc(r.hora || '') + ')</b><small>' + (C.length ? (res ? '<b>' + res + '</b> ' + (res === 1 ? 'tarea resuelta cerrada' : 'tareas resueltas cerradas') : '') + (res && arc ? ' · ' : '') + (arc ? '<b>' + arc + '</b> ' + (arc === 1 ? 'archivada' : 'archivadas') + ' por no aplicar' : '') : 'Revisó ' + (r.n || 0) + ' tareas: todas siguen vigentes') + '. El resto quedó ordenado por importancia.</small></div>' + (C.length ? '<button class="btn sm sec" id="mdRevVer">Ver</button>' : '') + '</div>';
 }
 function revDudasHTML(){
-  const D = revDudas().slice(0, 6); if (!D.length) return '';
-  const T = (S.data && S.data.tareas) || [];
-  return '<div class="md-dud"><b>' + (nav4() ? icon('help') : '🤔 ') + (D.length === 1 ? 'Una pregunta rápida' : D.length + ' preguntas rápidas') + '</b><small>Si respondes «Sí», la tarea se cierra. Toca el cliente o la tarea para revisar antes de responder.</small>' + D.map(d => {
-    const t = T.find(x => +x.row === +d.row && x.tarea === d.tarea) || T.find(x => +x.row === +d.row);
+  const Q = revDudas(), D = Q.slice(0, 3); if (!D.length) return '';
+  const T = (S.data && S.data.tareas) || [], cierra = Q.reduce((n, d) => n + d.rows.length, 0);
+  return '<div class="md-dud"><b>' + (nav4() ? icon('help') : '🤔 ') + (Q.length === 1 ? 'Una pregunta rápida' : Q.length + ' preguntas rápidas') + '</b><small>' + (cierra > 1 ? 'Pueden cerrar hasta ' + cierra + ' tareas. ' : '') + '«Sigue» la deja pendiente y no te vuelvo a preguntar en 2 semanas.</small>' + D.map(d => {
+    const t = T.find(x => +x.row === +d.rows[0]);
     let c = null; try { c = t ? clienteDeTarea(t) : null; } catch(e){}
     const nom = c ? (c.nombre || c.empresa || c.telefono || d.contacto) : d.contacto, tel = c && c.telefono ? String(c.telefono) : '';
     return '<div class="md-dq" data-dr="' + d.row + '"><div><span>' + esc(d.pregunta) + '</span>' +
-      (d.tarea && d.tarea !== d.pregunta ? '<small class="dq-t">' + (nav4() ? '' : '📋 ') + esc(d.tarea) + '</small>' : '') +
+      (d.tareas.length > 1 ? '<small class="dq-t">Cierra ' + d.tareas.length + ' tareas: ' + esc(d.tareas.join(' · ')) + '</small>' : d.tarea && d.tarea !== d.pregunta ? '<small class="dq-t">' + (nav4() ? '' : '📋 ') + esc(d.tarea) + '</small>' : '') +
       (d.motivo ? '<small class="dq-m">' + esc(d.motivo) + '</small>' : '') +
       '<div class="dq-l">' + (c ? '<button type="button" class="dq-b" data-dc="1">' + icon('users') + esc(nom) + (tel ? ' · ' + esc(tel) : '') + '</button>' : nom ? '<em>' + esc(nom) + '</em>' : '') +
       (t ? '<button type="button" class="dq-b" data-dt="1">Ver tarea</button>' : '') + '</div></div>' +
-      '<button class="btn sm" data-ds="1">Sí, ya está</button><button class="btn sm sec" data-ds="0">No, sigue</button></div>';
-  }).join('') + '</div>';
+      '<button class="btn sm" data-ds="si">Ya está</button><button class="btn sm sec" data-ds="na">No aplica</button><button class="btn sm sec" data-ds="no">Sigue</button></div>';
+  }).join('') + (Q.length > D.length ? '<small>Al responder aparecen las otras ' + (Q.length - D.length) + '.</small>' : '') + '</div>';
+}
+// Botones de las preguntas: al responder, el bloque se vuelve a pintar con las que siguen.
+function bindDudas(root, alCambiar){
+  const B = root.querySelector('.md-dud'); if (!B) return;
+  B.querySelectorAll('[data-ds]').forEach(b => b.onclick = () => {
+    const q = b.closest('[data-dr]'); revResponder(+q.dataset.dr, b.dataset.ds); q.classList.add('fuera');
+    setTimeout(() => { if (!B.isConnected) return; const h = revDudasHTML(), x = document.createElement('div'); x.innerHTML = h; if (x.firstChild){ B.replaceWith(x.firstChild); bindDudas(root, alCambiar); } else B.parentNode.removeChild(B); }, 250);
+    if (alCambiar) alCambiar();
+  });
+  B.querySelectorAll('[data-dc], [data-dt]').forEach(b => b.onclick = () => revDudaAbrir(+b.closest('[data-dr]').dataset.dr, b.dataset.dc ? 'c' : 't'));
 }
 // Abrir una hoja (ficha, tarea) encima de una ventana: la ventana se esconde y vuelve sola al cerrar la hoja.
 function sobreModal(fn){
@@ -3603,14 +3652,18 @@ function revDudaAbrir(row, que){
   if (que === 'c'){ let c = null; try { c = clienteDeTarea(t); } catch(e){} return c ? sobreModal(() => openCto(c)) : toast('No encontré al cliente'); }
   sobreModal(() => openDetail(t));
 }
-function revResponder(row, si, el){
-  const r = revisor(), d = r && (r.dudas || []).find(x => +x.row === +row); if (!d) return;
-  const t = (S.data.tareas || []).find(x => +x.row === +row && x.tarea === d.tarea), antes = r.dudas.slice();
-  guardarFondo({ aplicar: () => { r.dudas = r.dudas.filter(x => +x.row !== +row); if (si && t) t.hecho = true; },
-    guardar: () => apiX('revisorDuda', { row: +row, si: !!si }), deshacer: () => { r.dudas = antes; if (si && t) t.hecho = false; },
-    error: 'No se guardó tu respuesta', recargar: si ? { state: 1 } : null });
-  if (el){ el.classList.add('fuera'); setTimeout(() => el.remove(), 250); }
-  toast(si ? '✓ Tarea cerrada' : 'Queda pendiente');
+function revResponder(row, que){
+  const r = revisor(), d = revDudas().find(x => +x.row === +row); if (!r || !d) return;
+  const cierra = que !== 'no', L = (S.data.tareas || []).filter(x => d.rows.some((f, i) => +f === +x.row && (!d.tareas[i] || d.tareas[i] === x.tarea)) && !x.hecho), antes = r.dudas.slice(), noAntes = lsGet('revNo', {});
+  guardarFondo({ aplicar: () => {
+      r.dudas = r.dudas.filter(x => !d.orig.includes(x.row));
+      if (cierra) L.forEach(t => { t.hecho = true; });
+      else { const N = Object.assign({}, noAntes); Object.keys(N).forEach(k => { if (diffDays(N[k], hoy()) > 30) delete N[k]; }); N[revClaveD(d)] = hoy(); lsSet('revNo', N); }
+    },
+    guardar: async () => { for (const f of d.orig){ const o = antes.find(x => +x.row === +f) || d; await apiX('revisorDuda', { row: +f, si: cierra, r: que, tarea: o.tarea, rows: o.rows, tareas: o.tareas, pregunta: o.pregunta }); } },
+    deshacer: () => { r.dudas = antes; L.forEach(t => { t.hecho = false; }); lsSet('revNo', noAntes); },
+    error: 'No se guardó tu respuesta', recargar: cierra ? { state: 1 } : null });
+  toast(cierra ? (L.length > 1 ? '✓ ' + L.length + ' tareas cerradas' : que === 'na' ? '✓ Archivada' : '✓ Tarea cerrada') : 'Queda pendiente');
 }
 function revVerCerradas(alCambiar){
   const r = revisor(); if (!r) return;
@@ -3625,12 +3678,14 @@ function revVerCerradas(alCambiar){
 function gasto(){ return (S.ext && S.ext.gasto) || null; }
 const CONSOLA_BILLING = 'https://console.anthropic.com/settings/billing';
 function gastoBannerHTML(){
+  const ag = (S.ext && S.ext.agente) || {}, esp = +ag.espera || 0, cola = esp ? ' ' + (esp === 1 ? 'Hay 1 chat en espera y se analizará solo' : 'Hay ' + esp + ' chats en espera y se analizarán solos') + ' cuando vuelva.' : ' Tus chats no se pierden: quedan en espera.';
+  if (ag.error && ag.error.tipo === 'clave' && LS.rol !== 'piso') return '<div class="cap-av gs-av bad">' + icon('flag') + ' <span><b>La clave de la IA dejó de funcionar.</b> Crea una nueva en Claude Console y reemplaza ANTHROPIC_API_KEY en las Propiedades del script.' + cola + '</span><a class="btn sm" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Crear clave</a></div>';
   const g = gasto(); if (!g) return '';
   if (g.saldo) return '<div class="cap-av gs-av bad">⚠️ <span><b>Se acabó el saldo de la IA.</b> El Cerebro, el agente y el revisor están detenidos hasta que recargues en console.anthropic.com (Settings → Billing → Buy credits).</span><a class="btn sm" href="' + CONSOLA_BILLING + '" target="_blank" rel="noopener">Recargar saldo</a></div>';
   if (g.tope && g.mes >= g.tope * 0.8) return '<div class="cap-av gs-av">💳 <span>La IA lleva <b>US$ ' + g.mes.toFixed(2) + '</b> de tu tope de US$ ' + g.tope + ' este mes' + (g.mes >= g.tope ? ': las tareas automáticas quedaron en pausa' : '') + '.</span><button class="btn sm sec" data-ia="gasto">Ver gasto</button></div>';
   return '';
 }
-function gastoBanner(){ const v = $('#view'); if (!v || !['hoy', 'inicio', 'cerebro'].includes(S.tab) || v.querySelector('.gs-av')) return; const h = gastoBannerHTML(); if (h) v.insertAdjacentHTML('afterbegin', h); }
+function gastoBanner(){ const v = $('#view'); if (!v || !['ahora', 'hoy', 'inicio', 'cerebro'].includes(S.tab) || v.querySelector('.gs-av')) return; const h = gastoBannerHTML(); if (h) v.insertAdjacentHTML('afterbegin', h); }
 function canva(){ return (S.ext && S.ext.canva) || null; }
 function canvaOn(){ const c = canva(); return !!(c && c.conectado) && extNivel() >= 61; }
 function ajustesIA(){
@@ -3942,8 +3997,7 @@ function viewAhora(){
   v.querySelectorAll('[data-a4]').forEach(b => b.onclick = () => (ir[b.dataset.a4] || (() => {}))());
   v.querySelectorAll('[data-a4r]').forEach(b => b.onclick = () => openCto(D.resp[+b.dataset.a4r].c, { tab: 'actividad' }));
   v.querySelectorAll('[data-av4]').forEach(b => b.onclick = () => { const a = avisos().find(x => x.id === b.dataset.av4); if (!a) return; if (pisoLimitado()) modal(esc(a.titulo), '<p style="line-height:1.55;margin:0">' + esc(a.detalle || '') + '</p>'); else avisoForm(a); });
-  v.querySelectorAll('.md-dq [data-ds]').forEach(b => b.onclick = () => { const q = b.closest('[data-dr]'); revResponder(+q.dataset.dr, b.dataset.ds === '1', q); });
-  v.querySelectorAll('.md-dq [data-dc], .md-dq [data-dt]').forEach(b => b.onclick = () => revDudaAbrir(+b.closest('[data-dr]').dataset.dr, b.dataset.dc ? 'c' : 't'));
+  bindDudas(v);
   const bt = (id, fn) => { const b = $('#' + id); if (b) b.onclick = fn; };
   bt('a4Dia', () => modoEnfoque()); bt('a4Plan', () => cerebroPlan() ? abrirPlan() : planificarDia()); bt('a4Av', () => avisoForm());
   const wx = v.querySelector('.a4-wx .hy-wx'); if (wx) wx.onclick = abrirClima;
@@ -4482,7 +4536,7 @@ function noticiasHome(){
 // Texto corto de lo que trae la versión nueva del script (el banner de actualización del Inicio).
 function novedadScript(){
   const n = extNivel();
-  return n >= 62 ? 'Bsale en tiempo real, analista de ventas semanal, Voz Blackline, asesor experto para el Cerebro, modo oscuro y gestos en Tu día.' : n >= 61 ? 'Revisor de tareas: cada noche cierra lo que ya se resolvió, archiva lo que no aplica y ordena Tu día por importancia (todo con Deshacer). Además: reglas que aprende el Cerebro, tope de gasto de la IA y conexión con Canva.' : n >= 60 ? 'Empezar mi día ya no se traba: mientras el Cerebro piensa, la app puede seguir guardando (adiós al error del «candado»).' : n >= 59 ? 'Piso de venta ahora ve todo: ventas, costos, proveedores, Inicio, Compras y Cerebro.' : n >= 58 ? 'El Cerebro funciona también en la cuenta Piso de venta.' : n >= 57 ? 'Aviso cuando la hoja Tareas se llena y botón para liberar espacio (las hechas pasan a «Tareas archivadas»).' : n >= 56 ? 'Tu día limpia solo lo que no necesita de ti (tareas repetidas, viejas o de contactos cerrados) y se adapta al tiempo que tienes.' : n >= 55 ? 'Tu día renovado: una tarjeta por cliente, el Cerebro ejecuta lo que escribes en «¿Qué pasó?», silenciar contactos y el equipo y proveedores fuera de Hoy.' : n >= 54 ? 'La app abre más rápido: carga todo en una sola consulta al script en vez de siete.' : n >= 53 ? 'El Estudio investiga en la web (lanzamiento, prensa y ficha oficial) y escribe con el modelo experto; cada lámina recibe la foto oficial que corresponde.' : n >= 52 ? 'Redes renovado: Instagram en vivo con tus fotos reales, y el Estudio investiga la ficha oficial, las fotos del modelo y la prensa antes de crear una pieza.' : n >= 51 ? 'Noticias con su foto y link original.' : n >= 50 ? 'Guardar notas y mover negociaciones es más rápido: el script actualiza solo el contacto afectado.' : n >= 49 ? 'Recompra de consumibles: la app detecta quién debería cambiar pastillas, cadena o cubiertas según sus compras en Bsale, con el stock para ofrecer y el mensaje listo (Contactos → Campañas).' : n >= 48 ? 'La revisión de los 30 días sugiere los accesorios que el cliente no compró (asesoría, sin descuentos).' : n >= 47 ? 'Cada negociación tiene su lista de productos (desde Bsale o a mano) con precios, costo, ganancia y margen; el Cerebro también los puede agregar.' : n >= 46 ? 'Los contactos internos (Blackline Servicio Técnico, el equipo) ya no generan tareas, negociaciones ni «espera respuesta».' : n >= 45 ? 'El Cerebro responde más rápido (busca en varias fuentes a la vez y tiene un tope de tiempo) y no deja a la app esperando tanto.' : n >= 44 ? 'El Cerebro confirma en el catálogo de Andes Industrial si un repuesto Shimano o Continental existe en el distribuidor.' : n >= 43 ? 'El Cerebro entiende mejor el ciclismo (Di2, AXS, modelos) y busca opciones de compra cuando una tarea es conseguir un repuesto.' : n >= 42 ? 'Proveedores fuera del pipeline (el agente ya no les abre negociaciones) y el Cerebro puede agregar contactos nuevos cuando le dictas.' : n >= 41 ? 'Empezar de cero: la fecha de inicio se guarda en el script y la ven todos los equipos (Admin y Piso de venta).' : n >= 40 ? 'Ahora hay dos cuentas con contraseña: Admin (todo, como siempre) y Piso de venta (parte en un Hoy nuevo, sin cifras de la tienda). Créalas en ⚙️ Ajustes → Usuarios.' : n >= 39 ? 'La app ahora tiene un solo Cerebro con 9 skills (en vez de agentes sueltos): mira qué hace solo, cuánto gasta y paúsalo en la pestaña Cerebro.' : n >= 37 ? 'Las tareas automáticas ya no bloquean la app (por ejemplo, la lectura de ventas de Bsale).' : n >= 36 ? 'Cuando un cliente con negociación abierta compra en Bsale, la app te propone marcarla como ganada.' : n >= 35 ? 'Ventas del mes igual que en Bsale (solo boletas y facturas, menos notas de crédito) y noticias con foto de portada.' : n >= 34 ? 'Meta y gráfico de ventas del mes en el Inicio, con el avance diario desde Bsale.' : n >= 33 ? 'Une sola las negociaciones duplicadas de una venta ganada.' : n >= 32 ? 'Etapas después del pago: seguimiento, entrega y postventa.' : n >= 31 ? 'Venta perdida: cierra tareas, eventos y la idea de respuesta del Cerebro.' : 'Funciones nuevas para el Organizador.';
+  return n >= 62 ? 'Menos repetidos: el Cerebro ya no crea dos veces la misma tarea ni pregunta lo que ya contestaste. Si falla la clave o el saldo, los chats quedan en espera y se recuperan solos. Y puedes preguntar tu inventario por marca, aro o talla.' : n >= 61 ? 'Bsale en tiempo real, analista de ventas semanal, Voz Blackline, asesor experto para el Cerebro, modo oscuro y gestos en Tu día.' : n >= 60 ? 'Revisor de tareas: cada noche cierra lo que ya se resolvió, archiva lo que no aplica y ordena Tu día por importancia (todo con Deshacer). Además: reglas que aprende el Cerebro, tope de gasto de la IA y conexión con Canva.' : n >= 59 ? 'Empezar mi día ya no se traba: mientras el Cerebro piensa, la app puede seguir guardando (adiós al error del «candado»).' : n >= 58 ? 'Piso de venta ahora ve todo: ventas, costos, proveedores, Inicio, Compras y Cerebro.' : n >= 57 ? 'El Cerebro funciona también en la cuenta Piso de venta.' : n >= 56 ? 'Aviso cuando la hoja Tareas se llena y botón para liberar espacio (las hechas pasan a «Tareas archivadas»).' : n >= 55 ? 'Tu día limpia solo lo que no necesita de ti (tareas repetidas, viejas o de contactos cerrados) y se adapta al tiempo que tienes.' : n >= 54 ? 'Tu día renovado: una tarjeta por cliente, el Cerebro ejecuta lo que escribes en «¿Qué pasó?», silenciar contactos y el equipo y proveedores fuera de Hoy.' : n >= 53 ? 'La app abre más rápido: carga todo en una sola consulta al script en vez de siete.' : n >= 52 ? 'El Estudio investiga en la web (lanzamiento, prensa y ficha oficial) y escribe con el modelo experto; cada lámina recibe la foto oficial que corresponde.' : n >= 51 ? 'Redes renovado: Instagram en vivo con tus fotos reales, y el Estudio investiga la ficha oficial, las fotos del modelo y la prensa antes de crear una pieza.' : n >= 50 ? 'Noticias con su foto y link original.' : n >= 49 ? 'Guardar notas y mover negociaciones es más rápido: el script actualiza solo el contacto afectado.' : n >= 48 ? 'Recompra de consumibles: la app detecta quién debería cambiar pastillas, cadena o cubiertas según sus compras en Bsale, con el stock para ofrecer y el mensaje listo (Contactos → Campañas).' : n >= 47 ? 'La revisión de los 30 días sugiere los accesorios que el cliente no compró (asesoría, sin descuentos).' : n >= 46 ? 'Cada negociación tiene su lista de productos (desde Bsale o a mano) con precios, costo, ganancia y margen; el Cerebro también los puede agregar.' : n >= 45 ? 'Los contactos internos (Blackline Servicio Técnico, el equipo) ya no generan tareas, negociaciones ni «espera respuesta».' : n >= 44 ? 'El Cerebro responde más rápido (busca en varias fuentes a la vez y tiene un tope de tiempo) y no deja a la app esperando tanto.' : n >= 43 ? 'El Cerebro confirma en el catálogo de Andes Industrial si un repuesto Shimano o Continental existe en el distribuidor.' : n >= 42 ? 'El Cerebro entiende mejor el ciclismo (Di2, AXS, modelos) y busca opciones de compra cuando una tarea es conseguir un repuesto.' : n >= 41 ? 'Proveedores fuera del pipeline (el agente ya no les abre negociaciones) y el Cerebro puede agregar contactos nuevos cuando le dictas.' : n >= 40 ? 'Empezar de cero: la fecha de inicio se guarda en el script y la ven todos los equipos (Admin y Piso de venta).' : n >= 39 ? 'Ahora hay dos cuentas con contraseña: Admin (todo, como siempre) y Piso de venta (parte en un Hoy nuevo, sin cifras de la tienda). Créalas en ⚙️ Ajustes → Usuarios.' : n >= 38 ? 'La app ahora tiene un solo Cerebro con 9 skills (en vez de agentes sueltos): mira qué hace solo, cuánto gasta y paúsalo en la pestaña Cerebro.' : n >= 36 ? 'Las tareas automáticas ya no bloquean la app (por ejemplo, la lectura de ventas de Bsale).' : n >= 35 ? 'Cuando un cliente con negociación abierta compra en Bsale, la app te propone marcarla como ganada.' : n >= 34 ? 'Ventas del mes igual que en Bsale (solo boletas y facturas, menos notas de crédito) y noticias con foto de portada.' : n >= 33 ? 'Meta y gráfico de ventas del mes en el Inicio, con el avance diario desde Bsale.' : n >= 32 ? 'Une sola las negociaciones duplicadas de una venta ganada.' : n >= 31 ? 'Etapas después del pago: seguimiento, entrega y postventa.' : n >= 30 ? 'Venta perdida: cierra tareas, eventos y la idea de respuesta del Cerebro.' : 'Funciones nuevas para el Organizador.';
 }
 
 /* ---------- Ventas del mes: avance diario acumulado contra el mes anterior y la meta ---------- */
@@ -7106,7 +7160,7 @@ function abrirProducto(q){
    La sesión la firma el servidor; aquí solo se guarda y se envía en cada consulta. El servidor decide
    qué puede ver cada cuenta: esconder pestañas en la app es comodidad, no seguridad. */
 const TABS_SOLO_ADMIN = ['inicio', 'compras', 'cerebro'];
-const LS_CONSERVAR = ['url', 'token', 'ui', 'inicio', 'reinUmbral', 'reinDias', 'usrActivos', 'rolUlt', 'guiaVista', 'guiaVistaP', 'waTienda', 'vista', 'extOff', 'rutinaItems', 'rutina', 'respondidos', 'respHoy'];
+const LS_CONSERVAR = ['url', 'token', 'ui', 'inicio', 'reinUmbral', 'reinDias', 'usrActivos', 'rolUlt', 'guiaVista', 'guiaVistaP', 'waTienda', 'vista', 'extOff', 'rutinaItems', 'rutina', 'respondidos', 'respHoy', 'revNo', 'mdPausa'];
 function rol(){ return LS.rol === 'piso' ? 'piso' : 'admin'; }
 function esPiso(){ return rol() === 'piso'; }
 // Desde v99 Piso de venta ve y hace lo mismo que Admin; solo administrar la cuenta (claves, usuarios, empezar de cero) es del Admin.
@@ -8095,6 +8149,9 @@ function revisarDuplicados(){
   }
 }
 // Diagnóstico de una negociación: actividad, salud (0-100), probabilidad ajustada, prioridad y señales.
+// «Gracias», «ok» o un emoji del cliente no esperan respuesta.
+const RE_CORTES = /^(gracias|muchas|muchisimas|mil|saludos?|igualmente|un|una|abrazos?|(j[aeiou]+)+j?|de|nada|por|todo|toda|tu|su|la|el|ayuda|atencion|que|tengas?|tengan|este|estes|bien|buen|buena|buenas|buenos|lindo|linda|excelente|dia|dias|tardes?|noches?|fin|finde|semana|para|ti|usted|ustedes|tambien|amigo|amiga|estimado|estimada|bendiciones|cuidate|chao|chau|adios|a|muy|amable|ok|oki|okey|okay|oka|dale|ya|listo|lista|perfecto|perfecta|genial|super|buenisimo|buenisima|bueno|vale|bacan|si|claro|entendido|impecable|joya|espectacular|acuerdo|obvio)$/;
+function esCortesia(t){ const x = norm(t).replace(/\[(sticker|reaction)\]/g, ' '); if (/[?¿]/.test(x)) return false; const w = x.replace(/[^a-z0-9\s[\]]+/g, ' ').trim().split(/\s+/).filter(Boolean); return !!String(t || '').trim() && w.length <= 9 && w.every(y => RE_CORTES.test(y)); }
 function analizar(n){
   const h = hoy(), e = etapaDe(n), I = interDe(n).slice().sort((a, b) => a.fecha.localeCompare(b.fecha));
   const hist = historialDe(n), ultEtapa = hist.length ? hist[hist.length - 1].f : (n.creada || h);
@@ -8106,7 +8163,7 @@ function analizar(n){
   const proxVencida = abierta && !!n.proxima && !!n.fechaProx && n.fechaProx < h;
   const sinProx = abierta && !n.proxima;
   const correos = I.filter(i => /correo|whatsapp/i.test(i.tipo)), ult = correos[correos.length - 1];
-  const sinResponder = abierta && ult && /recibido/i.test(ult.tipo) ? Math.max(0, diffDays(ult.fecha, h)) : null;
+  const sinResponder = abierta && ult && /recibido/i.test(ult.tipo) && !esCortesia(ult.detalle) && !I.some(i => i.fecha >= ult.fecha && /^✅ Respondido/.test(String(i.detalle))) ? Math.max(0, diffDays(ult.fecha, h)) : null;
   const corpus = norm([n.notas, n.producto, c && c.notas, c && c.etiquetas].concat(I.slice(-15).map(i => i.detalle)).join(' '));
   const senales = SENALES.filter(x => x.re.test(corpus));
   const recientes = I.filter(i => diffDays(i.fecha, h) <= 14).length;
@@ -9295,9 +9352,10 @@ async function marcarRespondido(x, nota){
   const rh = respHoy(); if (rh.ids.indexOf(x.c.id) < 0) rh.ids.push(x.c.id); lsSet('respHoy', rh);
   guardarFondo({ guardar: () => apiX('nota', { id: x.c.id, texto: '✅ Respondido' + (nota ? ': ' + nota : '') }), error: 'No se guardó «respondido» en la ficha', recargar: { base: 1 } });
 }
+// Con un próximo paso agendado para más adelante no se vuelve a mostrar, salvo que el cliente escriba.
 function negsAtencion(){
   if (!S.neg) return [];
-  const pend = metricasNeg().an.filter(x => requiereAtencion(x.a) && x.n.actividad !== hoy() && !fueraDelDia(x.a.c || (x.n.contacto ? contactoPorId(x.n.contacto) : null)));
+  const pend = metricasNeg().an.filter(x => requiereAtencion(x.a) && x.n.actividad !== hoy() && !(x.a.sinResponder == null && x.n.proxima && x.n.fechaProx > hoy()) && !fueraDelDia(x.a.c || (x.n.contacto ? contactoPorId(x.n.contacto) : null)));
   return pend.sort((a, b) => (b.n.valor || 0) - (a.n.valor || 0));
 }
 function negsAvanzadasHoy(){ return S.neg ? abiertos().filter(n => n.actividad === hoy()).length : 0; }
@@ -9525,13 +9583,21 @@ function rondaSeguimiento(t, opt){
 const FOCO_DIA = 12;
 function mdHechos(){ const r = lsGet('mdHechos', {}); return r.dia === hoy() ? r : { dia: hoy(), ids: [] }; }
 function mdMarcar(id){ const r = mdHechos(); if (r.ids.indexOf(id) < 0) r.ids.push(id); lsSet('mdHechos', r); }
+// Lo que ya viste no vuelve al día siguiente: la respuesta y la negociación descansan hasta la fecha elegida, salvo que el cliente escriba de nuevo.
+// Mensajes con contenido que el cliente ha escrito desde el día f (la planilla guarda solo la fecha, sin hora).
+const mdEntrantes = (c, f) => c ? (interIdx().c.get(c.id) || []).filter(i => /recibido/i.test(i.tipo) && String(i.fecha).slice(0, 10) >= f && !esCortesia(i.detalle)).length : 0;
+function mdPausar(k, hasta){ const P = lsGet('mdPausa', {}), h = hoy(); Object.keys(P).forEach(x => { if (P[x].h <= h) delete P[x]; }); P[k.id] = { h: hasta, f: h, c: k.c ? k.c.id : '', n: mdEntrantes(k.c, h) }; lsSet('mdPausa', P); }
+function mdEnPausa(id, c){ const p = lsGet('mdPausa', {})[id]; if (!p || p.h <= hoy()) return false; return mdEntrantes(p.c && contactoPorId(p.c) || c, p.f) <= p.n; }
+// Una persona con dos fichas (mismo teléfono o mismo nombre y apellido) es una sola tarjeta.
+function claveCli(c){ const t = String(c.telefono || '').replace(/\D/g, '').slice(-9), n = norm(c.nombre).trim(); return t.length === 9 ? t : n.split(/\s+/).length > 1 && !/\d/.test(n) ? n : c.id; }
 function colaDia(){
   const D = datosHoy(), porC = new Map(), solos = [], fuera = [], H = new Set(mdHechos().ids);
-  const carta = c => { if (!porC.has(c.id)) porC.set(c.id, { id: 'c:' + c.id, c, tareas: [], resp: null, neg: null }); return porC.get(c.id); };
+  const aliasN = new Map(), carta = c => { let q = claveCli(c); const n = norm(c.nombre).trim(); if (n.split(/\s+/).length > 1 && !/\d/.test(n)){ if (aliasN.has(n)) q = aliasN.get(n); else aliasN.set(n, q); } if (!porC.has(q)) porC.set(q, { id: 'c:' + q, c, tareas: [], resp: null, neg: null }); return porC.get(q); };
+  const pausa = c => { const n = norm(c.nombre).trim(); return mdEnPausa('c:' + (aliasN.get(n) || claveCli(c)), c); };
   let respViejas = 0;
-  D.resp.forEach(x => { if (diffDays(String(x.g.idea.fecha).slice(0, 10), hoy()) > 10){ respViejas++; return; } carta(x.c).resp = x; });
-  D.negs.forEach(x => { const c = x.a.c || (x.n.contacto ? contactoPorId(x.n.contacto) : null); if (c) carta(c).neg = x; else solos.push({ id: 'n:' + x.n.id, c: null, tareas: [], resp: null, neg: x }); });
-  D.hacer.forEach(t => { if (esCancelada(t)) return; const c = clienteDeTarea(t); if (c && fueraDelDia(c)){ fuera.push(t); return; } if (c) carta(c).tareas.push(t); else solos.push({ id: 't:' + t.row, c: null, tareas: [t], resp: null, neg: null }); });
+  D.resp.forEach(x => { if (diffDays(String(x.g.idea.fecha).slice(0, 10), hoy()) > 10){ respViejas++; return; } if (pausa(x.c)) return; const k = carta(x.c); if (!k.resp) k.resp = x; });
+  D.negs.forEach(x => { const c = x.a.c || (x.n.contacto ? contactoPorId(x.n.contacto) : null); if (c){ if (pausa(c)) return; const k = carta(c); if (!k.neg) k.neg = x; } else if (!mdEnPausa('n:' + x.n.id)) solos.push({ id: 'n:' + x.n.id, c: null, tareas: [], resp: null, neg: x }); });
+  D.hacer.forEach(t => { if (esCancelada(t)) return; const c = clienteDeTarea(t); if (c && fueraDelDia(c)){ fuera.push(t); return; } if (c){ carta(c).tareas.push(t); return; } const ig = solos.find(k => k.tareas[0] && tareaRepetida(k.tareas[0], t, '')); if (ig) ig.tareas.push(t); else solos.push({ id: 't:' + t.row, c: null, tareas: [t], resp: null, neg: null }); });
   const prio = k => { let s = 0, por = [];
     if (k.resp){ const d = Math.max(0, diffDays(String(k.resp.g.idea.fecha).slice(0, 10), hoy())); s += 60 + Math.min(20, d * 2); por.push('espera respuesta' + (d ? ' hace ' + d + ' d' : '')); }
     if (k.neg){ const v = +k.neg.n.valor || 0; s += 20 + Math.min(40, Math.log10(v + 1) * 5) + (k.neg.a.proxVencida ? 10 : 0); por.push('negociación ' + (v ? clpCorto(v) : k.neg.n.etapa)); }
@@ -9545,19 +9611,19 @@ function mdMinutos(k){ return (k.resp ? 3 : 0) + (k.neg ? 4 : 0) + k.tareas.slic
 // Limpieza automática antes de empezar (una vez al día): lo que no necesita que tú lo hagas.
 //  · tareas del equipo, proveedores o silenciados → archivadas
 //  · tareas de clientes cuya negociación ya se cerró (perdida o archivada) → archivadas
-//  · tareas repetidas del mismo cliente (texto parecido) → se deja una
+//  · tareas repetidas (misma intención y producto, aunque estén escritas distinto) → se deja una
 //  · tareas vencidas hace más de 14 días (no urgentes, no en curso) → pasan a «Sin fecha» (siguen en Tareas)
 function mdPlanLimpieza(){
   const h = hoy(), P = pendientes().filter(t => !esCancelada(t)), usado = new Set(), G = { fuera: [], cerradas: [], dup: [], viejas: [] };
-  const tk = t => new Set(tokens(t.tarea)), sim = (a, b) => { const A = tk(a), B = tk(b); let i = 0; A.forEach(w => { if (B.has(w)) i++; }); return i / Math.max(1, Math.min(A.size, B.size)); };
-  const porC = new Map();
+  const porC = new Map(), sinC = [];
   P.forEach(t => {
     const c = clienteDeTarea(t);
     if (c && fueraDelDia(c)){ G.fuera.push(t); usado.add(t.row); return; }
     if (c && S.neg){ const N = negociosTodos().filter(n => n.contacto === c.id); if (N.length && N.every(n => n.estado === 'Perdida')){ G.cerradas.push(t); usado.add(t.row); return; } }
-    if (c){ if (!porC.has(c.id)) porC.set(c.id, []); porC.get(c.id).push(t); }
+    if (c){ const q = claveCli(c); if (!porC.has(q)) porC.set(q, Object.assign([], { nom: c.nombre || '' })); porC.get(q).push(t); } else sinC.push(t);
   });
-  porC.forEach(L => { L.sort((a, b) => puntaje(b).s - puntaje(a).s); for (let i = 0; i < L.length; i++){ if (usado.has(L[i].row)) continue; for (let j = i + 1; j < L.length; j++) if (!usado.has(L[j].row) && sim(L[i], L[j]) >= 0.6){ G.dup.push(L[j]); usado.add(L[j].row); } } });
+  const peso = (t, nom) => (/🧠/.test(t.notas || '') ? 0 : 500) + (tareaGenerica(t.tarea, nom) ? 0 : 200) + puntaje(t).s;
+  [...porC.values(), sinC].forEach(L => { const nom = L.nom || ''; L.sort((a, b) => peso(b, nom) - peso(a, nom)); for (let i = 0; i < L.length; i++){ if (usado.has(L[i].row)) continue; for (let j = i + 1; j < L.length; j++) if (!usado.has(L[j].row) && tareaRepetida(L[i], L[j], nom)){ G.dup.push(L[j]); usado.add(L[j].row); } } });
   P.forEach(t => { if (!usado.has(t.row) && t.limite && diffDays(t.limite, h) > 14 && t.estado !== 'En curso' && quadOf(t) !== 1){ G.viejas.push(t); usado.add(t.row); } });
   return G;
 }
@@ -9638,8 +9704,7 @@ function modoEnfoque(){
     if (box.querySelector('#mdUndo')) box.querySelector('#mdUndo').onclick = () => { deshacerL(); Q = colaDia(); toast('Limpieza deshecha'); m.cerrar(); render(); };
     box.querySelector('#mdGo').onclick = () => { Q = colaDia(); lista = elegir(sel); presupuesto = sel; fase = 'cartas'; pintar(); };
     const rv = box.querySelector('#mdRevVer'); if (rv) rv.onclick = () => revVerCerradas(() => { Q = colaDia(); if (fase === 'intro') intro(); });
-    box.querySelectorAll('[data-ds]').forEach(b => b.onclick = () => { const q = b.closest('[data-dr]'); revResponder(+q.dataset.dr, b.dataset.ds === '1', q); Q = colaDia(); });
-    box.querySelectorAll('[data-dc],[data-dt]').forEach(b => b.onclick = () => revDudaAbrir(+b.closest('[data-dr]').dataset.dr, b.dataset.dc ? 'c' : 't'));
+    bindDudas(box, () => { Q = colaDia(); resumen(); });
     if (box.querySelector('#mdRev:not(.ok)') && lsGet('revTry', '') !== hoy()){ lsSet('revTry', hoy());
       revisorCorrer().then(() => { Q = colaDia(); if (fase === 'intro' && box.isConnected) intro(); }, e => { const x = box.querySelector('#mdRev'); if (x) x.outerHTML = /SALDO|saldo/.test(e.message) ? '<div class="md-rev"><span>⚠️</span><div><b>El revisor no corrió</b><small>' + esc(e.message) + '</small></div></div>' : ''; });
     } else if (box.querySelector('#mdRev:not(.ok)') && !(S._p && S._p.revisor)){ const x = box.querySelector('#mdRev'); x.parentNode.removeChild(x); }
@@ -9660,7 +9725,7 @@ function modoEnfoque(){
         '<div class="btns" style="justify-content:center">' + (quedan ? '<button class="btn sec" id="mfMas">Seguir con las ' + Q.resto.length + ' restantes</button><button class="btn sec" id="mfPos">Pasar las restantes a la próxima semana</button>' : '') + '<button class="btn" id="mfX">Cerrar</button></div></div>';
       box.querySelector('#mfX').onclick = () => { m.cerrar(); render(); };
       if (box.querySelector('#mfMas')) box.querySelector('#mfMas').onclick = () => { todo = true; lista = lista.concat(Q.resto); pintar(); };
-      if (box.querySelector('#mfPos')) box.querySelector('#mfPos').onclick = () => { const f = nextMonday(hoy()); Q.resto.forEach(k => { if (k.tareas.length) ejecutar(k, [{ tipo: 'posponer_tareas', filas: [], fecha: f }]); mdMarcar(k.id); }); toast('Pasadas al ' + fmt(f)); m.cerrar(); render(); };
+      if (box.querySelector('#mfPos')) box.querySelector('#mfPos').onclick = () => { const f = nextMonday(hoy()); Q.resto.forEach(k => { if (k.tareas.length) ejecutar(k, [{ tipo: 'posponer_tareas', filas: [], fecha: f }]); mdMarcar(k.id); mdPausar(k, f); }); toast('Pasadas al ' + fmt(f)); m.cerrar(); render(); };
       return;
     }
     const k = lista[i], c = k.c, g = c ? agenteDe(c.id) : {}, n = k.neg && k.neg.n, tel = c ? telWA(c) : '';
@@ -9710,6 +9775,7 @@ function modoEnfoque(){
       const q = b.dataset.md; if ((q === 'nocompra' || q === 'sil') && !confirm(q === 'sil' ? '¿Silenciar a ' + nombre(k) + '? No volverá a aparecer en Tu día ni generará tareas (se puede deshacer en su ficha).' : '¿Cerrar todo lo de ' + nombre(k) + '? Negociación perdida, tareas eliminadas y no vuelve a aparecer.')) return;
       const txt = $b('#mdQ').value.trim(), base = RAP[q]();
       if (txt) mdInterpretar(k, txt, base); else ejecutar(k, base, TXT[q]);
+      mdPausar(k, q === 'man' ? addDays(hoy(), 1) : q === 'sem' ? nextMonday(hoy()) : addDays(hoy(), 2));
       sig(true);
     });
     $b('#mfOk').onclick = () => {
@@ -9717,6 +9783,7 @@ function modoEnfoque(){
       if (!txt && !ok.length){ $b('#mdQ').focus(); toast('Escribe qué pasó o marca una acción'); return; }
       const base = ok.length ? [{ tipo: 'cerrar_tareas', filas: ok }] : [];
       if (txt) mdInterpretar(k, txt, base); else ejecutar(k, base, ok.length + (ok.length === 1 ? ' tarea cerrada' : ' tareas cerradas'));
+      mdPausar(k, addDays(hoy(), 2));
       sig(true);
     };
     // Enter guarda (Shift+Enter: salto de línea)

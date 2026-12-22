@@ -15,8 +15,8 @@
  * Para actualizar este archivo más adelante: reemplaza todo su contenido y repite los dos pasos anteriores.
  */
 
-const EX_VERSION = '2027-05-12';
-const EX_NIVEL = 62;      // la app lo usa para saber qué funciones tiene este script
+const EX_VERSION = '2026-12-22';
+const EX_NIVEL = 63;      // la app lo usa para saber qué funciones tiene este script
 const EX_HOJA = 'Tareas';
 const EX_PRIMERA = 4;
 const EX_ULTIMA = 400;
@@ -55,7 +55,7 @@ const EX_WA_MODELOS = /(turbo\s*levo\s*sl|turbo\s*levo|levo\s*sl|levo|turbo\s*va
 // ANTHROPIC_API_KEY = tu clave de console.anthropic.com. Opcional: AGENTE_MODELO para usar otro modelo
 // (por ejemplo claude-sonnet-5-5 o claude-opus-5-5, más capaces y más caros).
 const EX_AG_MODELO = 'claude-haiku-5-5';
-const EX_AG_ESPERA_MIN = 3;        // espera a que la conversación se calme antes de analizarla
+const EX_AG_ESPERA_MIN = 8;        // espera a que la conversación se calme antes de analizarla
 const EX_AG_MAX_POR_RONDA = 6;     // conversaciones por ronda (cada 10 minutos)
 const EX_HOJA_AG = 'Agente';
 const EX_CAB_AG = ['Fecha', 'Contacto (ID)', 'Nombre', 'Resumen', 'Temperatura', 'Cambios aplicados', 'Idea de respuesta'];
@@ -345,7 +345,7 @@ function ex_leer_() {
   return { ok: true, version: EX_VERSION, nivel: EX_NIVEL, filas: filas, calendario: EX_CAL_NOMBRE, wa: pr.getProperty('EX_WA_ULTIMO') || '', waHist: JSON.parse(pr.getProperty('EX_WA_HIST') || 'null'),
     bsale: { activo: !!pr.getProperty('BSALE_TOKEN'), sinc: pr.getProperty('EX_BSALE_SINC') || '' },
     instagram: { activo: !!pr.getProperty('IG_TOKEN'), usuario: pr.getProperty('IG_USUARIO') || '', sinc: pr.getProperty('EX_IG_SINC') || '' },
-    agente: { activo: !!pr.getProperty('ANTHROPIC_API_KEY'), modelo: pr.getProperty('AGENTE_MODELO') || EX_AG_MODELO, ultimo: pr.getProperty('EX_AG_ULTIMO') || '' },
+    agente: { activo: !!pr.getProperty('ANTHROPIC_API_KEY'), modelo: pr.getProperty('AGENTE_MODELO') || EX_AG_MODELO, ultimo: pr.getProperty('EX_AG_ULTIMO') || '', espera: Object.keys(JSON.parse(pr.getProperty('EX_AG_PEND') || '{}')).length, error: JSON.parse(pr.getProperty('EX_IA_ERROR') || 'null') },
     silencio: ex_silencio_(), equipo: ex_equipoNombres_(), tareasCap: ex_tareasCap_(),
     revisor: ex_revisorApp_(), reglas: ex_reglas_(), gasto: ex_gasto_(), canva: ex_canvaEstado_(),
     push: EX_PUSH_ON ? ex_pushEstado_(true) : null, bsaleWh: ex_bsaleWebhookEstado_(), voz: { texto: ex_voz_(), fecha: pr.getProperty('EX_VOZ_F') || '' }, analista: ex_analistaUltimo_(), resena: ex_resenaUrl_() };
@@ -1360,7 +1360,8 @@ function ex_whatsapp_(p) {
   // El agente revisa estas conversaciones en su próxima ronda (cada 10 min), cuando la conversación se calme.
   const pend = JSON.parse(props.getProperty('EX_AG_PEND') || '{}');
   if (evCambio) ex_evGuardar_(EV);
-  filasWa.forEach(function (f) { if (!histIds[f[6]] && !evMsg[f[7]]) pend[f[6]] = Date.now(); });
+  // «gracias», «ok» o un emoji no gastan un análisis; lo que envía la tienda, solo si promete algo o el chat ya estaba en espera.
+  ex_agEncolar_(filasWa.filter(function (f) { return !histIds[f[6]] && !evMsg[f[7]]; }), pend, function (id) { return String((contactos[id] || {}).tipo || ''); });
   props.setProperty('EX_AG_PEND', JSON.stringify(pend));
   // Chats del historial: el agente arma el perfil de cada contacto en modo masivo (sin tareas ni negocios antiguos).
   anotarHist(histN, Object.keys(histIds).length);
@@ -2410,7 +2411,7 @@ const EX_AG_SISTEMA = [
   '2. Clasificar el contacto: Cliente (quiere comprar, mantener o reparar), Proveedor (vende a la tienda: marcas, distribuidores, servicios), Institución, Equipo (gente de la tienda), Otro, Ignorar (spam, publicidad o conversación personal sin relación con la tienda) o Por clasificar si no está claro.',
   '3. Extraer datos útiles para vender: nombre real si lo dice, correo, modelo o producto de interés, talla o altura, uso (enduro, trail, ruta, ciudad), presupuesto, plazo, forma de pago, objeciones, quién más decide, competencia que menciona.',
   '4. Decidir la negociación: crear una si hay intención real de compra o servicio y no existe una abierta; actualizar la existente; o ninguna. Etapas en orden: Nuevo, Contactado, Prueba / visita, Cotización, Negociación. Usa Ganada o Perdida solo si la conversación lo dice explícitamente (ya compró, ya pagó; o compró en otro lado, no le interesa). Estima el valor en pesos chilenos solo si se mencionó un precio o un modelo concreto; si no, 0.',
-  '5. Detectar compromisos y crear recordatorios: lo que el encargado prometió (te aviso, te mando la cotización, te confirmo stock) y lo que acordó el cliente (paso el sábado, lo pienso y te digo el lunes). Cada uno con fecha concreta resuelta desde la fecha de hoy que se te entrega; si no hay fecha clara, usa el día hábil siguiente.',
+  '5. Detectar compromisos: lo que el encargado prometió (te aviso, te mando la cotización, te confirmo stock) y lo que acordó el cliente (paso el sábado, lo pienso y te digo el lunes), con fecha concreta resuelta desde la fecha de hoy que se te entrega; si no hay fecha clara, el día hábil siguiente. El compromiso principal va en proxima_accion. En tareas va solo un compromiso DISTINTO que no cabe ahí: lo normal es 0 tareas, a veces 1, nunca más de 2.',
   '6. Definir la próxima acción más efectiva para avanzar la venta, con fecha.',
   '7. Indicar si el cliente está esperando respuesta del encargado (su último mensaje no tiene respuesta).',
   '8. Proponer una idea breve de respuesta (tono cercano, chileno, profesional) solo si el cliente espera respuesta; si no, deja el texto vacío.',
@@ -2431,7 +2432,7 @@ const EX_AG_SISTEMA = [
   '',
   'Si la conversación es antigua o fue importada, crea tareas solo para compromisos que sigan pendientes: si la fecha ya pasó y no hay señales de que se cumplió, agéndala para hoy; si ya se cumplió, no la crees.',
   'Si se entrega STOCK EN BSALE, úsalo: di en el resumen si lo que pide está disponible (modelo y talla), menciona la disponibilidad real en la idea de respuesta y en la próxima acción, y si no hay stock de lo pedido sugiere la alternativa disponible más parecida o encargarla. Nunca prometas stock que no aparece.',
-  'Reglas: no inventes datos que no estén en la conversación; si un dato no aparece, deja el texto vacío. No repitas tareas que ya existen en la lista de tareas abiertas que se te entrega. Escribe todo en español de Chile. Responde solo con el JSON pedido.'
+  'Reglas: no inventes datos que no estén en la conversación; si un dato no aparece, deja el texto vacío. TAREAS SIN REPETIR (importante, Gustavo se queja de ver lo mismo varias veces): antes de escribir una tarea compárala con TAREAS ABIERTAS, con YA HECHAS O DESCARTADAS y con tu proxima_accion; si pide lo mismo con otras palabras, no la escribas. No crees tareas de «responder», «hacer seguimiento» o «contactar»: para eso están esperando_respuesta y proxima_accion. No vuelvas a crear algo ya hecho o descartado salvo que el cliente lo haya pedido otra vez después. Si la próxima acción guardada sigue valiendo, devuélvela igual. Escribe todo en español de Chile. Responde solo con el JSON pedido.'
 ].join('\n');
 
 const EX_AG_ESQUEMA = {
@@ -2539,38 +2540,54 @@ function ex_contextoAgente_(id, opt) {
   const filasWa = (nw > 0 ? wa.getRange(2, 1, nw, EX_CAB_WA.length).getValues() : []).filter(function (r) { return String(r[6]) === id && !ex_evEs_(EV, id, r[0], r[1] === 'Enviado', r[4], r[5]); })
     .sort(function (x, y) { return x[0] - y[0]; });
   const evSolo = !!t0ev && !filasWa.some(function (r) { return r[0] instanceof Date && r[0].getTime() >= t0ev - 30 * 60000; });
+  // Análisis anterior: con su resumen y su perfil basta leer lo nuevo (y un poco de antes), no el chat completo cada vez.
+  const niA = b.is.getLastRow() - 1; let prevA = null;
+  (niA > 0 ? b.is.getRange(2, 1, niA, 4).getValues() : []).forEach(function (r) { if (String(r[1]) === id && /🧠 Agente/.test(String(r[2])) && r[0] instanceof Date && (!prevA || r[0] > prevA[0])) prevA = r; });
+  const perfA = prevA && !opt.masivo && !opt.pipeline && !opt.completo && filasWa.length > 30 ? ex_leerPerfiles_()[id] : null, soloNuevo = !!(perfA && perfA.p && Object.keys(perfA.p).length > 3);
   const linea = function (r) { return '[' + fmt(r[0]) + '] ' + (r[1] === 'Enviado' ? 'TIENDA' : 'CLIENTE') + ': ' + String(r[4]).slice(0, 400); };
   // Historia larga: el comienzo (quién es, qué compró) y lo más reciente.
-  const chat = filasWa.length > 200 ? filasWa.slice(0, 40).map(linea).concat(['… (' + (filasWa.length - 200) + ' mensajes omitidos) …'], filasWa.slice(-160).map(linea)) : filasWa.map(linea);
+  let corte = -1; if (soloNuevo) { corte = filasWa.findIndex(function (r) { return r[0] instanceof Date && r[0] > prevA[0]; }); if (corte < 0) corte = filasWa.length; }
+  const chat = soloNuevo ? filasWa.slice(Math.max(0, corte - 14), corte).map(linea).concat(['——— desde aquí es nuevo ———'], filasWa.slice(corte).slice(-80).map(linea)) : filasWa.length > 200 ? filasWa.slice(0, 40).map(linea).concat(['… (' + (filasWa.length - 200) + ' mensajes omitidos) …'], filasWa.slice(-160).map(linea)) : filasWa.map(linea);
   const ni = b.is.getLastRow() - 1;
   const otras = (ni > 0 ? b.is.getRange(2, 1, ni, 4).getValues() : []).filter(function (r) { return String(r[1]) === id && !/whatsapp|agente/i.test(r[2]); })
     .sort(function (x, y) { return x[0] - y[0]; }).slice(-15).map(function (r) { return '[' + fmt(r[0]) + '] ' + r[2] + ': ' + r[3]; });
   const neg = ex_filasNeg_(ex_hojaNeg_()).filter(function (r) { return String(r[2]) === id && r[10] === 'Abierta'; })[0];
   const perdida = neg ? null : ex_perdidaReciente_(id), ganada = neg ? null : ex_ganadaReciente_(id);
-  const tareas = ex_hoja_().getRange(EX_PRIMERA, 1, EX_ULTIMA - EX_PRIMERA + 1, 15).getValues()
-    .filter(function (r) { return r[1] && r[0] !== true && String(r[14]).indexOf(id) >= 0; }).map(function (r) { return '- ' + r[1] + (r[9] instanceof Date ? ' (' + ex_ymd_(r[9], tz) + ')' : ''); });
+  const suyas = ex_hoja_().getRange(EX_PRIMERA, 1, EX_ULTIMA - EX_PRIMERA + 1, 15).getValues().filter(function (r) { return r[1] && ex_tareaDe_(r, id, c[2]); });
+  const tareas = suyas.filter(function (r) { return r[0] !== true; }).map(function (r) { return '- ' + r[1] + (r[9] instanceof Date ? ' (' + ex_ymd_(r[9], tz) + ')' : ''); });
+  const cerradas = suyas.filter(function (r) { return r[0] === true && r[11] instanceof Date && Date.now() - r[11].getTime() < 45 * 86400000; }).sort(function (x, y) { return y[11] - x[11]; }).slice(0, 12)
+    .map(function (r) { return '- ' + r[1] + ' (' + (/^(❌|🗄️)/.test(String(r[14])) ? 'descartada' : 'hecha') + ' el ' + ex_ymd_(r[11], tz) + ')'; });
   const contexto = [
     'Hoy es ' + Utilities.formatDate(new Date(), tz, "EEEE yyyy-MM-dd HH:mm") + ' (hora de Chile).',
     ex_reglasTexto_(),
     t0ev ? 'EVENTO APARTE: a este contacto se le invitó a la celebración de los 10 años de Blackline (BL Awards). Esa invitación y todo lo relativo al evento (confirmaciones, agradecimientos, preguntas sobre la celebración) NO es venta: esos mensajes se quitaron de la conversación. No crees tareas, negociaciones ni ideas de respuesta por el evento, ni marques esperando_respuesta por él. Actúa solo si hay algo de productos, compras o taller.' : '',
     opt.pipeline ? 'MODO DEPURACIÓN: este contacto está guardado en el teléfono y tuvo una conversación de ida y vuelta. Si se habló de comprar un producto o un servicio del taller, crea la negociación aunque la conversación sea antigua (si ya compró o desistió, deja la etapa más avanzada que corresponda y explícalo en el resumen). Si no se habló de comprar nada, negociación «ninguna». No crees tareas.' : opt.masivo ? 'MODO HISTORIAL: este chat se importó como historial junto a muchos otros. No crees tareas. Negociación solo si hay intención real y el cliente escribió en los últimos ' + EX_PERF_DIAS_NEG + ' días.' : '',
     '', 'CONTACTO: ' + JSON.stringify({ nombre: c[2], tipo: c[1], empresa: c[3], email: c[4], telefono: String(c[5] || ''), etiquetas: c[6], notas: c[7] }),
-    '', 'NEGOCIACIÓN ABIERTA: ' + (neg ? JSON.stringify({ titulo: neg[1], etapa: neg[3], valor: neg[4], producto: neg[5], proxima_accion: neg[8], notas: neg[12] }) : 'ninguna'),
+    '', 'NEGOCIACIÓN ABIERTA: ' + (neg ? JSON.stringify({ titulo: neg[1], etapa: neg[3], valor: neg[4], producto: neg[5], proxima_accion: neg[8], fecha_proxima: neg[9] instanceof Date ? ex_ymd_(neg[9], tz) : String(neg[9] || ''), notas: neg[12] }) : 'ninguna'),
     ganada ? 'VENTA GANADA RECIENTE (etapa ' + ganada.etapa + '): ' + JSON.stringify({ titulo: ganada.titulo, producto: ganada.producto, valor: ganada.valor, ganada: ganada.fecha }) + '. Si la conversación es sobre esta compra (pago del saldo, pedido, armado, entrega, retiro, garantía, ajustes), NO crees una negociación nueva (negociación «ninguna»): pon el siguiente paso de la entrega o la postventa en proxima_accion. Crea una nueva solo si pide otro producto distinto.' : '',
     perdida ? 'VENTA PERDIDA RECIENTE: «' + perdida.titulo + '» se marcó perdida el ' + perdida.fecha + ' (' + (perdida.motivo || 'sin motivo') + '). No propongas reabrirla ni escribirle salvo que el cliente haya vuelto a escribir después de esa fecha con una necesidad nueva.' : '',
     '', 'TAREAS ABIERTAS CON ESTE CONTACTO:', tareas.length ? tareas.join('\n') : '(ninguna)',
+    cerradas.length ? '\nYA HECHAS O DESCARTADAS (no las vuelvas a crear):\n' + cerradas.join('\n') : '',
+    soloNuevo ? '\nLO QUE YA ENTENDISTE (' + fmt(prevA[0]) + '): ' + String(prevA[3]).slice(0, 900) + '\nPERFIL GUARDADO (devuélvelo completo; cambia solo lo que los mensajes nuevos aclaren): ' + JSON.stringify(perfA.p).slice(0, 3000) : '',
     '', 'OTRAS INTERACCIONES:', otras.length ? otras.join('\n') : '(ninguna)',
-    '', 'CONVERSACIÓN DE WHATSAPP (más antigua primero):', chat.length ? chat.join('\n') : '(sin mensajes)'
+    '', 'CONVERSACIÓN DE WHATSAPP (más antigua primero' + (soloNuevo ? '; lo anterior ya está en el resumen' : '') + '):', chat.length ? chat.join('\n') : '(sin mensajes)'
   ].join('\n');
-  const stock = ex_bsaleParaAgente_(chat.slice(-60).join(' ') + ' ' + (neg ? neg[5] : '') + ' ' + c[6]);
+  const stock = opt.soloDatos ? '' : ex_bsaleParaAgente_(chat.slice(-60).join(' ') + ' ' + (neg ? neg[5] : '') + ' ' + c[6]);
   return { evSolo: evSolo, contexto: stock ? contexto + '\n\nSTOCK EN BSALE (consultado ahora, productos que se mencionan):\n' + stock : contexto, c: c, neg: neg, perdida: perdida, ganada: ganada, filasWa: filasWa, chatTexto: filasWa.filter(function (r) { return r[1] !== 'Enviado'; }).map(function (r) { return r[4]; }).join(' ') };
 }
 
 // Analiza la conversación de un contacto y aplica los cambios al CRM (desde la app: ya corre con el Sheet tomado).
 function ex_agente_(id) {
   id = String(id || '');
-  const ctx = ex_contextoAgente_(id);
+  const ctx = ex_contextoAgente_(id, { completo: true });
   return ex_aplicarAgente_(id, ctx, ex_llamarClaude_(ctx.contexto));
+}
+
+// ¿La tarea es de este cliente? Por su [id] en las notas o porque lo nombra con nombre y apellido.
+function ex_tareaDe_(r, id, nombre) {
+  if (String(r[14] || '').indexOf('[' + id + ']') >= 0) return true;
+  const w = ex_norm_(nombre).split(/[^a-z0-9]+/).filter(function (x) { return x.length > 2; }); if (w.length < 2 || /\[(wa:|c-)/.test(String(r[14] || ''))) return false;
+  const t = ' ' + ex_norm_(r[1]).replace(/[^a-z0-9]+/g, ' ') + ' '; return t.indexOf(' ' + w[0] + ' ') >= 0 && t.indexOf(' ' + w[1] + ' ') >= 0;
 }
 
 function ex_aplicarAgente_(id, ctx, a, opt) {
@@ -2641,7 +2658,12 @@ function ex_aplicarAgente_(id, ctx, a, opt) {
     if (/^\+?\d[\d\s]+( –|$)/.test(String(ctx.neg[1])) && (ac.nombre || n.titulo)) upd.titulo = n.titulo || ac.nombre + (n.producto ? ' – ' + n.producto : '');
     if (n.valor_estimado > 0 && !Number(ctx.neg[4])) upd.valor = n.valor_estimado;
     if (etapas.indexOf(n.etapa) > etapas.indexOf(String(ctx.neg[3]))) { upd.etapa = n.etapa; cambios.push('etapa → ' + n.etapa); }
-    if (a.proxima_accion && a.proxima_accion.texto) { upd.proxima = a.proxima_accion.texto; upd.fechaProx = a.proxima_accion.fecha || ''; }
+    if (a.proxima_accion && a.proxima_accion.texto) {
+      upd.proxima = a.proxima_accion.texto; upd.fechaProx = a.proxima_accion.fecha || '';
+      // Si es el mismo paso que ya tenías agendado más adelante, se respeta tu fecha (si no, volvía a aparecer al día siguiente).
+      const fA = ctx.neg[9] instanceof Date ? ex_ymd_(ctx.neg[9], tz) : String(ctx.neg[9] || '');
+      if (fA >= ex_hoyYmd_(tz) && (!upd.fechaProx || upd.fechaProx < fA) && ex_mismaTarea_(ctx.neg[8], upd.proxima, c[2])) { delete upd.proxima; delete upd.fechaProx; }
+    }
     // Ganada o perdida: lo confirmas tú (el agente solo lo sugiere como próxima acción).
     if (n.etapa === 'Ganada' || n.etapa === 'Perdida') { upd.proxima = '🧠 Confirmar: ¿' + (n.etapa === 'Ganada' ? 'compró? → marcar Ganada' : 'se perdió? (' + (n.motivo_perdida || 'sin motivo') + ') → marcar Perdida'); upd.fechaProx = ex_hoyYmd_(tz); cambios.push('sugiere ' + n.etapa); }
     if (Object.keys(upd).length > 1) ex_guardarNegocio_(upd);
@@ -2651,17 +2673,33 @@ function ex_aplicarAgente_(id, ctx, a, opt) {
     b.cs.getRange(i + 2, 2).setValue('Archivado'); cambios.push('archivado: sin conversación de compra');
     ex_logDepuracion_([[id, ac.nombre || c[2], 'sin conversación de compra (agente)', c[1], new Date()]]);
   }
-  // Recordatorios de lo conversado (sin repetir los que ya creó ni duplicar tareas pendientes parecidas).
+  // Recordatorios de lo conversado, sin repetir: ni las abiertas, ni las ya hechas o descartadas, ni el próximo paso de la negociación.
   const props = PropertiesService.getScriptProperties(), hechas = JSON.parse(props.getProperty('EX_AG_TAREAS') || '[]');
-  const pend = ex_hoja_().getRange(EX_PRIMERA, 1, EX_ULTIMA - EX_PRIMERA + 1, 15).getValues().filter(function (r) { return r[1] && r[0] !== true; }).map(function (r) { return { t: String(r[1]), n: String(r[14] || '') }; });
+  const shT = ex_hoja_(), nomC = String(ac.nombre || '') + ' ' + String(c[2] || ''), hoyT = ex_hoyYmd_(tz), corte45 = Date.now() - 45 * 86400000, abiertasT = [], cerradasT = [], otrasT = [];
+  shT.getRange(EX_PRIMERA, 1, EX_ULTIMA - EX_PRIMERA + 1, 15).getValues().forEach(function (r, k) {
+    if (!r[1]) return; const suya = ex_tareaDe_(r, id, c[2]), x = { row: EX_PRIMERA + k, t: String(r[1]), n: String(r[14] || ''), lim: r[9] instanceof Date ? ex_ymd_(r[9], tz) : '' };
+    if (r[0] !== true) (suya ? abiertasT : otrasT).push(x); else if (suya && r[11] instanceof Date && r[11].getTime() > corte45) { x.cierre = r[11].getTime(); cerradasT.push(x); }
+  });
+  const ultCli = (ctx.filasWa || []).filter(function (r) { return r[1] !== 'Enviado' && r[0] instanceof Date && ex_waTrivial_(r[4]) !== 'cortesia'; }).reduce(function (m, r) { return Math.max(m, r[0].getTime()); }, 0);
+  const prox = negId && a.proxima_accion ? String(a.proxima_accion.texto || '') : ''; let creadas = 0;
   (opt.masivo ? [] : (a.tareas || [])).slice(0, 4).forEach(function (t) {
     if (!t.texto) return;
-    const k = ex_firma_(id + '|' + ex_norm_(t.texto) + '|' + t.fecha);
+    const k = ex_firma_(id + '|' + ex_norm_(t.texto) + '|' + t.fecha), omitir = function (por) { hechas.push(k); cambios.push('tarea omitida (' + por + '): ' + t.texto); };
     if (hechas.indexOf(k) >= 0) return;
-    if (pend.some(function (x) { const s2 = ex_parecido_(x.t, t.texto); return s2 >= 0.75 || (s2 >= 0.45 && x.n.indexOf(id) >= 0); })) { hechas.push(k); cambios.push('tarea omitida (ya existe una parecida): ' + t.texto); return; }
-    pend.push({ t: t.texto, n: id });
+    if (a.esperando_respuesta && /respond|contest/.test(ex_norm_(t.texto))) return omitir('ya aparece como «espera respuesta»');
+    if (prox && ex_mismaTarea_(prox, t.texto, nomC)) return omitir('es el próximo paso de la negociación');
+    const igual = abiertasT.filter(function (x) { return ex_mismaTarea_(x.t, t.texto, nomC); })[0];
+    if (igual) {   // la misma con fecha posterior: se mueve la que ya existe (nunca se adelanta lo que tú pospusiste)
+      if (/🧠/.test(igual.n) && /^\d{4}-\d{2}-\d{2}$/.test(t.fecha) && igual.lim && t.fecha > igual.lim && t.fecha > hoyT) { if (igual.row) shT.getRange(igual.row, 10).setValue(ex_aFecha_(t.fecha, tz)); hechas.push(k); cambios.push('tarea movida al ' + t.fecha + ': ' + igual.t); return; }
+      return omitir('ya existe una parecida');
+    }
+    if (ex_tareaGenerica_(t.texto, nomC) && (abiertasT.length || negId)) return omitir('ya hay otra acción con este cliente');
+    if (cerradasT.some(function (x) { return ex_mismaTarea_(x.t, t.texto, nomC) && ultCli <= x.cierre; })) return omitir('ya la hiciste o la descartaste');
+    if (otrasT.some(function (x) { return !/\[(wa:|c-)/.test(x.n) && ex_parecido_(x.t, t.texto) >= 0.75; })) return omitir('ya existe una parecida');
+    if (creadas >= 2 || abiertasT.filter(function (x) { return /🧠/.test(x.n); }).length >= 3) return omitir('este cliente ya tiene suficientes tareas');
+    creadas++; abiertasT.push({ t: t.texto, n: '🧠', lim: t.fecha, row: 0 });
     hechas.push(k);
-    app_agregar_({ tarea: { tarea: t.texto, area: 'Trabajo', categoria: 'Ventas', proyecto: '', limite: /^\d{4}-\d{2}-\d{2}$/.test(t.fecha) ? t.fecha : ex_hoyYmd_(tz), urgente: t.urgente ? 'Sí' : 'No', importante: 'Sí', tamano: 'Pequeña', notas: (t.hora ? '⏰ ' + t.hora + ' · ' : '') + '🧠 WhatsApp · ' + (ac.nombre || c[2]) + ' [' + id + ']' + (negId ? ' (' + negId + ')' : ''), estado: 'Pendiente' } });
+    app_agregar_({ tarea: { tarea: t.texto, area: 'Trabajo', categoria: 'Ventas', proyecto: '', limite: /^\d{4}-\d{2}-\d{2}$/.test(t.fecha) ? t.fecha : hoyT, urgente: t.urgente ? 'Sí' : 'No', importante: 'Sí', tamano: 'Pequeña', notas: (t.hora ? '⏰ ' + t.hora + ' · ' : '') + '🧠 WhatsApp · ' + (ac.nombre || c[2]) + ' [' + id + ']' + (negId ? ' (' + negId + ')' : ''), estado: 'Pendiente' } });
     cambios.push('tarea: ' + t.texto);
   });
   props.setProperty('EX_AG_TAREAS', JSON.stringify(hechas.slice(-400)));
@@ -2954,8 +2992,8 @@ function ex_rondaPerfiles_() {
   const t0 = Date.now(), ids = ex_pendientesPerf_(), pipe = {};
   ex_filasPerf_(ex_hojaPerf_()).forEach(function (r) { if (/pipeline/.test(String(r[1]))) pipe[String(r[0])] = true; });
   for (let k = 0; k < ids.length && Date.now() - t0 < 240000; k++) {
-    try { const o = { masivo: true, pipeline: !!pipe[ids[k]] }, ctx = ex_contextoAgente_(ids[k], o), a = ex_llamarClaude_(ctx.contexto); ex_conLock_(function () { ex_aplicarAgente_(ids[k], ex_contextoAgente_(ids[k], o), a, o); }); }
-    catch (err) { console.log('Perfil ' + ids[k] + ': ' + err.message); if (/401|credit|429/.test(err.message)) return; try { ex_perfilarError_(ids[k], err); } catch (e) {} }
+    try { const o = { masivo: true, pipeline: !!pipe[ids[k]] }, ctx = ex_contextoAgente_(ids[k], o), a = ex_llamarClaude_(ctx.contexto); ex_conLock_(function () { ex_aplicarAgente_(ids[k], ex_contextoAgente_(ids[k], Object.assign({ soloDatos: true }, o)), a, o); }); }
+    catch (err) { console.log('Perfil ' + ids[k] + ': ' + err.message); if (ex_iaCaida_(err.message)) return; try { ex_perfilarError_(ids[k], err); } catch (e) {} }
   }
 }
 function ex_perfilarError_(id, err) { const sh = ex_hojaPerf_(), filas = ex_filasPerf_(sh), i = filas.findIndex(function (r) { return String(r[0]) === id; }); if (i >= 0) sh.getRange(i + 2, 2).setValue('⚠️ Error: ' + String(err.message).slice(0, 80)); }
@@ -3386,23 +3424,28 @@ function ex_evRonda_() {
 function ex_rondaAgente_() {
   const props = PropertiesService.getScriptProperties();
   if (!props.getProperty('ANTHROPIC_API_KEY') || !ex_skillActiva_('seguimiento')) return;
-  const pend = JSON.parse(props.getProperty('EX_AG_PEND') || '{}'), listos = Object.keys(pend).filter(function (id) { return Date.now() - pend[id] > EX_AG_ESPERA_MIN * 60000; }).slice(0, EX_AG_MAX_POR_RONDA);
-  const hechos = {};
-  listos.forEach(function (id) {
+  const t0 = Date.now(); try { ex_agRecuperar_(); } catch (e) { console.log('Recuperar chats: ' + e.message); }
+  const pend = JSON.parse(props.getProperty('EX_AG_PEND') || '{}'), fallos = JSON.parse(props.getProperty('EX_AG_FALLOS') || '{}');
+  const listos = Object.keys(pend).filter(function (id) { return Date.now() - pend[id] > EX_AG_ESPERA_MIN * 60000; }).sort(function (x, y) { return pend[x] - pend[y]; }).slice(0, EX_AG_MAX_POR_RONDA);
+  // Sale de la lista apenas queda aplicado (si llegaron mensajes nuevos mientras tanto, se queda para la próxima ronda).
+  const sacar = function (id) { const ahora = JSON.parse(props.getProperty('EX_AG_PEND') || '{}'); if (ahora[id] === pend[id]) { delete ahora[id]; props.setProperty('EX_AG_PEND', JSON.stringify(ahora)); } delete fallos[id]; };
+  for (let k = 0; k < listos.length && Date.now() - t0 < 220000; k++) {
+    const id = listos[k];
     try {
       // La llamada a Claude va sin tomar el Sheet; solo se toma para guardar los cambios.
       const ctx0 = ex_contextoAgente_(id);
-      if (ctx0.evSolo) { hechos[id] = pend[id]; return; }   // solo la celebración: nada que hacer
+      if (ctx0.evSolo) { ex_conLock_(function () { sacar(id); }); continue; }   // solo la celebración: nada que hacer
       const a = ex_llamarClaude_(ctx0.contexto);
-      ex_conLock_(function () { ex_aplicarAgente_(id, ex_contextoAgente_(id), a); hechos[id] = pend[id]; });
-    } catch (err) { console.log('Agente ' + id + ': ' + err.message); hechos[id] = pend[id]; }
-  });
-  // Se relee la lista: si llegaron mensajes nuevos mientras tanto, esa conversación queda para la próxima ronda.
-  ex_conLock_(function () {
-    const ahora = JSON.parse(props.getProperty('EX_AG_PEND') || '{}');
-    Object.keys(hechos).forEach(function (id) { if (ahora[id] === hechos[id]) delete ahora[id]; });
-    props.setProperty('EX_AG_PEND', JSON.stringify(ahora));
-  });
+      ex_conLock_(function () { ex_aplicarAgente_(id, ex_contextoAgente_(id, { soloDatos: true }), a); sacar(id); });
+    } catch (err) {
+      console.log('Agente ' + id + ': ' + err.message);
+      if (ex_iaCaida_(err.message)) break;   // clave, saldo, límite o red: los chats quedan en espera y se retoman solos
+      fallos[id] = (fallos[id] || 0) + 1;
+      if (fallos[id] >= 4 || /no encuentro el contacto/.test(err.message)) ex_conLock_(function () { sacar(id); });
+    }
+  }
+  const FK = Object.keys(fallos).filter(function (id) { return pend[id]; }).slice(-60), F2 = {}; FK.forEach(function (id) { F2[id] = fallos[id]; });
+  props.setProperty('EX_AG_FALLOS', JSON.stringify(F2));
 }
 
 /* ---------- Política de marca de Blackline (la leen todos los agentes) ---------- */
@@ -4325,6 +4368,7 @@ const EX_COP_SISTEMA = [
   'Tu trabajo: responder rápido y bien usando las herramientas. Consulta los datos antes de afirmar algo (stock, precios, clientes, negociaciones, clima). Cruza fuentes: por ejemplo, si preguntan por un producto mira la web de Specialized (precio, oferta, stock por talla en Chile), el stock de la tienda (Bsale) y qué clientes lo quieren. Si una herramienta no tiene datos (por ejemplo Bsale aún no conectado), dilo en una frase y sigue con lo que sí hay.',
   'Specialized: los modelos sin «Alloy» en el nombre son de carbono (ej.: «Turbo Levo 4 Comp» es la Comp Carbon). Para stock por color y talla usa buscar_producto y, si vas a prometer algo, confírmalo con ficha_specialized_en_vivo; responde con una lista por color y talla. Reglas: nunca inventes precios, stock ni datos de clientes. El stock de Specialized es el de su bodega en Chile según la web (sirve para saber si se puede pedir); el de Bsale es el de la tienda. No puedes comprar, pedir, enviar mensajes ni modificar nada por tu cuenta: cuando convenga actuar, usa proponer_accion (tareas, avisos, abrir chat de WhatsApp con un borrador, crear negociación, diseñar una pieza, idea de contenido, abrir ficha de producto) y Gustavo decide con un toque.',
   'Correcciones y registros: Gustavo también te pide cambiar datos («corrige la negociación de X», «esa venta ya terminó», «registra una garantía»). Busca primero el registro (ver_negociaciones con filtro todas, buscar_clientes) y propone los cambios con proponer_cambio_negocio, proponer_nota_contacto y proponer_accion (crear_tarea con fecha y detalle de los pasos). Propón todas las acciones que el caso necesita, en una sola respuesta, y explica en una frase qué cambiará cada una. Si la app muestra algo mal pero el dato está bien guardado, dilo.',
+  'Inventario: para «cuántos tenemos», «qué modelos hay» o cualquier pregunta por marca, categoría, aro o talla usa inventario_tienda y entrega sus totales tal cual (ya vienen sumados); parte con el total y luego los modelos.',
   'Ventas reales: con ventas_tienda y compras_cliente tienes las ventas de Bsale (por mes, por producto, rotación y stock quieto) y el historial de compras de cada cliente. Úsalas para responder cuánto se vende, qué reponer y qué compró un cliente.',
   'Compras: tienes los catálogos públicos de los proveedores (Sportvibes: Fox suspensiones, Deity, HT; Outside: Hope, BikeYoke, Schwalbe, SunRace; MKR: RockShox y SRAM; Andes: Shimano y Continental; Specialized; Garmin y Tacx; Trail: ropa Fox) con precio público, precio de oferta y el costo de Blackline con su descuento de distribuidor (Garmin ~20 %, el resto ~30 %). Úsalos para responder qué se puede conseguir, a qué costo y cuándo conviene comprar (comprar en la oferta del proveedor y vender a precio normal). Eso es información interna: no se comunica como descuento.',
   EX_POLITICA,
@@ -4342,7 +4386,8 @@ const EX_COP_TOOLS = [
   { name: 'ver_agenda', description: 'Eventos de Google Calendar de los próximos días (reuniones, salidas, test rides, capacitaciones).', input_schema: { type: 'object', properties: { dias: { type: 'integer' } } } },
   { name: 'ver_clima', description: 'Pronóstico de Puerto Varas: ahora y los próximos 7 días (lluvia, temperatura, viento). Útil para salidas, test rides, eventos y contenido.', input_schema: { type: 'object', properties: {} } },
   { name: 'ver_noticias', description: 'Noticias del mundo bike seleccionadas (Pinkbike, Vital MTB, Specialized en la prensa, ciclismo en Chile).', input_schema: { type: 'object', properties: {} } },
-  { name: 'stock_tienda', description: 'Stock de la tienda en Bsale para un producto (nombre, SKU o código).', input_schema: { type: 'object', properties: { consulta: { type: 'string' } }, required: ['consulta'] } },
+  { name: 'inventario_tienda', description: 'Inventario de la tienda (Bsale) por marca, categoría y medida, con los totales ya calculados sobre TODO el catálogo. Úsala siempre que pregunten «cuántos», «qué modelos» o «qué tenemos» de un tipo de producto (ej. neumáticos Specialized aro 27.5 → categoria "neumatico", marca "Specialized", medida "27.5"; cascos talla M → categoria "casco", medida "M"). Para un producto puntual usa stock_tienda.', input_schema: { type: 'object', properties: { categoria: { type: 'string', description: 'Una palabra en singular: neumatico, camara, casco, zapatilla, guante, pastilla, rotor, cadena, cassette, pedal, sillin, tija, luz, bolso, caramagiola, lubricante, limpieza, sellante, bombin, candado, rueda, horquilla, proteccion, polera, pantalon, chaqueta, bicicleta u otra' }, marca: { type: 'string' }, medida: { type: 'string', description: 'Aro, ancho o talla: 27.5, 29, 29x2.4, 700x28, M, S4' }, texto: { type: 'string', description: 'Otra palabra que deba llevar el nombre (modelo, color)' } } } },
+  { name: 'stock_tienda', description: 'Stock de la tienda en Bsale para un producto puntual (nombre, modelo con medida, SKU o código).', input_schema: { type: 'object', properties: { consulta: { type: 'string' } }, required: ['consulta'] } },
   { name: 'ventas_tienda', description: 'Ventas reales de la tienda según Bsale. Sin consulta: ventas por mes, hoy, semana y mes (con comparación), lo más vendido, lo que hay que reponer pronto (cobertura de stock), el stock quieto y los mejores clientes. Con consulta (ej. "muc-off", "casco", "levo"): unidades y monto vendidos de esos productos en los últimos N días.', input_schema: { type: 'object', properties: { consulta: { type: 'string' }, dias: { type: 'integer' } } } },
   { name: 'recompra_consumibles', description: 'Clientes a quienes por tiempo ya les toca reponer un consumible (pastillas, cadena, cubiertas, sellante, lubricante, cassette, limpieza) según sus compras en Bsale, con el stock de la tienda para ofrecer. Los mensajes se envían desde Contactos → Campañas → Recompra.', input_schema: { type: 'object', properties: { familia: { type: 'string', description: 'pastillas, cadena, cubiertas, sellante, lubricante, cassette o limpieza; vacío para todas' } } } },
   { name: 'compras_cliente', description: 'Historial de compras de un cliente en Bsale (boletas y facturas con productos), buscando por email, teléfono, RUT o nombre exacto.', input_schema: { type: 'object', properties: { email: { type: 'string' }, telefono: { type: 'string' }, rut: { type: 'string' }, nombre: { type: 'string' } } } },
@@ -4377,7 +4422,7 @@ function ex_copHerramienta_(nombre, inp, estado) {
     case 'buscar_producto': {
       const spz = ex_spzBuscar_(inp.consulta, 6).map(function (x) { return { id: x.id, nombre: x.nombre, disciplina: x.disciplina, precio: x.precio, oferta: x.oferta || null, etiqueta: x.etiqueta, stock_chile: x.stock, tallas_con_stock: x.tallas, bajas_14d: x.bajas14, revisado: x.revisado, url: x.url, detalle: ex_spzTallas_(x.id).slice(0, 30) }; });
       let bsale = 'Bsale aún no está conectado';
-      if (ex_bsaleToken_()) { try { bsale = ex_bsaleParaAgente_(inp.consulta) || 'sin coincidencias en Bsale'; } catch (e) { bsale = 'error Bsale: ' + e.message; } }
+      if (ex_bsaleToken_()) { try { bsale = ex_stockTienda_(inp.consulta) || 'sin coincidencias en Bsale'; } catch (e) { bsale = 'error Bsale: ' + e.message; } }
       return ex_json_({ specialized: spz.length ? spz : 'sin coincidencias en el catálogo de Specialized (o aún no se sincroniza)', tienda_bsale: bsale, interesados: ex_interesados_(inp.consulta, 8) }, 9000);
     }
     case 'ficha_specialized_en_vivo': { const r = ex_specialized_({ accion: 'ficha', id: inp.id }); return ex_json_(r, 8000); }
@@ -4407,7 +4452,8 @@ function ex_copHerramienta_(nombre, inp, estado) {
     case 'ver_clima': return ex_climaTexto_(ex_clima_());
     case 'ver_noticias': return ex_json_(ex_noticias_(false).items.map(function (x) { return { titulo: x.titulo, por_que: x.por_que, fuente: x.fuente, fecha: (x.fecha || '').slice(0, 10), link: x.link }; }));
     case 'buscar_andes': return ex_andesBuscar_(inp.consulta);
-    case 'stock_tienda': if (!ex_bsaleToken_()) return 'Bsale aún no está conectado: no hay stock de la tienda disponible.'; return String(ex_bsaleParaAgente_(inp.consulta) || 'sin coincidencias en Bsale');
+    case 'stock_tienda': if (!ex_bsaleToken_()) return 'Bsale aún no está conectado: no hay stock de la tienda disponible.'; return String(ex_stockTienda_(inp.consulta) || 'sin coincidencias en Bsale');
+    case 'inventario_tienda': return ex_inventario_(inp);
     case 'ventas_tienda': if (!ex_bsaleToken_()) return 'Bsale aún no está conectado.'; return ex_bsaleVentasTexto_(inp.consulta, inp.dias);
     case 'recompra_consumibles': { const r = ex_recompra_({}); if (!r.activo) return 'Bsale aún no está conectado.'; const f = ex_norm_(inp.familia || ''); const L = (r.lista || []).filter(function (x) { return !f || x.fam.indexOf(f) === 0; }).slice(0, 25).map(function (x) { return { cliente: x.nombre, familia: x.familia, ultimo: x.producto, fecha: x.fecha, dias: x.dias, se_repone_cada: x.intervalo, stock: x.stock_mismo ? 'mismo producto: ' + x.stock_mismo.stock + ' u' : (x.alternativas[0] ? 'parecido: ' + x.alternativas[0].producto : 'sin stock') }; }); return L.length ? ex_json_({ intervalos: r.familias, clientes: L }, 7000) : 'Nadie pendiente de recompra por ahora.'; }
     case 'compras_cliente': { if (!ex_bsaleToken_()) return 'Bsale aún no está conectado.'; const L = ex_bsaleCompras_(inp); return L.length ? ex_json_(L, 7000) : 'Sin compras en Bsale para ese cliente (revisa email, teléfono o RUT).'; }
@@ -4542,6 +4588,10 @@ function ex_ia_(skill, cuerpo, opt) {
       cuerpo.tools = cuerpo.tools.filter(function (t) { return !/^web_/.test(t.name); }); opt.sinWeb(); continue;
     }
     if ((c === 429 || c === 529 || c >= 500) && k < 2) { Utilities.sleep(2500 * (k + 1)); continue; }
+    if (c === 401 || c === 403) {
+      pr.setProperty('EX_IA_ERROR', JSON.stringify({ tipo: 'clave', c: c, f: new Date().toISOString() }));
+      throw new Error('CLAVE: Claude no aceptó la clave de la IA (' + c + '). Crea una nueva en console.anthropic.com → API Keys y reemplaza ANTHROPIC_API_KEY en las Propiedades del script. Los chats quedan en espera y se analizan solos apenas funcione.');
+    }
     throw new Error('Claude respondió ' + c + ': ' + msg.slice(0, 200));
   }
   if (r.getResponseCode() !== 200) throw new Error('Claude no respondió; inténtalo en un minuto');
@@ -4549,6 +4599,7 @@ function ex_ia_(skill, cuerpo, opt) {
   // Lo que usó el asesor se cobra a su tarifa (viene por separado en usage.iterations).
   try { (((j.usage || {}).iterations) || []).forEach(function (it) { if (it && it.model && it.model !== cuerpo.model) ex_usoSumar_(s.id, it.model, it); }); } catch (e) {}
   if (pr.getProperty('EX_SALDO_AGOTADO')) pr.deleteProperty('EX_SALDO_AGOTADO');
+  if (pr.getProperty('EX_IA_ERROR')) pr.deleteProperty('EX_IA_ERROR');
   return j;
 }
 // Texto de la respuesta (bloques de texto unidos).
@@ -4697,7 +4748,7 @@ const EX_TAR_TOOLS_PROPIAS = [
   { name: 'buscar_correos', description: 'Busca en el Gmail de la tienda (últimos 2 años): pedidos, facturas, cotizaciones y firmas con teléfono. Usa palabras simples (ej. "bianchi", "muc-off pedido", "lubricante factura").', input_schema: { type: 'object', properties: { consulta: { type: 'string' } }, required: ['consulta'] } },
   { name: 'entregar_plan', description: 'Entrega el plan final de la tarea. Llámala una sola vez, al final.', strict: true, input_schema: EX_TAR_PLAN }
 ];
-const EX_TAR_DE_COP = ['stock_tienda', 'ventas_tienda', 'compras_cliente', 'buscar_en_proveedores', 'buscar_en_planillas', 'ver_agenda', 'ver_tareas', 'correos_proveedores', 'buscar_producto', 'ver_clima', 'ver_negociaciones', 'buscar_clientes'];
+const EX_TAR_DE_COP = ['stock_tienda', 'inventario_tienda', 'ventas_tienda', 'compras_cliente', 'buscar_en_proveedores', 'buscar_en_planillas', 'ver_agenda', 'ver_tareas', 'correos_proveedores', 'buscar_producto', 'ver_clima', 'ver_negociaciones', 'buscar_clientes'];
 function ex_tarHerramienta_(nombre, inp, estado) {
   if (nombre === 'buscar_proveedor') {
     const q = ex_norm_(inp.consulta), tk = q.split(/[^a-z0-9]+/).filter(function (w) { return w.length >= 3; });
@@ -4777,7 +4828,7 @@ const EX_COM_FINAL = { name: 'entregar_busqueda', description: 'Entrega el resul
     prioridad: { type: 'string', enum: ['alta', 'media', 'baja'] }, stock_tienda: { type: 'string', description: 'Lo que hay hoy en la tienda de este producto o similar' }, unidades_sugeridas: { type: 'integer' } } } },
   no_encontrado: { type: 'string', description: 'Lo que no apareció en ningún catálogo y a quién preguntar; vacío si todo apareció' },
   siguiente_paso: { type: 'string', description: 'La acción concreta que recomiendas (por ejemplo, armar pedido a Outside con X e Y)' } } } };
-const EX_COM_TOOLS = ['buscar_en_proveedores', 'buscar_producto', 'ficha_specialized_en_vivo', 'stock_tienda', 'ventas_tienda', 'clientes_interesados', 'oportunidades_compra', 'correos_proveedores'];
+const EX_COM_TOOLS = ['buscar_en_proveedores', 'buscar_producto', 'ficha_specialized_en_vivo', 'stock_tienda', 'inventario_tienda', 'ventas_tienda', 'clientes_interesados', 'oportunidades_compra', 'correos_proveedores'];
 function ex_comprasIA_(p) {
   const q = String(p.q || '').trim(); if (!q) throw new Error('escribe qué buscas');
   const modelo = ex_modeloSkill_('compras');   // económico; se cambia con COMPRAS_MODELO o CEREBRO_MODELO
@@ -4890,8 +4941,10 @@ function ex_cerebro_(p) {
 function ex_rondaCerebro_() {
   const pr = PropertiesService.getScriptProperties(), tz = ex_tz_(), hoy = ex_hoyYmd_(tz), hora = +Utilities.formatDate(new Date(), tz, 'H');
   if (!pr.getProperty('ANTHROPIC_API_KEY') || !ex_skillActiva_('plan_dia') || hora < 7 || pr.getProperty('EX_CEREBRO_DIA') === hoy) return;
-  pr.setProperty('EX_CEREBRO_DIA', hoy);
-  ex_cerebro_({ generar: true });
+  // El día se marca como listo solo si el plan se generó; si falla, reintenta cada hora (hasta 5 veces).
+  const I = JSON.parse(pr.getProperty('EX_CEREBRO_INT') || '{}'); if (I.d === hoy && I.n >= 5) return;
+  try { ex_cerebro_({ generar: true }); pr.setProperty('EX_CEREBRO_DIA', hoy); pr.deleteProperty('EX_CEREBRO_INT'); }
+  catch (e) { pr.setProperty('EX_CEREBRO_INT', JSON.stringify({ d: hoy, n: (I.d === hoy ? I.n : 0) + (ex_iaCaida_(e.message) ? 0 : 1) })); throw e; }
 }
 function ex_contextoGlobal_(p) {
   // Para la app: todo lo externo en una sola llamada (clima, Specialized, noticias, avisos, fuentes y el plan del día).
@@ -4924,11 +4977,236 @@ function autorizarCerebro() {
   console.log('Listo. Ahora: Implementar → Administrar implementaciones → ✏️ → Nueva versión.');
 }
 
+/* ---------- Sin repetidos (nivel 63) ----------
+   Una misma idea se escribe de muchas formas («Enviar cotización Levo a Juan», «Mandarle el precio a Juan»). Para no crear ni
+   preguntar dos veces lo mismo, cada tarea se resume en su intención (cotizar, avisar stock, cobrar, coordinar visita…) y su
+   producto, sin contar el nombre del cliente ni palabras de fecha. */
+const EX_INT_FAM = [
+  ['cobro', /\b(pag(o|os|ar|ue)|abono|saldo|transferencia|cuotas?|boleta|factura|cobrar)\b/],
+  ['cotizar', /cotiz|presupuest|\bprecios?\b|\bvalor(es)?\b/],
+  ['entrega', /\b(entreg\w*|retir\w*|despach\w*|armad\w*|armar)\b/],
+  ['taller', /mantenc|revision|\btaller\b|\brepar\w*|garantia|servicio tecnico/],
+  ['visita', /test ?ride|\bprob(ar|arla|arlo|arse)\b|\bprueba\b|\bvisita\w*|\bagendar?\b|\bviene\b|\b(pasa|pasar|pasara) (a|por)\b/],
+  ['stock', /stock|disponib|\blleg(o|a|ada|ue|aron|uen|ar)\b|\bencarg\w*|\bpedi(r|do)\b|\breserv\w*/],
+  ['info', /\b(enviar|mandar|pasar|compartir)\w*\b.*\b(fotos?|videos?|info|informacion|fichas?|catalogo|link|medidas?|detalles?)\b/],
+  ['contacto', /respond|contest|seguimiento|retomar|recontact|\bllamar|escribir|contactar|consultar|preguntar|\bsaber si\b|confirmar|hablar|recordar/]
+];
+const EX_INT_VACIAS = /^(para|con|por|que|del|los|las|una|uno|sus|como|este|esta|esto|sobre|entre|hacer|pendiente|cliente|clientes|bici|bicis|bicicleta|bicicletas|whatsapp|hoy|manana|pasado|ayer|lunes|martes|miercoles|jueves|viernes|sabado|domingo|semana|mes|dia|dias|antes|despues|respecto|interes|interesado|interesada|modelo|opcion|opciones|tienda|blackline|desde|hasta|cuando|aun|sigue|quiere|necesita|nuevo|nueva|proximo|proxima|todavia|enviar|enviarle|mandar|mandarle|avisar|avisarle|confirmar|confirmarle|responder|responderle|llamar|llamarle|escribir|escribirle|contactar|preguntar|preguntarle|consultar|coordinar|hacer|revisar|ofrecer|dar|darle|cotizacion|cotizar|presupuesto|precio|precios|valor|stock|disponibilidad|disponible|llegada|llego|llegue|llega|seguimiento|retomar|pago|saldo|abono|transferencia|entrega|entregar|retiro|retirar|mantencion|revision|taller|visita|prueba|test|ride|agendar|informacion|info|foto|fotos|video|videos|ficha|link|detalle|detalles|medidas|encargar|encargo|pedido|pedir|reservar|reserva|gustavo|don|senor|senora)$/;
+function ex_tokensTarea_(t, nombre) {
+  const nom = {}; ex_norm_(nombre).split(/[^a-z0-9]+/).forEach(function (w) { if (w.length > 2) nom[w] = 1; });
+  const o = {}; ex_norm_(t).split(/[^a-z0-9.]+/).forEach(function (w) { w = w.replace(/^\.+|\.+$/g, ''); if (w.length > 2 && !nom[w]) o[w] = 1; });
+  return Object.keys(o);
+}
+function ex_intencion_(t) {
+  const n = ex_norm_(t), f = EX_INT_FAM.filter(function (x) { return x[1].test(n); })[0];
+  return f ? f[0] : '';
+}
+// Tallas y medidas distintas (S3 / S4, 27.5 / 29) = pedidos distintos.
+function ex_choqueMedida_(a, b) {
+  const f = function (t) { return ex_norm_(t).split(/[^a-z0-9.,]+/).map(function (w) { return w.replace(/^[.,]+|[.,]+$/g, ''); }).filter(function (w) { return /\d/.test(w) && w.length <= 6; }); }, A = f(a), B = f(b);
+  return A.length > 0 && B.length > 0 && !A.some(function (w) { return B.indexOf(w) >= 0; });
+}
+// ¿Las dos tareas (del mismo cliente) piden lo mismo?
+function ex_mismaTarea_(a, b, nombre) {
+  if (ex_choqueMedida_(a, b)) return false;
+  const A = ex_tokensTarea_(a, nombre), B = ex_tokensTarea_(b, nombre);
+  if (ex_parecido_(A.join(' '), B.join(' ')) >= 0.6) return true;
+  const ia = ex_intencion_(a), ib = ex_intencion_(b);
+  if (!ia || ia !== ib) return false;
+  const prod = function (L) { return L.filter(function (w) { return !EX_INT_VACIAS.test(w); }); }, pa = prod(A), pb = prod(B);
+  if (!pa.length || !pb.length) return true;
+  return pa.some(function (w) { return pb.indexOf(w) >= 0; });
+}
+// Tarea sin contenido propio («Hacer seguimiento a Juan», «Responder a Juan»): sobra si ya hay otra del mismo cliente.
+function ex_tareaGenerica_(t, nombre) {
+  return ex_intencion_(t) === 'contacto' && !ex_tokensTarea_(t, nombre).some(function (w) { return !EX_INT_VACIAS.test(w); });
+}
+function ex_diasEntre_(a, b) { return Math.round((Date.parse(b) - Date.parse(a)) / 86400000); }
+// L = tareas pendientes de un mismo cliente [{ row, tarea, limite, auto, fija }]. Devuelve las que sobran: [{ t, de }].
+// Las que escribiste tú solo se unen si dicen casi lo mismo; las de postventa, entregas y repetitivas no se tocan.
+function ex_repetidas_(L, nombre) {
+  const peso = function (t) { return (t.fija ? 1000 : 0) + (t.auto ? 0 : 500) + ex_tokensTarea_(t.tarea, nombre).filter(function (w) { return !EX_INT_VACIAS.test(w); }).length * 20 + Math.min(60, t.tarea.length / 4) + (t.limite ? 5 : 0); };
+  const O = L.slice().sort(function (a, b) { return peso(b) - peso(a); }), quedan = [], sobran = [];
+  O.forEach(function (t) {
+    const de = t.fija ? null : quedan.filter(function (q) {
+      if (q.fija) return false;
+      if (!t.auto || !q.auto) return !ex_choqueMedida_(q.tarea, t.tarea) && ex_parecido_(ex_tokensTarea_(q.tarea, nombre).join(' '), ex_tokensTarea_(t.tarea, nombre).join(' ')) >= 0.75;
+      if (q.limite && t.limite && Math.abs(ex_diasEntre_(q.limite, t.limite)) > 21) return false;
+      return ex_mismaTarea_(q.tarea, t.tarea, nombre) || ex_tareaGenerica_(t.tarea, nombre);
+    })[0];
+    if (de) sobran.push({ t: t, de: de }); else quedan.push(t);
+  });
+  return sobran;
+}
+
+// Mensajes que no necesitan análisis. 'cortesia' = gracias, saludos o solo emojis; 'confirma' = ok, dale, perfecto…; '' = tiene contenido.
+const EX_WA_CORTESIA = /^(gracias|graciass+|muchas|muchisimas|mil|saludos?|igualmente|un|una|abrazos?|(j[aeiou]+)+j?|de|nada|por|todo|toda|tu|su|la|el|ayuda|atencion|que|tengas?|tengan|tenga|este|estes|esten|bien|buen|buena|buenas|buenos|lindo|linda|excelente|dia|dias|tardes?|noches?|fin|finde|semana|para|ti|usted|ustedes|tambien|amigo|amiga|estimado|estimada|bendiciones|cuidate|cuidense|chao|chau|adios|a|muy|amable|hola)$/;
+const EX_WA_CONFIRMA = /^(ok|oki|okey|okay|oka|dale|ya|listo|lista|perfecto|perfecta|genial|super|buenisimo|buenisima|bueno|vale|bacan|si|sii+|claro|entendido|impecable|joya|espectacular|acuerdo|asi|quedamos|obvio|top)$/;
+const EX_WA_PREGUNTA = /[?¿]|\b(te|le|les|se la|se lo|te la|te lo) (aviso|confirmo|mando|envio|llamo|cotizo|reservo|guardo|espero|dejo|acomoda|parece|sirve|encargo|pido)\b|agend|reserv|encarg/;
+const EX_WA_COMPROMISO = /\b(te|le|les) (aviso|confirmo|mando|envio|llamo|escribo|cotizo|reservo|guardo|espero|cuento|paso|dejo|pido|encargo|averiguo|consulto)\b|\bvoy a\b|\bvamos a\b|\bmanana\b|\b(lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b|cotiz|presupuest|agend|reserv|encarg|\bpedido|\blleg(a|o|ue|an|aron|ada)\b|retir|entreg|\$ ?\d|\b\d{1,3}(\.\d{3})+\b|abono|transfer|\blist[oa] para\b/;
+function ex_waTrivial_(texto) {
+  let t = ex_norm_(texto).replace(/\[(sticker|reaction)\]/g, ' ');
+  if (/[?¿]/.test(t)) return '';
+  t = t.replace(/[^a-z0-9\s[\]]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!t) return 'cortesia';
+  const w = t.split(' '); if (w.length > 9) return '';
+  if (w.every(function (x) { return EX_WA_CORTESIA.test(x); })) return 'cortesia';
+  return w.every(function (x) { return EX_WA_CORTESIA.test(x) || EX_WA_CONFIRMA.test(x); }) ? 'confirma' : '';
+}
+// ¿Este mensaje amerita que el agente vuelva a leer el chat? previo = último mensaje de la tienda (para saber si un «dale» acepta algo).
+function ex_waImporta_(saliente, texto, previo, yaEspera) {
+  const tri = ex_waTrivial_(texto);
+  if (tri === 'cortesia') return false;
+  if (saliente) return !tri && (yaEspera || EX_WA_COMPROMISO.test(ex_norm_(texto)));
+  if (tri === 'confirma') return EX_WA_PREGUNTA.test(ex_norm_(previo || ''));
+  return true;
+}
+// Suma a la lista de espera del agente solo las conversaciones con algo nuevo que entender. filas = filas nuevas de la hoja WhatsApp.
+function ex_agEncolar_(filas, pend, tipoDe) {
+  const sil = ex_silencio_(), ult = {}; let hoja = null;
+  const previoDe = function (id) {   // último mensaje de la tienda en los últimos 4 días
+    if (ult[id] !== undefined) return ult[id];
+    if (!hoja) { const wa = ex_hojaWa_(), u = wa.getLastRow(), n = Math.min(1200, u - 1); hoja = n > 0 ? wa.getRange(u - n + 1, 1, n, EX_CAB_WA.length).getValues() : []; }
+    const claves = {}; filas.forEach(function (f) { claves[String(f[7])] = 1; });
+    let t = ''; for (let i = hoja.length - 1; i >= 0; i--) { const r = hoja[i]; if (String(r[6]) === id && r[1] === 'Enviado' && !claves[String(r[7])]) { if (r[0] instanceof Date && Date.now() - r[0].getTime() < 4 * 86400000) t = String(r[4]); break; } }
+    return (ult[id] = t);
+  };
+  filas.forEach(function (f) {
+    const id = String(f[6]), sal = f[1] === 'Enviado', tipo = tipoDe ? tipoDe(id) : '';
+    if (sil[id] || tipo === 'Equipo' || (sal && tipo === 'Proveedor')) return;
+    const dudoso = !sal && ex_waTrivial_(f[4]) === 'confirma';
+    if (ex_waImporta_(sal, f[4], dudoso ? previoDe(id) : '', !!pend[id])) pend[id] = Date.now();
+    if (sal) ult[id] = String(f[4]);
+  });
+  // La propiedad del script admite 9 KB: se guardan las 200 más recientes.
+  const K = Object.keys(pend); if (K.length > 200) K.sort(function (a, b) { return pend[a] - pend[b]; }).slice(0, K.length - 200).forEach(function (k) { delete pend[k]; });
+  return pend;
+}
+
+// ¿El error es de la IA completa (clave, saldo, límite, red) y no de este chat? Entonces nada se descarta: se espera.
+function ex_iaCaida_(msg) { return /CLAVE:|SALDO:|falta ANTHROPIC|respondió (401|402|403|408|429|5\d\d)|no respondió|tope (diario|mensual)|credit|Address unavailable|DNS|timed? ?out|Timeout|invoked too many times|bandwidth|SSL|Exceeded maximum/i.test(String(msg || '')); }
+// Chats que quedaron sin analizar mientras la IA estuvo caída (antes se descartaban). Corre una vez por versión.
+function ex_agRecuperar_() {
+  const pr = PropertiesService.getScriptProperties(); if (pr.getProperty('EX_AG_RECUP') === '63') return 0;
+  const wa = ex_hojaWa_(), u = wa.getLastRow(), n = Math.min(5000, u - 1), b = ex_baseHojas_(), lim = Date.now() - 10 * 86400000, ultA = {}, tipo = {}, filas = {};
+  ex_filasContactos_(b.cs).forEach(function (r) { tipo[String(r[0])] = String(r[1] || ''); });
+  const ni = b.is.getLastRow() - 1, EV = ex_evEstado_();
+  (ni > 0 ? b.is.getRange(2, 1, ni, 3).getValues() : []).forEach(function (r) { if (/🧠 Agente/.test(String(r[2])) && r[0] instanceof Date) { const k = String(r[1]); if (!ultA[k] || r[0].getTime() > ultA[k]) ultA[k] = r[0].getTime(); } });
+  (n > 0 ? wa.getRange(u - n + 1, 1, n, EX_CAB_WA.length).getValues() : []).forEach(function (r) {
+    const id = String(r[6]); if (!id || !(r[0] instanceof Date) || r[0].getTime() < lim || r[0].getTime() <= (ultA[id] || 0)) return;
+    if (/^(Ignorar|Archivado|Equipo)$/.test(tipo[id] || '') || ex_evEs_(EV, id, r[0], r[1] === 'Enviado', r[4], r[5])) return;
+    (filas[id] = filas[id] || []).push(r);
+  });
+  let q = 0;
+  ex_conLock_(function () {
+    const pend = JSON.parse(pr.getProperty('EX_AG_PEND') || '{}');
+    Object.keys(filas).forEach(function (id) { if (pend[id]) return; const antes = !!pend[id]; ex_agEncolar_(filas[id], pend, function (x) { return tipo[x] || ''; }); if (!antes && pend[id]) { pend[id] = Date.now() - 3600000; q++; } });
+    pr.setProperty('EX_AG_PEND', JSON.stringify(pend)); pr.setProperty('EX_AG_RECUP', '63');
+  });
+  if (q) console.log('Agente: ' + q + ' conversaciones recuperadas');
+  return q;
+}
+
+/* ---------- Inventario por marca, categoría y medida (nivel 63) ----------
+   «¿Cuántos neumáticos Specialized aro 27.5 tenemos?»: recorre TODO el catálogo de Bsale y suma con código, no a ojo.
+   Cada categoría trae sinónimos y nombres de modelo, porque en Bsale muchos productos no dicen «neumático» ni la marca. */
+const EX_INV_CAT = {
+  neumatico: ['neumatic|cubierta|\\btires?\\b|\\btyres?\\b|\\bbutcher|eliminator|purgatory|hillbilly|cannibal|ground control|fast ?trak|renegade|pathfinder|\\btracer\\b|turbo cotton|mondo|nimbus|hemisphere|sawtooth|rapidair|the captain|big roller|magic mary|hans dampf|nobby nic|wicked will|minion|assegai|dissector|aggressor|rekon|ikon|grand prix|gatorskin|kryptotal|argotal|xynotal', 'camara|\\btubes?\\b|sellante|valvula|tubeless kit|parche|desmontador|mudguard|tapabarro|\\bcasco'],
+  camara: ['\\bcamaras?\\b|\\btubes?\\b', 'tubeless|sellante|go ?pro|insta360'],
+  casco: ['casco|helmet|ambush|\\btactic\\b|\\bgambit\\b|\\bevade\\b|\\bprevail\\b|\\bshuffle\\b|\\bcamber\\b.*helmet|\\balign\\b', 'visera|repuesto|almohadilla|\\bpads?\\b'],
+  zapatilla: ['zapatill|zapato|\\bshoes?\\b|\\brecon\\b|\\btorch\\b|\\b2fo\\b|\\brime\\b|\\bares\\b', 'rockshox|rock shox|horquilla|\\bcala'],
+  guante: ['guante|\\bgloves?\\b', ''],
+  pastilla: ['pastilla|brake ?pads?|disc pads?', ''],
+  rotor: ['\\brotor|disco de freno|centerline|hs2', ''],
+  cadena: ['cadena|\\bchain\\b', 'candado|guard|guia|limpia|lubri|aceite|lube'],
+  cassette: ['cassette|\\bpinon', ''],
+  pedal: ['pedal', 'pedalier'],
+  sillin: ['sillin|asiento|\\bsaddles?\\b|\\bphenom\\b|\\bromin\\b|\\bbridge (comp|sport)', 'bolso|tija|funda'],
+  tija: ['\\btija|dropper|seatpost|\\breverb\\b|command post', ''],
+  luz: ['\\bluz\\b|\\bluces\\b|headlight|taillight|\\bflux\\b|\\bstix\\b|\\blight set', ''],
+  bolso: ['\\bbolsos?\\b|mochila|backpack|hip ?pack|\\bevoc\\b|banano|\\bbags?\\b', ''],
+  caramagiola: ['caramagiola|botella|\\bbidon|\\bbottle|purist|hydroflo', 'porta|\\bcage\\b'],
+  portacaramagiola: ['porta ?(caramagiola|botella|bidon)|\\bcage\\b|zee cage|rib cage', ''],
+  lubricante: ['lubricante|\\blube\\b|aceite|\\bcera\\b|\\bwax\\b|grasa', ''],
+  limpieza: ['limpia|desengras|cleaner|shampoo|muc-?off', ''],
+  sellante: ['sellante|sealant|\\bstans?\\b', ''],
+  bombin: ['bombin|inflador|\\bpump\\b|\\bco2\\b', ''],
+  candado: ['candado|\\block\\b', 'lockout'],
+  rueda: ['\\brueda|\\bwheel|\\bllanta|\\broval\\b|\\brims?\\b', 'neumatic|cubierta|\\btire|tapabarro|wheelie'],
+  horquilla: ['horquilla|\\bforks?\\b|\\blyrik\\b|\\bzeb\\b|\\bpike\\b|\\bpsylo\\b|fox 3[4-8]', 'aceite|service kit|\\bseal|tapabarro|mudguard'],
+  proteccion: ['rodillera|codera|proteccion|\\bknee\\b|\\belbow\\b', ''],
+  polera: ['polera|jersey|\\btee\\b|tricota', ''],
+  pantalon: ['pantalon|\\bshorts?\\b|\\bbibs?\\b|calza|\\bpants?\\b', ''],
+  chaqueta: ['chaqueta|\\bjacket|cortaviento|chaleco|\\bvest\\b', ''],
+  bicicleta: ['bicicleta|\\blevo\\b|\\bkenevo\\b|\\bvado\\b|turbo como|\\bcreo\\b|\\btero\\b|stumpjumper|\\bepic\\b|\\bchisel\\b|rockhopper|\\bfuse\\b|\\bstatus\\b|tarmac|roubaix|aethos|\\ballez\\b|\\bdiverge\\b|\\bcrux\\b|sirrus|riprock|\\bjett\\b|hotrock', 'bateria|battery|cargador|charger|casco|bolso|soporte|repuesto|\\btire|neumatic|cubierta|motor|pantalla|display|cable|perno|kit|link|rodamiento|fundas?|protector|hanger|\\bfork\\b|pedal|tija|sillin|polera|jersey|zapatill|\\bplato\\b|corona']
+};
+const EX_INV_ALIAS = { cubierta: 'neumatico', llantas: 'neumatico', goma: 'neumatico', tire: 'neumatico', zapato: 'zapatilla', helmet: 'casco', asiento: 'sillin', mochila: 'bolso', banano: 'bolso', botella: 'caramagiola', bidon: 'caramagiola', aceite: 'lubricante', inflador: 'bombin', bomba: 'bombin', bici: 'bicicleta', ebike: 'bicicleta', 'e-bike': 'bicicleta', jersey: 'polera', tricota: 'polera', short: 'pantalon', calza: 'pantalon', rodillera: 'proteccion', codera: 'proteccion', disco: 'rotor', pinon: 'cassette', freno: 'pastilla', cortaviento: 'chaqueta', dropper: 'tija', fork: 'horquilla', suspension: 'horquilla' };
+function ex_singular_(w) { return w.length > 4 ? w.replace(/(on|or|al|en|ar|il)es$/, '$1').replace(/ces$/, 'z').replace(/s$/, '') : w; }
+function ex_escRe_(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+// Medida → expresiones que deben calzar todas: «27.5», «aro 29», «27.5x2.6», «talla M», «700x28».
+function ex_medidaRe_(m) {
+  let t = ex_norm_(m).replace(/,/g, '.').replace(/\b(aro|rodado|talla|tamano|medida|pulgadas?|size)\b/g, ' ').replace(/["”″']/g, ' ');
+  return t.split(/\s*x\s*|\s+/).filter(Boolean).map(function (p) {
+    p = p.replace(/^700c$/, '700').replace(/^29er$/, '29');
+    if (p === '27.5' || p === '650b' || p === '650') return /(^|[^0-9.,])(27[.,]5|650 ?b)(?![0-9])/;
+    if (/^\d+(\.\d+)?$/.test(p)) return new RegExp('(^|[^0-9.,])' + p.replace('.', '[.,]') + '(?![0-9]|[.,][0-9])');
+    return new RegExp('(^|[^a-z0-9])' + ex_escRe_(p) + '(?![a-z0-9])');
+  });
+}
+// Parte pura (sin planilla): filtra el catálogo. Devuelve { L, nota }.
+function ex_invFiltrar_(cat, q) {
+  const marca = ex_norm_(q.marca).trim(), medidas = q.medida ? ex_medidaRe_(q.medida) : [];
+  let c = ex_norm_(q.categoria).trim().split(/\s+/)[0] || ''; c = ex_singular_(c); c = EX_INV_ALIAS[c] || EX_INV_ALIAS[ex_norm_(q.categoria).trim()] || c;
+  const def = EX_INV_CAT[c], si = def ? new RegExp(def[0]) : c ? new RegExp(ex_escRe_(c)) : null, no = def && def[1] ? new RegExp(def[1]) : null;
+  const palabras = ex_norm_(q.texto).split(/[^a-z0-9.\-]+/).filter(function (w) { return w.length > 1; }).map(ex_singular_);
+  const base = cat.filter(function (v) {
+    const tx = ex_norm_(v.producto + ' ' + v.variante);
+    if (si && (!si.test(tx) || (no && no.test(tx)))) return false;
+    if (!medidas.every(function (r) { return r.test(tx); })) return false;
+    return palabras.every(function (w) { return (tx + ' ' + ex_norm_(v.sku)).indexOf(w) >= 0; });
+  });
+  if (!marca) return { L: base, nota: '' };
+  // Specialized: el código 12345-6789 es suyo aunque el nombre no lo diga.
+  const deMarca = function (v) { const tx = ex_norm_(v.producto + ' ' + v.variante); return tx.indexOf(marca) >= 0 || (/^specialized|^s-?works/.test(marca) && (/s-?works|\broval\b|\bspz\b|\bsbc\b/.test(tx) || /^\d{5}-\d{4}[a-z]?$/i.test(String(v.sku).trim()))); };
+  const L = base.filter(deMarca);
+  if (L.length || !base.length) return { L: L, nota: '' };
+  return { L: base, nota: 'OJO: ningún producto trae la marca «' + q.marca + '» en su nombre o código en Bsale; esta lista es de TODAS las marcas en esa categoría y medida. Reconoce la marca por el modelo y dilo.' };
+}
+function ex_inventario_(q) {
+  if (!ex_bsaleToken_()) return 'Bsale aún no está conectado: no hay stock de la tienda disponible.';
+  if (!q || !(q.marca || q.categoria || q.medida || q.texto)) return 'Indica al menos marca, categoría, medida o texto.';
+  const F = ex_invFiltrar_(ex_bsaleCatalogo_(), q), st = {}; let act = null;
+  const sh = SpreadsheetApp.getActive().getSheetByName(EX_HOJA_BSTOCK);
+  if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues().forEach(function (r) { st[String(r[0])] = +r[1] || 0; if (r[2] instanceof Date && (!act || r[2] > act)) act = r[2]; });
+  if (!F.L.length) return 'Sin productos en el catálogo de Bsale para ese filtro (' + [q.categoria, q.marca, q.medida, q.texto].filter(Boolean).join(' · ') + '). Prueba con menos filtros o con el nombre del modelo.';
+  let con = act ? F.L.filter(function (v) { return st[v.id] > 0; }) : F.L.slice(0, 40), vivo = false; const precio = {};
+  // Hasta 40 variantes se confirma en vivo (stock y precio al minuto); si son más, se usa la copia de Bsale.
+  if (con.length && con.length <= 40) { try { ex_bsaleStock_(con).forEach(function (s) { st[s.id] = s.total; precio[s.id] = s.precio; }); con = con.filter(function (v) { return st[v.id] > 0; }); vivo = true; } catch (e) {} }
+  const P = {}; let tot = 0;
+  con.forEach(function (v) { const g = P[v.prod] = P[v.prod] || { n: v.producto, u: 0, v: [], p: precio[v.id] }; g.u += st[v.id]; tot += st[v.id]; g.v.push((v.variante || 'única') + ': ' + st[v.id]); });
+  const L = Object.keys(P).map(function (k) { return P[k]; }).sort(function (a, b) { return b.u - a.u; });
+  return ['INVENTARIO DE LA TIENDA (Bsale, ' + (vivo ? 'en vivo' : 'copia del ' + (act ? Utilities.formatDate(act, ex_tz_(), 'dd-MM HH:mm') : '—')) + '). Totales ya sumados: úsalos tal cual, no los recalcules.',
+    'FILTRO: ' + [q.categoria, q.marca, q.medida, q.texto].filter(Boolean).join(' · '), F.nota,
+    'TOTAL: ' + tot + ' unidades · ' + L.length + ' modelos · ' + con.length + ' variantes con stock (de ' + F.L.length + ' variantes en catálogo)']
+    .concat(L.slice(0, 45).map(function (g) { return '- ' + g.n + ' → ' + g.u + ' u (' + g.v.slice(0, 10).join('; ') + (g.v.length > 10 ? '; +' + (g.v.length - 10) : '') + ')' + (g.p ? ' $' + g.p.toLocaleString('es-CL') : ''); }), L.length > 45 ? ['… y ' + (L.length - 45) + ' modelos más'] : [])
+    .filter(String).join('\n');
+}
+// Un producto puntual: si todas las palabras calzan (también números: «butcher 27.5»), muestra esas variantes; si no, busca por parecido.
+function ex_stockTienda_(consulta) {
+  const pal = ex_norm_(consulta).split(/[^a-z0-9.]+/).filter(function (w) { return w.length > 1; });
+  if (pal.length) {
+    const F = ex_invFiltrar_(ex_bsaleCatalogo_(), { texto: consulta });
+    if (F.L.length && F.L.length <= 60) return ex_inventario_({ texto: consulta });
+  }
+  return ex_bsaleParaAgente_(consulta) || '';
+}
+
 /* ---------- Revisor de tareas (nivel 61) ----------
    Cada noche (y al abrir «Tu día» si no corrió) revisa CADA tarea pendiente contra la evidencia que ya tiene la app:
    WhatsApp posterior, interacciones, negociaciones, compras en Bsale y las reglas que dejó Gustavo.
    · resuelta o irrelevante con evidencia (confianza ≥ 0,85) → se cierra o archiva sola, con nota y «Deshacer»
-   · dudosa → queda como pregunta de un toque en Tu día
+   · dudosa → queda como pregunta de un toque en Tu día (nivel 63: una por cliente, sin repetir lo que ya contestaste)
+   · repetida, contestada o automática y vencida sin conversación → se cierra con reglas, sin gastar IA
    · vigente → recibe un puntaje de importancia que ordena Tu día
    De noche usa la API de lotes (mitad de precio); al momento, consultas en paralelo. Nunca borra ni escribe a clientes. */
 const EX_REV_SIS = [
@@ -4936,10 +5214,10 @@ const EX_REV_SIS = [
   'Recibes un CLIENTE (o «sin cliente») con sus tareas pendientes y la evidencia: mensajes de WhatsApp recientes (TIENDA = lo que escribió la tienda; CLIENTE = lo que escribió el cliente), otras interacciones registradas, sus negociaciones, sus compras en Bsale y las reglas que dejó Gustavo.',
   'Para cada tarea decide UN veredicto:',
   '- resuelta: la evidencia muestra que ya se hizo o que ya pasó lo que buscaba. Ej.: «Enviar cotización» y después la TIENDA mandó precios o un PDF; «Confirmar test ride» y el cliente ya vino o confirmó; «Avisar que llegó la bici» y la TIENDA ya le avisó; el cliente ya compró en Bsale lo que la tarea buscaba venderle; la negociación quedó Ganada y la tarea era para cerrarla; «Responder a X» y la TIENDA respondió después.',
-  '- irrelevante: ya no tiene sentido: la negociación se perdió o el cliente dijo que no; es genérica o vieja (más de 3 semanas) y nadie volvió a hablar del tema; repite otra tarea de la misma lista (deja como vigente la más completa); contradice una regla de Gustavo.',
-  '- duda: podría estar resuelta o ser irrelevante, pero la evidencia no alcanza. Escribe una pregunta corta de sí/no para Gustavo (ej.: «¿Ya le enviaste la cotización de la Levo a Daniel?»). «Sí» significa que la tarea se cierra.',
+  '- irrelevante: ya no tiene sentido: la negociación se perdió o el cliente dijo que no; es genérica o vieja (más de 2 semanas) y nadie volvió a hablar del tema; el cliente dejó de responder después de que la TIENDA ya cumplió; repite otra tarea de la misma lista (deja como vigente la más completa); contradice una regla de Gustavo.',
+  '- duda: podría estar resuelta o ser irrelevante, pero la evidencia no alcanza. Escribe una pregunta corta de sí/no para Gustavo (ej.: «¿Ya le enviaste la cotización de la Levo a Daniel?»). «Sí» significa que la tarea se cierra. Pregunta solo lo que Gustavo sabe y la evidencia no muestra (algo que pasó en la tienda o por teléfono). Si varias dudas del mismo cliente dependen de lo mismo, escribe la MISMA pregunta, idéntica, en todas. Si la tarea dice «Gustavo ya respondió que sigue pendiente», no vuelvas a preguntar: es vigente, salvo evidencia nueva posterior a esa fecha.',
   '- vigente: hay que hacerla.',
-  'confianza (0 a 1): usa 0.85 o más solo con evidencia concreta y fechada, posterior a lo que pedía la tarea, y cítala en el motivo (qué mensaje o dato y su fecha). Ante la duda elige «duda»: nunca cierres por intuición. Una tarea de una persona del equipo o un proveedor no es de clientes: márcala irrelevante.',
+  'confianza (0 a 1): usa 0.85 o más solo con evidencia concreta y fechada, posterior a lo que pedía la tarea, y cítala en el motivo (qué mensaje o dato y su fecha). Las tareas marcadas (automática) las creó la app leyendo un chat: ciérralas con 0.7 o más si lo razonable es que ya no hagan falta (se pueden deshacer); las demás las escribió Gustavo y exigen 0.85. Decide tú siempre que puedas: «duda» es la excepción, no más de una por cliente. Una tarea de una persona del equipo o un proveedor no es de clientes: márcala irrelevante.',
   'importancia (0 a 100; solo cuenta en vigente y duda): 90+ cliente listo para comprar o esperando respuesta hace días; 60-80 avanzar una venta con valor; 30-50 seguimiento normal; menos de 30 algo que puede esperar. Sube si la negociación vale mucho o la fecha límite ya pasó; baja si el cliente no responde hace semanas.',
   'motivo: una frase en español de Chile, concreta, que Gustavo entienda. pregunta: solo si es duda; si no, vacío.',
   'Devuelve exactamente un elemento por cada tarea recibida, con su row exacto.'
@@ -4948,7 +5226,7 @@ const EX_REV_ESQ = { type: 'object', additionalProperties: false, required: ['ta
   required: ['row', 'veredicto', 'confianza', 'motivo', 'importancia', 'pregunta'], properties: {
     row: { type: 'integer' }, veredicto: { type: 'string', enum: ['resuelta', 'irrelevante', 'duda', 'vigente'] }, confianza: { type: 'number' },
     motivo: { type: 'string' }, importancia: { type: 'integer' }, pregunta: { type: 'string' } } } } } };
-const EX_REV_CONF = 0.85;
+const EX_REV_CONF = 0.85, EX_REV_CONF_AUTO = 0.7;   // tareas que escribiste tú · tareas que creó la app leyendo un chat
 const EX_HOJA_REV = 'Revisor';
 
 // Reglas que Gustavo dejó (se aprenden de lo que escribe en «¿Qué pasó?» y se editan en el Cerebro).
@@ -4971,6 +5249,16 @@ function ex_reglasOp_(p) {
 function ex_revHoja_() { const ss = SpreadsheetApp.getActive(); return ss.getSheetByName(EX_HOJA_REV) || ss.insertSheet(EX_HOJA_REV); }
 function ex_revEstado_() { try { const v = ex_revHoja_().getRange(1, 1).getValue(); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
 function ex_revGuardar_(E) { const sh = ex_revHoja_(); sh.getRange(1, 1).setValue(JSON.stringify(E)); sh.getRange(1, 2).setValue('← estado del revisor de tareas (no editar)'); }
+// Memoria de lo que contestaste (celda A3): si dijiste «sigue», no se vuelve a preguntar en 14 días; si una pregunta salió 3 días y
+// no la contestaste, descansa. Lo que deshiciste tampoco se vuelve a cerrar solo. { clave: { r, f, n, p } }
+function ex_revClave_(tarea, notas) { const m = /\[((?:wa:|c-)[^\]]+|[^\]\s]+@[^\]\s]+)\]/.exec(String(notas || '')); return ex_firma_((m ? m[1] : '') + '|' + ex_norm_(tarea).trim()); }
+function ex_revMemoria_() { try { return JSON.parse(ex_revHoja_().getRange(3, 1).getValue() || '{}'); } catch (e) { return {}; } }
+function ex_revMemGuardar_(M) {
+  const hoy = ex_hoyYmd_(ex_tz_()), K = Object.keys(M).filter(function (k) { const x = M[k]; return ex_diasEntre_(x.f || x.p || hoy, hoy) <= 60; }), O = {};
+  K.sort(function (a, b) { return String(M[b].f || M[b].p || '').localeCompare(String(M[a].f || M[a].p || '')); }).slice(0, 600).forEach(function (k) { O[k] = M[k]; });
+  ex_revHoja_().getRange(3, 1).setValue(JSON.stringify(O)); ex_revHoja_().getRange(3, 2).setValue('← lo que ya contestaste (no editar)');
+}
+function ex_revSigue_(M, k, hoy) { const x = M[k]; return !!x && x.r === 'no' && ex_diasEntre_(x.f, hoy) < 14 ? x.f : ''; }
 // Lo que la app necesita (liviano): resumen del último repaso.
 function ex_revisorApp_() {
   const E = ex_revEstado_(), pr = PropertiesService.getScriptProperties(), lote = pr.getProperty('EX_REV_LOTE');
@@ -4980,7 +5268,8 @@ function ex_revisorApp_() {
 
 // Arma los grupos (uno por cliente) con la evidencia de cada uno.
 function ex_revisorGrupos_() {
-  const tz = ex_tz_(), sh = ex_hoja_(), n = EX_ULTIMA - EX_PRIMERA + 1, v = sh.getRange(EX_PRIMERA, 1, n, 15).getValues();
+  const tz = ex_tz_(), sh = ex_hoja_(), n = EX_ULTIMA - EX_PRIMERA + 1, v = sh.getRange(EX_PRIMERA, 1, n, EX_COL_REP).getValues();
+  const MEM = ex_revMemoria_(), hoyR = ex_hoyYmd_(tz);
   const b = ex_baseHojas_(), C = {}, porNombre = [], sil = ex_silencio_(), fuera = { Equipo: 1, Proveedor: 1, Ignorar: 1, Archivado: 1 };
   ex_filasContactos_(b.cs).forEach(function (r) {
     if (!r[0]) return; const id = String(r[0]);
@@ -4991,7 +5280,7 @@ function ex_revisorGrupos_() {
   const G = {}, det = [];
   v.forEach(function (r, i) {
     const tx = String(r[1] || '').trim(); if (!tx || r[0] === true) return;
-    const notas = String(r[14] || ''), t = { row: EX_PRIMERA + i, tarea: tx, limite: r[9] instanceof Date ? ex_ymd_(r[9], tz) : '', estado: String(r[10] || ''), notas: notas.slice(0, 240) };
+    const notas = String(r[14] || ''), t = { row: EX_PRIMERA + i, tarea: tx, limite: r[9] instanceof Date ? ex_ymd_(r[9], tz) : '', estado: String(r[10] || ''), notas: notas.slice(0, 240), auto: /🧠/.test(notas), fija: /🏆|📦|♻️/.test(tx + notas) || !!r[EX_COL_REP - 1], sigue: ex_revSigue_(MEM, ex_revClave_(tx, notas), hoyR) };
     let id = ''; (notas.match(/\[[^\]]+\]/g) || []).some(function (m) { const k = m.slice(1, -1); if (C[k]) { id = k; return true; } return false; });
     if (!id) { const nt = ex_norm_(tx), h = porNombre.filter(function (p) { return nt.indexOf(p.w[0]) >= 0 && nt.indexOf(p.w[1]) >= 0; }); if (h.length === 1) id = h[0].id; }
     const c = id ? C[id] : null;
@@ -5009,9 +5298,29 @@ function ex_revisorGrupos_() {
   ex_filasNeg_(ex_hojaNeg_()).forEach(function (r) { const id = String(r[2]); if (G[id]) (NG[id] = NG[id] || []).push(r); });
   const telId = {}; Object.keys(G).forEach(function (id) { if (C[id] && C[id].tel.length === 9) telId[C[id].tel] = id; });
   try { const lb = Date.now() - 90 * 86400000; ex_bsvFilas_().forEach(function (r) { if (r[0].getTime() < lb || !ex_bsvEsVenta_(r[2])) return; const id = telId[String(r[7] || '').replace(/\D/g, '').slice(-9)]; if (id) (BS[id] = BS[id] || []).push(r); }); } catch (e) {}
-  const reglas = ex_reglasTexto_(), hoy = ex_hoyYmd_(tz), dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  // Con reglas, antes de consultar a Claude: repetidas, ya contestadas, mismas que el próximo paso y automáticas olvidadas.
+  const fuera2 = {}, cerrar = function (t, v2, motivo) { fuera2[t.row] = 1; det.push({ row: t.row, tarea: t.tarea, veredicto: v2, confianza: 1, motivo: motivo, importancia: 0, pregunta: '' }); };
+  Object.keys(G).forEach(function (k) {
+    const nom = k === 'sin' ? '' : (C[k].nombre || ''), libres = G[k].tareas.filter(function (t) { return !t.sigue; });
+    if (k === 'sin') { ex_repetidas_(libres.map(function (t) { return Object.assign({}, t, { auto: false }); }), '').forEach(function (x) { cerrar(x.t, 'irrelevante', 'repite «' + x.de.tarea.slice(0, 90) + '»'); }); }
+    else {
+      ex_repetidas_(G[k].tareas, nom).forEach(function (x) { if (!x.t.sigue) cerrar(x.t, 'irrelevante', 'repite «' + x.de.tarea.slice(0, 90) + '»'); });
+      const W = (WA[k] || []).slice().sort(function (x, y) { return x[0] - y[0]; }), ult = function (sal) { for (let i = W.length - 1; i >= 0; i--) if ((W[i][1] === 'Enviado') === sal && !(!sal && ex_waTrivial_(W[i][4]))) return W[i][0].getTime(); return 0; };
+      const uC = ult(false), uT = ult(true), abiertaN = (NG[k] || []).filter(function (r) { return r[10] === 'Abierta'; })[0];
+      libres.forEach(function (t) {
+        if (fuera2[t.row] || !t.auto || t.fija) return;
+        if (/respond|contest/.test(ex_norm_(t.tarea)) && uT && uT > uC) return cerrar(t, 'resuelta', 'le escribiste el ' + fmt(new Date(uT)) + ' y no ha vuelto a preguntar');
+        if (abiertaN && abiertaN[8] && ex_mismaTarea_(abiertaN[8], t.tarea, nom)) return cerrar(t, 'irrelevante', 'es el mismo próximo paso de la negociación «' + String(abiertaN[1]).slice(0, 60) + '»');
+        const atraso = t.limite ? ex_diasEntre_(t.limite, hoyR) : 0, silencioD = Math.floor((Date.now() - Math.max(uC, uT, 0)) / 86400000);
+        if (!abiertaN && silencioD > 21 && (!t.limite || atraso > 14)) return cerrar(t, 'irrelevante', 'automática, ' + (t.limite ? 'vencida hace ' + atraso + ' días' : 'sin fecha') + ', sin negociación abierta ni mensajes en más de 3 semanas');
+      });
+    }
+    G[k].tareas = G[k].tareas.filter(function (t) { return !fuera2[t.row]; });
+    if (!G[k].tareas.length) delete G[k];
+  });
+  const reglas = ex_reglasTexto_(), hoy = hoyR, dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   const cab = 'HOY: ' + hoy + ' (' + dias[new Date(hoy + 'T12:00:00').getDay()] + ')' + (reglas ? '\n' + reglas : '');
-  const linT = function (t) { return '- ' + t.row + ' · ' + t.tarea + ' · ' + (t.limite || 'sin fecha') + ' · ' + (t.estado || 'Pendiente') + (t.notas ? ' · notas: ' + t.notas.replace(/\n/g, ' ').slice(0, 160) : ''); };
+  const linT = function (t) { return '- ' + t.row + ' · ' + (t.auto ? '(automática) ' : '') + t.tarea + (t.sigue ? ' · Gustavo ya respondió que sigue pendiente (' + t.sigue + ')' : '') + ' · ' + (t.limite || 'sin fecha') + ' · ' + (t.estado || 'Pendiente') + (t.notas ? ' · notas: ' + t.notas.replace(/\n/g, ' ').slice(0, 160) : ''); };
   const grupos = [];
   Object.keys(G).forEach(function (k) {
     const g = G[k];
@@ -5026,7 +5335,7 @@ function ex_revisorGrupos_() {
     const I = (IN[k] || []).sort(function (x, y) { return x[0] - y[0]; }).slice(-8);
     if (I.length) { L.push('OTRAS INTERACCIONES:'); I.forEach(function (r) { L.push('[' + fmt(r[0]) + '] ' + r[2] + ': ' + String(r[3]).replace(/\s+/g, ' ').slice(0, 220)); }); }
     L.push('', 'TAREAS PENDIENTES (row · tarea · fecha límite · estado · notas):'); g.tareas.slice(0, 15).forEach(function (t) { L.push(linT(t)); });
-    grupos.push({ clave: k, tareas: g.tareas.slice(0, 15), texto: L.join('\n'), contacto: c.nombre || c.id });
+    grupos.push({ clave: k, tareas: g.tareas.slice(0, 15), texto: L.join('\n'), contacto: c.nombre || c.id, id: k });
   });
   return { grupos: grupos, det: det };
 }
@@ -5041,23 +5350,31 @@ function ex_revisorAhora_() {
   if (!ex_skillActiva_('revisor')) return { ok: false, error: 'el revisor está en pausa (Cerebro → skills)' };
   const pr = PropertiesService.getScriptProperties(), clave = pr.getProperty('ANTHROPIC_API_KEY'); if (!clave) throw new Error('falta ANTHROPIC_API_KEY');
   const D = ex_revisorGrupos_(), modelo = ex_modeloSkill_('revisor'), res = D.det.slice(), meta = {};
-  D.grupos.forEach(function (g) { g.tareas.forEach(function (t) { meta[t.row] = { tarea: t.tarea, contacto: g.contacto || '' }; }); });
+  D.grupos.forEach(function (g) { g.tareas.forEach(function (t) { meta[t.row] = { tarea: t.tarea, contacto: g.contacto || '', id: g.id || '' }; }); });
+  let bien = 0, falla = '';
   for (let i = 0; i < D.grupos.length; i += 10) {
     const L = D.grupos.slice(i, i + 10);
     const rs = ex_sinCandado_(function () { return UrlFetchApp.fetchAll(L.map(function (g) { return { url: 'https://api.anthropic.com/v1/messages', method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'x-api-key': clave, 'anthropic-version': '2023-06-01' }, payload: JSON.stringify(ex_revCuerpo_(g, modelo)) }; })); });
-    rs.forEach(function (r) { if (r.getResponseCode() !== 200) { ex_revSaldo_(r); return; } const j = JSON.parse(r.getContentText()); try { ex_usoSumar_('revisor', modelo, j.usage || {}); } catch (e) {} ex_revLeer_(j).forEach(function (x) { res.push(x); }); });
+    rs.forEach(function (r) { if (r.getResponseCode() !== 200) { falla = ex_revSaldo_(r); return; } bien++; const j = JSON.parse(r.getContentText()); try { ex_usoSumar_('revisor', modelo, j.usage || {}); } catch (e) {} ex_revLeer_(j).forEach(function (x) { res.push(x); }); });
   }
+  if (!bien && D.grupos.length) throw new Error(falla || 'Claude no respondió; inténtalo en un minuto');
   D.det.forEach(function (x) { meta[x.row] = { tarea: x.tarea, contacto: '' }; });
   return ex_conDocLock_(function () { return ex_revisorAplicar_(res, meta, 'ahora'); });
 }
-function ex_revSaldo_(r) { try { const m = (JSON.parse(r.getContentText()).error || {}).message || ''; if (/credit balance/i.test(m)) PropertiesService.getScriptProperties().setProperty('EX_SALDO_AGOTADO', new Date().toISOString()); } catch (e) {} }
+// Anota en el estado por qué falló la IA (saldo o clave) y devuelve el mensaje para mostrar.
+function ex_revSaldo_(r) {
+  const pr = PropertiesService.getScriptProperties(), c = r.getResponseCode(); let m = ''; try { m = (JSON.parse(r.getContentText()).error || {}).message || ''; } catch (e) {}
+  if (/credit balance/i.test(m)) { pr.setProperty('EX_SALDO_AGOTADO', new Date().toISOString()); return 'SALDO: se acabó el saldo de la IA. Recárgalo en console.anthropic.com → Settings → Billing → Buy credits.'; }
+  if (c === 401 || c === 403) { pr.setProperty('EX_IA_ERROR', JSON.stringify({ tipo: 'clave', c: c, f: new Date().toISOString() })); return 'CLAVE: Claude no aceptó la clave de la IA (' + c + '). Reemplaza ANTHROPIC_API_KEY en las Propiedades del script.'; }
+  return 'Claude respondió ' + c + ': ' + m.slice(0, 160);
+}
 
 // De noche: un lote (mitad de precio). Se envía entre las 3 y las 6 AM y se recoge en la ronda horaria.
 function ex_revisorLoteEnviar_() {
   const pr = PropertiesService.getScriptProperties(), clave = pr.getProperty('ANTHROPIC_API_KEY'); if (!clave || !ex_skillActiva_('revisor')) return;
   const D = ex_revisorGrupos_(), modelo = ex_modeloSkill_('revisor'), meta = {};
   if (!D.grupos.length) { ex_revisorAplicar_(D.det, {}, 'lote'); return; }
-  D.grupos.forEach(function (g) { g.tareas.forEach(function (t) { meta[t.row] = { tarea: t.tarea, contacto: g.contacto || '' }; }); });
+  D.grupos.forEach(function (g) { g.tareas.forEach(function (t) { meta[t.row] = { tarea: t.tarea, contacto: g.contacto || '', id: g.id || '' }; }); });
   D.det.forEach(function (x) { meta[x.row] = { tarea: x.tarea, contacto: '' }; });
   const r = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages/batches', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'x-api-key': clave, 'anthropic-version': '2023-06-01' },
     payload: JSON.stringify({ requests: D.grupos.map(function (g, i) { return { custom_id: 'g' + i, params: ex_revCuerpo_(g, modelo) }; }) }) });
@@ -5091,29 +5408,47 @@ function ex_revisorRonda_() {
   if (h >= 3 && h < 7 && pr.getProperty('EX_REV_DIA') !== ex_hoyYmd_(tz)) ex_revisorLoteEnviar_();
 }
 
+// Una pregunta por cliente: las que preguntan lo mismo se juntan (un «Sí» cierra todas) y las demás esperan su turno.
+// Primero las que más limpian tu día: varias tareas a la vez y vencidas.
+function ex_revAgrupar_(L) {
+  const O = [];
+  L.forEach(function (d) {
+    const g = O.filter(function (q) { return (d.id && q.id === d.id) || (!d.id && !q.id && ex_parecido_(q.pregunta, d.pregunta) >= 0.6); })[0];
+    const nueva = { row: d.row, rows: [d.row], tarea: d.tarea, tareas: [d.tarea], pregunta: d.pregunta, motivo: d.motivo, contacto: d.contacto, id: d.id, claves: [d.clave], pts: Math.max(0, Math.min(20, d.atraso + 1)) + (d.atraso >= 0 ? 20 : 0) + d.imp / 10 };
+    if (!g) { O.push(nueva); return; }
+    if (ex_parecido_(g.pregunta, d.pregunta) >= 0.6 || ex_mismaTarea_(g.tarea, d.tarea, d.contacto)) { g.rows.push(d.row); g.tareas.push(d.tarea); g.claves.push(d.clave); g.pts += 25; }
+    else if (g.rows.length === 1 && nueva.pts > g.pts) Object.assign(g, nueva);
+  });
+  return O.sort(function (a, b) { return b.pts - a.pts; });
+}
+
 // Aplica lo decidido: cierra o archiva lo seguro, guarda dudas y puntajes, y deja el registro para «Deshacer».
 function ex_revisorAplicar_(res, meta, modo) {
   const tz = ex_tz_(), sh = ex_hoja_(), n = EX_ULTIMA - EX_PRIMERA + 1, v = sh.getRange(EX_PRIMERA, 1, n, 15).getValues(), hoy = ex_hoyYmd_(tz);
   const E = { fecha: hoy, hora: Utilities.formatDate(new Date(), tz, 'HH:mm'), modo: modo, n: 0, cerradas: [], dudas: [], imp: {} }, ant = ex_revEstado_();
   if (ant && ant.fecha === hoy) E.cerradas = (ant.cerradas || []).slice(-80);   // un segundo repaso del día suma a lo del primero
-  const log = [], visto = {};
+  const log = [], visto = {}, MEM = ex_revMemoria_(), dudas = [];
   res.forEach(function (x) {
     const row = Number(x.row), m = meta[row]; if (!m || visto[row]) return; visto[row] = 1;
     const i = row - EX_PRIMERA; if (i < 0 || i >= n) return; const r = v[i];
     if (String(r[1] || '').trim() !== m.tarea || r[0] === true) return;   // la fila cambió o ya está hecha
     E.n++;
-    const conf = +x.confianza || 0, motivo = String(x.motivo || '').slice(0, 240);
-    if ((x.veredicto === 'resuelta' || x.veredicto === 'irrelevante') && conf >= EX_REV_CONF) {
+    const conf = +x.confianza || 0, motivo = String(x.motivo || '').slice(0, 240), clave = ex_revClave_(r[1], r[14]), sigue = ex_revSigue_(MEM, clave, hoy);
+    const minimo = sigue ? 0.92 : /🧠/.test(String(r[14])) ? EX_REV_CONF_AUTO : EX_REV_CONF;
+    if ((x.veredicto === 'resuelta' || x.veredicto === 'irrelevante') && conf >= minimo) {
       const tipo = x.veredicto === 'resuelta' ? '🤖 Cerrada por el revisor' : '🗄️ Archivada por el revisor', notasAnt = String(r[14] || '');
       sh.getRange(row, 1).setValue(true); sh.getRange(row, 12).setValue(new Date()); sh.getRange(row, 15).setValue((tipo + ' (' + hoy + '): ' + motivo + (notasAnt ? '\n' + notasAnt : '')).slice(0, 5000));
       E.cerradas.push({ row: row, tarea: m.tarea, tipo: x.veredicto, motivo: motivo, contacto: m.contacto || '', notasAnt: notasAnt.slice(0, 1500) });
       log.push([new Date(), m.tarea, x.veredicto, conf, motivo, m.contacto || '', modo]);
     } else if (x.veredicto !== 'vigente') {
-      E.dudas.push({ row: row, tarea: m.tarea, pregunta: String(x.pregunta || '').slice(0, 200) || '¿Esta tarea ya está resuelta?', motivo: motivo, contacto: m.contacto || '' });
+      const mm = MEM[clave] || {}, cansada = (mm.n || 0) >= 3 && mm.p && mm.p !== hoy && ex_diasEntre_(mm.p, hoy) < 14;
+      if (!sigue && !cansada) dudas.push({ row: row, tarea: m.tarea, pregunta: String(x.pregunta || '').slice(0, 200) || '¿Esto ya está resuelto?', motivo: motivo, contacto: m.contacto || '', id: m.id || '', clave: clave, imp: +x.importancia || 0, atraso: r[9] instanceof Date ? ex_diasEntre_(ex_ymd_(r[9], tz), hoy) : -1 });
       E.imp[row] = Math.max(0, Math.min(100, +x.importancia || 0));
     } else E.imp[row] = Math.max(0, Math.min(100, +x.importancia || 0));
   });
-  E.dudas = E.dudas.slice(0, 25);
+  E.dudas = ex_revAgrupar_(dudas).slice(0, 8);
+  E.dudas.forEach(function (d) { d.claves.forEach(function (k) { const mm = MEM[k] = MEM[k] || {}; if (mm.p !== hoy) { mm.n = (mm.p && ex_diasEntre_(mm.p, hoy) >= 14 ? 0 : mm.n || 0) + 1; mm.p = hoy; } }); delete d.claves; });
+  ex_revMemGuardar_(MEM);
   ex_revGuardar_(E);
   if (log.length) { const sh2 = ex_hojaCab_('Revisor historial', ['Fecha', 'Tarea', 'Veredicto', 'Confianza', 'Motivo', 'Contacto', 'Modo']); sh2.getRange(sh2.getLastRow() + 1, 1, log.length, 7).setValues(log); }
   return { ok: true, revisor: ex_revisorApp_() };
@@ -5126,19 +5461,29 @@ function ex_revisorDeshacer_(p) {
     if (filas.indexOf(c.row) < 0) return;
     try { const row = ex_fila_(sh, c.row, c.tarea); sh.getRange(row, 1).setValue(false); sh.getRange(row, 12).setValue(''); sh.getRange(row, 15).setValue(c.notasAnt || ''); hechas.push(c.row); } catch (e) {}
   });
+  // Si la devolviste a pendiente, el revisor no la vuelve a cerrar por su cuenta.
+  const M = ex_revMemoria_(), hoyD = ex_hoyYmd_(ex_tz_()); (E.cerradas || []).forEach(function (c) { if (hechas.indexOf(c.row) >= 0) M[ex_revClave_(c.tarea, c.notasAnt)] = { r: 'no', f: hoyD }; }); ex_revMemGuardar_(M);
   E.cerradas = (E.cerradas || []).filter(function (c) { return hechas.indexOf(c.row) < 0; });
   ex_revGuardar_(E); return { ok: true, deshechas: hechas.length, revisor: ex_revisorApp_() };
 }
-// Responder una duda: «sí» cierra la tarea; «no» la deja vigente. En ambos casos sale de la lista.
+// Responder una duda: «si» cierra sus tareas, «na» (ya no aplica) las archiva y «no» las deja vigentes y lo recuerda 14 días.
 function ex_revisorDuda_(p) {
-  const E = ex_revEstado_(); if (!E) return { ok: true };
-  const d = (E.dudas || []).filter(function (x) { return x.row === Number(p.row); })[0];
-  E.dudas = (E.dudas || []).filter(function (x) { return x.row !== Number(p.row); });
-  if (d && p.si) {
-    const sh = ex_hoja_(), row = ex_fila_(sh, d.row, d.tarea), notasAnt = String(sh.getRange(row, 15).getValue() || ''), hoy = ex_hoyYmd_(ex_tz_());
-    sh.getRange(row, 1).setValue(true); sh.getRange(row, 12).setValue(new Date()); sh.getRange(row, 15).setValue(('✅ Confirmada en Tu día (' + hoy + '): ' + d.pregunta + (notasAnt ? '\n' + notasAnt : '')).slice(0, 5000));
-    E.cerradas = (E.cerradas || []).concat([{ row: d.row, tarea: d.tarea, tipo: 'resuelta', motivo: 'lo confirmaste tú', contacto: d.contacto, notasAnt: notasAnt.slice(0, 1500) }]);
-  }
+  const E = ex_revEstado_() || { cerradas: [], dudas: [] }, r = p.r || (p.si ? 'si' : 'no'), fila = Number(p.row);
+  let d = (E.dudas || []).filter(function (x) { return x.row === fila; })[0];
+  if (!d && p.tarea) d = { row: fila, tarea: p.tarea, tareas: p.tareas, rows: p.rows, pregunta: String(p.pregunta || ''), contacto: '' };   // la lista se rehízo mientras respondías
+  if (!d) return { ok: true, revisor: ex_revisorApp_() };
+  const rows = d.rows && d.rows.length ? d.rows : [d.row], tareas = d.tareas && d.tareas.length ? d.tareas : [d.tarea], sh = ex_hoja_(), hoy = ex_hoyYmd_(ex_tz_()), M = ex_revMemoria_();
+  E.dudas = (E.dudas || []).filter(function (x) { return x.row !== d.row; }); E.cerradas = E.cerradas || [];
+  rows.forEach(function (row0, i) {
+    let row; try { row = ex_fila_(sh, row0, tareas[i]); } catch (e) { return; }
+    const notasAnt = String(sh.getRange(row, 15).getValue() || '');
+    if (r === 'no') { M[ex_revClave_(tareas[i], notasAnt)] = { r: 'no', f: hoy }; return; }
+    if (sh.getRange(row, 1).getValue() === true) return;
+    sh.getRange(row, 1).setValue(true); sh.getRange(row, 12).setValue(new Date());
+    sh.getRange(row, 15).setValue(((r === 'na' ? '🗄️ Ya no aplica, dicho en Tu día (' : '✅ Confirmada en Tu día (') + hoy + '): ' + d.pregunta + (notasAnt ? '\n' + notasAnt : '')).slice(0, 5000));
+    E.cerradas.push({ row: row, tarea: tareas[i], tipo: r === 'na' ? 'irrelevante' : 'resuelta', motivo: r === 'na' ? 'dijiste que ya no aplica' : 'lo confirmaste tú', contacto: d.contacto, notasAnt: notasAnt.slice(0, 1500) });
+  });
+  if (r === 'no') ex_revMemGuardar_(M);
   ex_revGuardar_(E); return { ok: true, revisor: ex_revisorApp_() };
 }
 
