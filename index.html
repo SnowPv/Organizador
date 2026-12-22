@@ -3359,7 +3359,7 @@ async function apiX(op, extra){
 // Nivel 2 del script Extras: recordatorios y base de contactos. Nivel 3: la base solo usa contacto@blacklinechile.cl. Nivel 4: eventos de varios días.
 function enCurso(k, fn){ S._p = S._p || {}; if (S._p[k]) return S._p[k]; const pr = Promise.resolve().then(fn).finally(() => { if (S._p[k] === pr) delete S._p[k]; }); S._p[k] = pr; return pr; }
 function extNivel(){ return S.extInactivo ? 0 : (S.ext && S.ext.nivel) || 1; }
-const APP_VER = 'v112', NIVEL_ULTIMO = 63;
+const APP_VER = 'v113', NIVEL_ULTIMO = 63;
 function necesitaActualizar(){ return !S.extInactivo && S.ext && extNivel() < NIVEL_ULTIMO; }
 let sincTimer = null;
 // Después de cambiar tareas, el script actualiza los recordatorios del calendario (en segundo plano).
@@ -3679,7 +3679,7 @@ function gasto(){ return (S.ext && S.ext.gasto) || null; }
 const CONSOLA_BILLING = 'https://console.anthropic.com/settings/billing';
 function gastoBannerHTML(){
   const ag = (S.ext && S.ext.agente) || {}, esp = +ag.espera || 0, cola = esp ? ' ' + (esp === 1 ? 'Hay 1 chat en espera y se analizará solo' : 'Hay ' + esp + ' chats en espera y se analizarán solos') + ' cuando vuelva.' : ' Tus chats no se pierden: quedan en espera.';
-  if (ag.error && ag.error.tipo === 'clave' && LS.rol !== 'piso') return '<div class="cap-av gs-av bad">' + icon('flag') + ' <span><b>La clave de la IA dejó de funcionar.</b> Crea una nueva en Claude Console y reemplaza ANTHROPIC_API_KEY en las Propiedades del script.' + cola + '</span><a class="btn sm" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Crear clave</a></div>';
+  if (ag.error && ag.error.tipo === 'clave' && LS.rol !== 'piso') return '<div class="cap-av gs-av bad">' + icon('flag') + ' <span><b>La clave de la IA dejó de funcionar.</b> Crea una nueva en Claude Console y cámbiala en tu planilla: menú Organizador → Cambiar clave de la IA.' + cola + '</span><a class="btn sm" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Crear clave</a></div>';
   const g = gasto(); if (!g) return '';
   if (g.saldo) return '<div class="cap-av gs-av bad">⚠️ <span><b>Se acabó el saldo de la IA.</b> El Cerebro, el agente y el revisor están detenidos hasta que recargues en console.anthropic.com (Settings → Billing → Buy credits).</span><a class="btn sm" href="' + CONSOLA_BILLING + '" target="_blank" rel="noopener">Recargar saldo</a></div>';
   if (g.tope && g.mes >= g.tope * 0.8) return '<div class="cap-av gs-av">💳 <span>La IA lleva <b>US$ ' + g.mes.toFixed(2) + '</b> de tu tope de US$ ' + g.tope + ' este mes' + (g.mes >= g.tope ? ': las tareas automáticas quedaron en pausa' : '') + '.</span><button class="btn sm sec" data-ia="gasto">Ver gasto</button></div>';

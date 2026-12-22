@@ -60,6 +60,10 @@ En Inicio → **Fuentes**, pega el link de cualquier Google Sheet tuyo: metas, p
 - **Consumo:** los «gracias», «ok» y emojis no gastan IA, y en los chats largos se lee el resumen guardado más lo nuevo.
 - **Inventario:** el Cerebro filtra por categoría, marca y medida, y el total lo suma el código.
 
+## Cambiar la clave de la IA
+
+En la planilla: menú **Organizador → Cambiar clave de la IA**. La prueba antes de guardarla. No se puede editar en Configuración del proyecto porque Google lo bloquea con más de 50 propiedades.
+
 ## Instalación (una vez, unos 5 minutos)
 
 1. Abre el [código nuevo de Extras.gs](https://raw.githubusercontent.com/SnowPv/Organizador/main/apps-script/Extras.gs). Selecciónalo todo, pégalo en `Extras.gs` (reemplazando todo) y guarda 💾.

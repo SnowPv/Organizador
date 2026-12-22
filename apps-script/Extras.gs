@@ -4590,7 +4590,7 @@ function ex_ia_(skill, cuerpo, opt) {
     if ((c === 429 || c === 529 || c >= 500) && k < 2) { Utilities.sleep(2500 * (k + 1)); continue; }
     if (c === 401 || c === 403) {
       pr.setProperty('EX_IA_ERROR', JSON.stringify({ tipo: 'clave', c: c, f: new Date().toISOString() }));
-      throw new Error('CLAVE: Claude no aceptó la clave de la IA (' + c + '). Crea una nueva en console.anthropic.com → API Keys y reemplaza ANTHROPIC_API_KEY en las Propiedades del script. Los chats quedan en espera y se analizan solos apenas funcione.');
+      throw new Error('CLAVE: Claude no aceptó la clave de la IA (' + c + '). Crea una nueva en console.anthropic.com → API Keys y cámbiala en la planilla: menú Organizador → Cambiar clave de la IA. Los chats quedan en espera y se analizan solos apenas funcione.');
     }
     throw new Error('Claude respondió ' + c + ': ' + msg.slice(0, 200));
   }
@@ -5365,7 +5365,7 @@ function ex_revisorAhora_() {
 function ex_revSaldo_(r) {
   const pr = PropertiesService.getScriptProperties(), c = r.getResponseCode(); let m = ''; try { m = (JSON.parse(r.getContentText()).error || {}).message || ''; } catch (e) {}
   if (/credit balance/i.test(m)) { pr.setProperty('EX_SALDO_AGOTADO', new Date().toISOString()); return 'SALDO: se acabó el saldo de la IA. Recárgalo en console.anthropic.com → Settings → Billing → Buy credits.'; }
-  if (c === 401 || c === 403) { pr.setProperty('EX_IA_ERROR', JSON.stringify({ tipo: 'clave', c: c, f: new Date().toISOString() })); return 'CLAVE: Claude no aceptó la clave de la IA (' + c + '). Reemplaza ANTHROPIC_API_KEY en las Propiedades del script.'; }
+  if (c === 401 || c === 403) { pr.setProperty('EX_IA_ERROR', JSON.stringify({ tipo: 'clave', c: c, f: new Date().toISOString() })); return 'CLAVE: Claude no aceptó la clave de la IA (' + c + '). Cámbiala en la planilla: menú Organizador → Cambiar clave de la IA.'; }
   return 'Claude respondió ' + c + ': ' + m.slice(0, 160);
 }
 
@@ -5984,10 +5984,35 @@ function ex_mesHabitos_() {
 /* ---------- automatismos del Sheet (al editar a mano) ---------- */
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('Organizador')
+    .addItem('Cambiar clave de la IA', 'cambiarClaveIA')
     .addItem('Empezar un mes nuevo de hábitos', 'ex_menuMes')
     .addItem('Actualizar recordatorios del calendario', 'ex_menuSinc')
     .addItem('Actualizar base de contactos', 'ex_menuBase')
     .addToUi();
+}
+// Google no deja editar a mano las Propiedades del script cuando hay más de 50: la clave se cambia desde este menú.
+// Se prueba con Claude antes de guardarla y nunca queda escrita en la planilla ni en el código.
+function cambiarClaveIA() {
+  const ui = SpreadsheetApp.getUi(), res = ui.prompt('Cambiar clave de la IA', 'Pega la clave nueva de Claude (empieza con sk-ant-) y pulsa Aceptar.', ui.ButtonSet.OK_CANCEL);
+  if (res.getSelectedButton() !== ui.Button.OK) return;
+  const t = ex_guardarClaveIA_(res.getResponseText());
+  ui.alert(t.ok ? 'Clave guardada' : 'No se guardó', t.msg, ui.ButtonSet.OK);
+}
+function ex_guardarClaveIA_(texto) {
+  const clave = String(texto || '').replace(/[\s"'`]/g, '');
+  if (!/^sk-ant-[\w-]{20,}$/.test(clave)) return { ok: false, msg: 'Eso no parece una clave de Claude completa. Debe empezar con sk-ant-. La clave anterior sigue igual.' };
+  let c = 0, msg = '';
+  try {
+    const r = UrlFetchApp.fetch('https://api.anthropic.com/v1/messages', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'x-api-key': clave, 'anthropic-version': '2023-06-01' },
+      payload: JSON.stringify({ model: EX_AG_MODELO, max_tokens: 1, messages: [{ role: 'user', content: 'Hola' }] }) });
+    c = r.getResponseCode(); try { msg = String((JSON.parse(r.getContentText()).error || {}).message || ''); } catch (e) {}
+  } catch (e) {}
+  if (c === 401 || c === 403) return { ok: false, msg: 'Claude rechazó esta clave (' + c + '). Revisa que la hayas copiado completa y que no esté vencida. La anterior sigue igual.' };
+  const pr = PropertiesService.getScriptProperties(); pr.setProperty('ANTHROPIC_API_KEY', clave); pr.deleteProperty('EX_IA_ERROR');
+  if (/credit balance/i.test(msg)) return { ok: true, msg: 'La clave es válida, pero tu cuenta de Claude no tiene saldo. Recárgalo en Claude Console → Billing.' };
+  if (c !== 200) return { ok: true, msg: 'Quedó guardada, pero no pude probarla ahora' + (c ? ' (' + c + ')' : '') + '. Hazle una pregunta al Cerebro para confirmar.' };
+  pr.deleteProperty('EX_SALDO_AGOTADO');
+  return { ok: true, msg: 'La probé y funciona. El Cerebro ya puede responder y los chats en espera se analizarán solos.' };
 }
 function ex_menuMes() {
   const r = ex_mesHabitos_();
