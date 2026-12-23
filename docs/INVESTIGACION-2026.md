@@ -57,3 +57,35 @@ Se puede imitar con `backdrop-filter`; la barra inferior ya lo usa. Aplicarlo en
 - Agents SDK: https://developers.cloudflare.com/agents
 - Local-first: https://smashingmagazine.com/2026/05/architecture-local-first-web-development
 - Liquid Glass en la web: https://frontendmasters.com/blog/liquid-glass-on-the-web
+
+---
+
+# Qué hacen otros con Claude (revisión del 23 de diciembre de 2026)
+
+Se revisaron videos de YouTube (tres con la transcripción completa, el resto por su descripción), publicaciones de Reddit (solo el texto de la publicación: Reddit no deja leer los comentarios) y documentación oficial.
+
+## Lo que se repite
+- **La IA prepara y la persona decide.** Un instalador solar no deja salir nada sin su aprobación, y la IA solo menciona precio, stock o fecha si hay un registro que lo respalde: https://www.reddit.com/r/BuildWithClaude/comments/1yakzpj/ · En GTD, dejar que decidiera todo «fue un error»: https://www.reddit.com/r/gtd/comments/1xnl21v/
+- **Resumen antes de hablar con el cliente**: qué pidió, qué lo frena y 3 preguntas. https://www.youtube.com/watch?v=eaZBZlZ52QQ
+- **Ficha del producto desde el CRM** con foto y especificaciones. https://www.youtube.com/watch?v=HHc73rdxwsg (ahí la IA responde sola; nosotros no).
+- **Aprender de las correcciones**: https://www.youtube.com/watch?v=F8jidmEkIeM (patrocinado por Anthropic) · https://www.reddit.com/r/ClaudeAI/comments/1yhl7p4/
+- **Lista por fecha del último servicio**: una clínica dental cuenta 22 horas extra el primer mes con recordatorios a los 6 meses. https://www.reddit.com/r/AiAutomations/comments/1yqxh9k/
+- **«Solo quería saber cómo vas» se ignora**; hay que dar algo concreto que responder. https://www.reddit.com/r/smallbusiness/comments/1yftarw/
+- **Rehacer paneles sin fin** es la trampa más común. https://www.reddit.com/r/Notion/comments/1ynrj64/
+
+Son relatos de quienes lo hicieron o lo venden, no estudios.
+
+## Propuestas, en orden
+| # | Mejora | Estado hoy | Esfuerzo |
+|---|---|---|---|
+| 1 | Resumen antes de hablar, en la ficha del cliente | El Cerebro lo hace si se lo pides | Medio |
+| 2 | Ficha del producto para compartir (foto, talla, precio y stock de Bsale), la envía la persona | No existe | Medio |
+| 3 | Mantención por la fecha real de compra (Bsale), a los 6 y 12 meses | Existe a los 6 meses en Oportunidades, con la fecha que el Cerebro leyó en el chat | Medio |
+| 4 | Mensajes de seguimiento con un dato concreto y respaldado | Parcial (Voz Blackline y reglas) | Bajo |
+| 5 | Proponer una regla cuando corriges lo mismo dos veces | Las reglas se escriben a mano | Bajo |
+
+## Novedades con efecto en la app
+- **WhatsApp**: desde el 1 de octubre de 2026, las respuestas dentro de las 24 h enviadas por la API tienen 1.000 gratis al mes por número y después se cobran. Sin medio de pago, las que superan ese tope no se entregan. https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing
+- **Embedded Signup** v2 y v3 quedaron obsoletos el 15 de octubre; la v5 activa por defecto el uso compartido con la app del teléfono. https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/versions
+- **Claude**: Sonnet 5.6 y Opus 5.6 salieron el 21 de diciembre. Antes de cambiar los modelos del script hay que probarlos con preguntas reales y manejar la nueva señal `schema_enforcement_failed`. https://platform.claude.com/docs/en/release-notes/overview
+- **Specialized**: no se encontró una API para tiendas; el registro de la bici lo hace el cliente en la app. https://support.specialized.com/ride/en/using-ride/register-a-bike

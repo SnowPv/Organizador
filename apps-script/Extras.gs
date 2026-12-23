@@ -16,7 +16,7 @@
  */
 
 const EX_VERSION = '2026-12-22';
-const EX_NIVEL = 66;      // la app lo usa para saber qué funciones tiene este script
+const EX_NIVEL = 67;      // la app lo usa para saber qué funciones tiene este script
 const EX_HOJA = 'Tareas';
 const EX_PRIMERA = 4;
 const EX_ULTIMA = 400;
@@ -307,6 +307,7 @@ function ex_ruta_(p) {
     case 'bsaleAviso': return ex_bsaleAviso_(p.aviso || p.payload || {});
     case 'analista':   return ex_analistaOp_(p);
     case 'voz':        return ex_vozOp_(p);
+    case 'semanal':    return ex_semanal_(p);
     case 'liberarTareas': return ex_liberarTareas_(p);
     case 'resolverPaso': return ex_resolverPaso_(p);
     case 'recompra':   return ex_recompra_(p);
@@ -6130,6 +6131,65 @@ function ex_tareaAgente() {
   ex_rondaAgente_(); ex_rondaPerfiles_();
   try { ex_describirFotos_(90000); } catch (e) { console.log('Fotos IA: ' + e.message); }
   ex_pushEnviar_();
+}
+
+/* ---------- Registro semanal de clientes potenciales (nivel 67) ----------
+   Qué pasó cada semana: clientes que se enfriaron, negocios nuevos, ganados y perdidos. Todo sale de fechas reales (hoja Interacciones
+   e historial de cada negociación), así que las semanas anteriores al registro también se pueden comparar.
+   «Se enfrió» = cliente en Cotización o Negociación que cumple 8 días sin ningún mensaje de ninguno de los dos.
+   En juego, Al día y los que se enfrían según la probabilidad cambian cada día y no se pueden reconstruir: la app manda la foto de la
+   semana en curso y queda en la hoja «Registro semanal». Solo lee negociaciones; no crea tareas ni envía nada. */
+const EX_HOJA_SEM = 'Registro semanal', EX_SEM_FRIO = 8, EX_SEM_DIAS = 130;
+const EX_CAB_SEM = ['Semana (lunes)', 'Se enfriaron', 'Negocios nuevos', 'Ganados', 'Ganado ($)', 'Perdidos', 'Clientes potenciales', 'En juego ($)', 'Se están enfriando', 'Se están enfriando ($)', 'Al día (%)', 'Actualizado'];
+function ex_semMas_(ymd, n) { return new Date(Date.parse(ymd + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10); }
+function ex_semLunes_(ymd) { return ex_semMas_(ymd, -((new Date(ymd + 'T12:00:00Z').getUTCDay() + 6) % 7)); }
+function ex_semEventos_(filasNeg, filasInter, fuera, hoy, tz) {
+  const ids = {}, dias = {}, ev = [];
+  filasNeg.forEach(function (r) { if (r[0] && r[2] && !fuera[String(r[2])]) ids[String(r[2])] = 1; });
+  const M = ex_convMensajes_(filasInter, ids);
+  Object.keys(M).forEach(function (id) { const o = {}; M[id].forEach(function (m) { o[ex_ymd_(new Date(m.f), tz)] = 1; }); dias[id] = Object.keys(o).sort(); });
+  let desde = '';
+  filasNeg.forEach(function (r) {
+    const c = String(r[2] || ''); if (!r[0] || !ids[c] || !(r[6] instanceof Date)) return;
+    const id = String(r[0]), creada = ex_ymd_(r[6], tz), estado = String(r[10] || 'Abierta'), v = Number(r[4]) || 0;
+    const h = String(r[13] || '').split('|').filter(Boolean).map(function (x) { return { f: x.slice(0, 10), e: x.slice(11) }; });
+    if (!desde || creada < desde) desde = creada;
+    ev.push({ t: 'n', d: creada, id: id, v: v });
+    let fin = '';
+    if (estado === 'Ganada') { const g = h.filter(function (x) { return x.e === 'Ganada'; })[0]; fin = g ? g.f : h.length ? h[h.length - 1].f : creada; ev.push({ t: 'g', d: fin, id: id, v: v }); }
+    if (estado === 'Perdida') { const q = h.filter(function (x) { return x.e === 'Perdida'; }).pop(); fin = q ? q.f : r[14] instanceof Date ? ex_ymd_(r[14], tz) : creada; if (!/^archivad/i.test(String(r[11] || ''))) ev.push({ t: 'p', d: fin, id: id, v: v }); }
+    const L = [creada].concat((dias[c] || []).filter(function (x) { return x > creada; }));
+    L.forEach(function (x, i) {
+      const frio = ex_semMas_(x, EX_SEM_FRIO), sig = L[i + 1] || '';
+      if (frio > hoy || (sig && sig < frio) || (fin && fin <= frio)) return;
+      const antes = h.filter(function (y) { return y.f <= frio; }), e = antes.length ? antes[antes.length - 1].e : 'Nuevo';
+      if (e !== 'Cotización' && e !== 'Negociación') return;
+      // g: después compró · p: después se perdió o se archivó · r: volvieron a hablar · s: sigue sin contacto
+      ev.push({ t: 'f', d: frio, id: id, v: v, r: estado === 'Ganada' ? 'g' : estado === 'Perdida' ? 'p' : sig ? 'r' : 's' });
+    });
+  });
+  const lim = ex_semMas_(hoy, -EX_SEM_DIAS); if (desde && desde < lim) desde = lim;
+  return { desde: desde, ev: ev.filter(function (x) { return x.d >= desde && x.d <= hoy; }) };
+}
+function ex_semanal_(p) {
+  const tz = ex_tz_(), hoy = ex_hoyYmd_(tz), b = ex_baseHojas_(), sil = ex_silencio_(), fuera = {};
+  ex_filasContactos_(b.cs).forEach(function (c) { if (c[0] && (sil[String(c[0])] || /^(Equipo|Ignorar|Archivado|Proveedor)$/.test(String(c[1])) || ex_esInterno_(c))) fuera[String(c[0])] = 1; });
+  const ni = b.is.getLastRow() - 1, X = ex_semEventos_(ex_filasNeg_(ex_hojaNeg_()), ni > 0 ? b.is.getRange(2, 1, ni, 4).getValues() : [], fuera, hoy, tz);
+  const f = function (d) { return d instanceof Date ? ex_ymd_(d, tz) : String(d || '').slice(0, 10); }, este = ex_semLunes_(hoy);
+  const reg = ex_conDocLock_(function () {
+    const sh = ex_hojaCab_(EX_HOJA_SEM, EX_CAB_SEM), n = sh.getLastRow() - 1, R = {}, G = p.guardar;
+    (n > 0 ? sh.getRange(2, 1, n, EX_CAB_SEM.length).getValues() : []).forEach(function (r) { if (r[0]) R[f(r[0])] = r; });
+    if (X.desde) for (let s = ex_semLunes_(X.desde); s <= este; s = ex_semMas_(s, 7)) {
+      const fin = ex_semMas_(s, 6), L = X.ev.filter(function (e) { return e.d >= s && e.d <= fin; }), k = function (t) { return L.filter(function (e) { return e.t === t; }); };
+      const a = R[s] || ['', '', '', '', '', '', '', '', '', '', '', ''];
+      // Una semana cerrada queda como se guardó; la actual y la anterior se ponen al día (hay mensajes que llegan tarde).
+      if (!R[s] || s >= ex_semMas_(este, -7)) R[s] = [s, k('f').length, k('n').length, k('g').length, k('g').reduce(function (q, e) { return q + e.v; }, 0), k('p').length].concat(a.slice(6));
+    }
+    if (G && R[este]) { const num = function (x, m) { const y = Math.round(Number(x)); return isFinite(y) ? Math.max(0, Math.min(m, y)) : ''; }; R[este] = R[este].slice(0, 6).concat([num(G.n, 1e5), num(G.v, 1e12), num(G.f, 1e5), num(G.fv, 1e12), num(G.al, 100), new Date()]); }
+    const K = Object.keys(R).sort(); if (K.length) sh.getRange(2, 1, K.length, EX_CAB_SEM.length).setValues(K.map(function (k) { return R[k]; }));
+    return K.slice(-60).map(function (k) { const r = R[k]; return r[6] === '' ? { s: k } : { s: k, n: r[6], v: r[7], f: r[8], fv: r[9], al: r[10] }; });
+  });
+  return { ok: true, hoy: hoy, desde: X.desde, ev: X.ev, reg: reg };
 }
 
 /* ---------- hábitos: mes nuevo ---------- */

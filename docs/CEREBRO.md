@@ -727,3 +727,11 @@ La invitación («¡10 años no pasan en vano…», BL Awards) y las respuestas 
 - Los tramos siguen el ritmo real de la tienda: casi todos los clientes están entre 1 y 35 días, y la escala antigua hasta 3 meses los amontonaba.
 - Se dibujan todos los clientes, sin taparse. Cada tramo muestra cantidad y monto, y abre su lista.
 - «Se están enfriando»: probabilidad de 40 % o más y 8 días o más sin contacto, sin contar largo plazo. Solo muestra la lista; no crea tareas ni envía mensajes.
+
+## v121 · Comparar semanas y meses (script nivel 67)
+- Botón **Comparar semanas** bajo la línea de tiempo: clientes que se enfriaron, negocios nuevos, ganados (cantidad y monto) y perdidos, por semana o por mes. El período en curso se compara con los mismos días del anterior.
+- **Se enfrió** = cliente en Cotización o Negociación que cumple 8 días sin mensajes de ninguno de los dos. Es distinto de «Se están enfriando», que usa la probabilidad de hoy y por eso no se puede reconstruir hacia atrás.
+- `op=semanal` (solo Admin) lo calcula con la hoja Interacciones completa y el historial de cada negociación, así que las semanas anteriores ya aparecen. No crea tareas, no escribe en negociaciones y no cuenta la celebración de los 10 años.
+- Hoja **Registro semanal**: una fila por semana. En juego y Al día son la foto que la app guarda una vez al día (queda la última de cada semana).
+- **Qué pasó después**: compraron, volvieron a hablar, se perdieron o siguen sin contacto, con la lista de estos últimos.
+- Perdidos se cuenta el día en que se marcó, así que una limpieza de negocios antiguos infla esa semana. Los archivados no cuentan.
