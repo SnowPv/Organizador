@@ -710,3 +710,10 @@ La invitación («¡10 años no pasan en vano…», BL Awards) y las respuestas 
 - Sugerencias del Cerebro sin ofertas ni promociones.
 - Negocios: los puntos de etapa abierta van en escala de grises (ganadas y perdidas mantienen su color).
 - Arreglos: carrusel de resumen ya no se corta en el borde; «undefined/undefined tareas» en Proyectos; interruptores activos visibles en modo oscuro.
+
+## v118 · Colores de marca, tablero de potenciales y tareas que adelantan trabajo
+- **Paleta corporativa** (negro, blanco y rojo Blackline) en claro y oscuro. Valores en `docs/DISENO.md`, sección 3.
+- **Tablero de potenciales** en vez de la nube de puntos: probabilidad por cuándo toca, con nombres y montos.
+- **Campo rápido** arriba en Hoy y en el botón +. Ejemplo: «mañana post con el horario de fiestas» crea la tarea para mañana en Marketing.
+- **Tareas de publicación**: si la tarea pide un post, la app arma 6 diseños en formato Historia y Feed. Para horarios de feriado calcula los días (irrenunciables = cerrado) y deja «Por confirmar» lo que no sabe; sin ese dato no deja compartir ni programar. Nada se publica solo.
+- **Canva**: `op=canvaImportar` (Extras nivel 65) manda el diseño como PPTX editable y devuelve el enlace. Necesita `CANVA_CLIENT_ID` y `CANVA_CLIENT_SECRET` en Propiedades del script; sin ellas, el botón descarga el archivo para subirlo a mano.

@@ -16,7 +16,7 @@
  */
 
 const EX_VERSION = '2026-12-22';
-const EX_NIVEL = 64;      // la app lo usa para saber qué funciones tiene este script
+const EX_NIVEL = 65;      // la app lo usa para saber qué funciones tiene este script
 const EX_HOJA = 'Tareas';
 const EX_PRIMERA = 4;
 const EX_ULTIMA = 400;
@@ -300,6 +300,7 @@ function ex_ruta_(p) {
     case 'canvaEstado': return { ok: true, canva: ex_canvaEstado_() };
     case 'canvaDesconectar': return ex_canvaDesconectar_();
     case 'canvaPieza': return ex_canvaPieza_(p);
+    case 'canvaImportar': return ex_canvaImportar_(p);
     case 'canvaItems': return ex_canvaItems_(p);
     case 'canvaImagen': return ex_canvaImagen_(p);
     case 'push':       return ex_pushOp_(p);
@@ -5759,6 +5760,18 @@ function ex_canvaPieza_(p) {
     const w = Math.max(40, Math.min(8000, +p.ancho || 1080)), h = Math.max(40, Math.min(8000, +p.alto || 1350));
     const d = ex_canva_('POST', '/designs', { type: 'type_and_asset', design_type: { type: 'custom', width: w, height: h }, asset_id: assets[0].id, title: titulo });
     return { ok: true, editar: d.design && d.design.urls && d.design.urls.edit_url, subidas: assets.length };
+  });
+}
+// Diseño editable: importa un PowerPoint (textos, formas y logo por separado) y devuelve el link para editarlo en Canva.
+function ex_canvaImportar_(p) {
+  const bytes = Utilities.base64Decode(String(p.data || '')); if (!bytes.length || bytes.length > 25000000) throw new Error('archivo vacío o demasiado grande');
+  const meta = { title_base64: Utilities.base64Encode(String(p.titulo || 'Blackline').slice(0, 50), Utilities.Charset.UTF_8), mime_type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' };
+  return ex_sinCandado_(function () {
+    let job = ex_canva_('POST', '/imports', null, { bytes: bytes, headers: { 'Import-Metadata': JSON.stringify(meta) } }).job;
+    for (let k = 0; k < 30 && job && job.status === 'in_progress'; k++) { Utilities.sleep(k < 5 ? 800 : 1800); job = ex_canva_('GET', '/imports/' + job.id).job; }
+    if (!job || job.status !== 'success') throw new Error('Canva no pudo crear el diseño' + (job && job.error ? ': ' + job.error.message : ''));
+    const d = ((job.result || {}).designs || [])[0]; if (!d || !d.urls) throw new Error('Canva no devolvió el diseño');
+    return { ok: true, editar: d.urls.edit_url };
   });
 }
 // Diseños e imágenes de la cuenta de la tienda (para usar logos y piezas ya hechas).

@@ -29,19 +29,21 @@ Cuatro pestañas en la barra inferior. Cada una tiene un control segmentado de 3
 ## 3. Tokens
 Desde la v117 la app usa **bento** (tarjetas de distinto tamaño que encajan) con tarjetas de **vidrio** sobre un **degradado** suave. Los valores viven en `<style id="ui5">` de `index.html`.
 
+Desde la v118 la paleta es la **corporativa**: negro, blanco y el rojo Blackline (#DA2132).
+
 | Token | Claro | Oscuro | Uso |
 |---|---|---|---|
-| `--bg` | #DFE9EE | #06121A | base del fondo |
-| `--m1` … `--m5` | celestes #6FB3CC, #86C1D0, #78B4CB y duraznos #FFB98C, #FFC79F | petróleos #0C495D, #0C3A4E, #083B53 y tierras #66341C, #4C2A1C | manchas del degradado. Solo en el fondo |
+| `--bg` | #EDECEA | #0A0A0B | base del fondo |
+| `--m1` … `--m5` | grises #D3D1CF, #C6C4C2, blanco y rojo muy lavado #EBC3C3, #EBD6D5 | grafitos #26262A, #141416, #232327 y rojo profundo #5C0F19, #3A0B12 | manchas del degradado. Solo en el fondo |
 | `--gl` / `--gl2` | blanco 55 % / 50 % | blanco 8 % / 9 % | vidrio de tarjetas / de botones y campos |
 | `--bd` | blanco 85 % | blanco 18 % | borde del vidrio |
-| `--veil` | #F4F8FA 80 % | #14232C 80 % | piezas que flotan sobre el contenido |
-| `--solid` | #F4F8FA | #14232C | hojas, menús y avisos |
-| `--ink` | #0C161C | #F3F7F9 | texto, botón principal |
-| `--muted` | #35454E | #C3D0D8 | texto secundario |
+| `--veil` | #FAF9F8 80 % | #1B1B1E 80 % | piezas que flotan sobre el contenido |
+| `--solid` | #FAF9F8 | #1B1B1E | hojas, menús y avisos |
+| `--ink` | #111113 | #FFFFFF | texto, botón principal |
+| `--muted` | #47464A | #C9C8CC | texto secundario |
 | `--line` / `--soft` | tinta 12 % / 7 % | blanco 12 % / 9 % | divisores / rellenos y chips |
-| `--brand` / `--dot5` | #A30F18 / #D81F29 | #FFA3A7 / #FF5058 | texto urgente / punto o marca urgente |
-| `--act1` → `--act2` | #E0303A → #B3121B | igual | la tarjeta roja de acción |
+| `--brand` / `--dot5` | #A5101D / #DA2132 | #FF9A9F / #FF3B4A | texto urgente / punto o marca urgente |
+| `--act1` → `--act2` | #DA2132 → #A30F1C | igual | la tarjeta roja de acción |
 | `--ok4` / `--okbg4` | #0B5A30 / verde 12 % | #6FDC9B / verde 14 % | logrado |
 | `--amb4` / `--ambbg4` | #6B4000 / ámbar 40 % | #FFCB7D / ámbar 12 % | pregunta, por revisar |
 
@@ -90,10 +92,13 @@ No se permite ningún otro color fuera de esta tabla. Los gráficos usan `--ink`
 12. **Barra apilada**: para el pipeline y la distribución por canal.
 13. **Interruptor**: para activar o pausar los agentes.
 14. **Estado vacío**: frase en negrita, explicación breve y una acción.
-15. **Mapa de clientes potenciales** (`.map5`): hacia arriba, más probable; hacia la derecha, más días sin contacto; tamaño, monto. Rojo = hoy, lleno = en seguimiento, hueco = largo plazo.
+15. **Tablero de clientes potenciales** (`mapaTile`): filas = probabilidad (Alta 40 % o más, Media 15–39 %, Baja menos de 15 %); columnas = cuándo toca (Hoy · En fila · Agendado · Largo plazo). Cada celda muestra hasta 2 clientes con nombre y monto, y «+N más». Rojo solo en Hoy; mientras más plata, más intenso. En celular, la celda muestra cantidad y monto. Tocar una celda abre la lista. No usar nubes de puntos: en oscuro no se distinguen.
 16. **Tablero de ventas** (`tablero5`): el título de cada gráfico dice la conclusión.
 17. **Barra de seguimiento** (`.cad5`): los 5 pasos 3 · 8 · 18 · 45 · 90 días y en cuál va el cliente.
 18. **Silueta de carga**: bloques grises con la forma del contenido.
+19. **Campo rápido** (`rapidaHTML`): primera pieza de Hoy · Ahora y de «Crear». Se escribe o dicta en una línea, la app entiende fecha, tipo y persona, y muestra lo que entendió antes de guardar.
+20. **Acción sugerida** (`data-tacc`): botón chico en la tarea cuando la app puede adelantar el trabajo («Ver diseños», «Preparar pedido»). Nunca se ejecuta sola.
+21. **Diseñador de publicaciones** (`abrirAviso`): vista previa grande, tira de estilos, selector Historia / Feed y campos editables. Lo que falta se marca «Por confirmar» y bloquea compartir o programar.
 
 ## 5. Textos
 - Tú, frases cortas, verbos al inicio («Empezar», «Mover etapa»).
