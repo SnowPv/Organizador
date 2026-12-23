@@ -16,7 +16,7 @@
  */
 
 const EX_VERSION = '2026-12-22';
-const EX_NIVEL = 65;      // la app lo usa para saber qué funciones tiene este script
+const EX_NIVEL = 66;      // la app lo usa para saber qué funciones tiene este script
 const EX_HOJA = 'Tareas';
 const EX_PRIMERA = 4;
 const EX_ULTIMA = 400;
@@ -5685,7 +5685,7 @@ function ex_iaHilo_(skill, cuerpo, H, op) {
 
 /* ---------- Canva (cuenta de la tienda) ----------
    Integración de Canva Connect: en canva.dev (con la cuenta de la tienda) se crea la integración, se activan los permisos
-   y se registra el link de la app como «Redirect URL». En Propiedades del script: CANVA_CLIENT_ID y CANVA_CLIENT_SECRET.
+   y se registra el link de la app como «Redirect URL». Las dos claves se pegan en la planilla: menú Organizador → Claves de Canva.
    El código secreto y los tokens viven solo aquí (nunca en el navegador). El refresh token se renueva en cada uso. */
 const EX_CANVA_API = 'https://api.canva.com/rest/v1';
 const EX_CANVA_SCOPES = 'asset:read asset:write design:meta:read design:content:read design:content:write folder:read profile:read';
@@ -5693,7 +5693,7 @@ function ex_canvaRedirect_() { return PropertiesService.getScriptProperties().ge
 function ex_canvaB64url_(bytes) { return Utilities.base64EncodeWebSafe(bytes).replace(/=+$/, ''); }
 function ex_canvaInicio_() {
   const pr = PropertiesService.getScriptProperties(), cid = pr.getProperty('CANVA_CLIENT_ID');
-  if (!cid || !pr.getProperty('CANVA_CLIENT_SECRET')) return { ok: false, error: 'Faltan CANVA_CLIENT_ID y CANVA_CLIENT_SECRET en las propiedades del script' };
+  if (!cid || !pr.getProperty('CANVA_CLIENT_SECRET')) return { ok: false, error: 'Faltan las claves de Canva. Pégalas en la planilla: menú Organizador → Claves de Canva.' };
   const ver = (Utilities.getUuid() + Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''), state = Utilities.getUuid().replace(/-/g, '');
   const reto = ex_canvaB64url_(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, ver, Utilities.Charset.US_ASCII));
   CacheService.getScriptCache().put('canva_' + state, ver, 900);
@@ -6161,6 +6161,7 @@ function ex_mesHabitos_() {
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('Organizador')
     .addItem('Cambiar clave de la IA', 'cambiarClaveIA')
+    .addItem('Claves de Canva', 'clavesCanva')
     .addItem('Empezar un mes nuevo de hábitos', 'ex_menuMes')
     .addItem('Actualizar recordatorios del calendario', 'ex_menuSinc')
     .addItem('Actualizar base de contactos', 'ex_menuBase')
@@ -6189,6 +6190,31 @@ function ex_guardarClaveIA_(texto) {
   if (c !== 200) return { ok: true, msg: 'Quedó guardada, pero no pude probarla ahora' + (c ? ' (' + c + ')' : '') + '. Hazle una pregunta al Cerebro para confirmar.' };
   pr.deleteProperty('EX_SALDO_AGOTADO');
   return { ok: true, msg: 'La probé y funciona. El Cerebro ya puede responder y los chats en espera se analizarán solos.' };
+}
+// Claves de Canva (Client ID y Client Secret): mismo motivo que la clave de la IA. Se prueban con Canva antes de guardarlas.
+function clavesCanva() {
+  const ui = SpreadsheetApp.getUi(), pedir = function (t, m) { const r = ui.prompt(t, m, ui.ButtonSet.OK_CANCEL); return r.getSelectedButton() === ui.Button.OK ? r.getResponseText() : null; };
+  const id = pedir('Claves de Canva (1 de 2)', 'Pega el Client ID y pulsa Aceptar.'); if (id === null) return;
+  const sec = pedir('Claves de Canva (2 de 2)', 'Pega el Client Secret y pulsa Aceptar.'); if (sec === null) return;
+  const t = ex_guardarCanva_(id, sec);
+  ui.alert(t.ok ? 'Claves guardadas' : 'No se guardaron', t.msg, ui.ButtonSet.OK);
+}
+function ex_guardarCanva_(idTxt, secTxt) {
+  const limpia = function (x) { return String(x || '').replace(/[\s"'`]/g, ''); };
+  let id = limpia(idTxt), sec = limpia(secTxt);
+  if (/^OC-/i.test(sec) && !/^OC-/i.test(id)) { const x = id; id = sec; sec = x; }   // las pegó al revés
+  if (!/^[\w-]{8,100}$/.test(id) || sec.length < 16 || id === sec) return { ok: false, msg: 'Falta una de las dos claves o quedó incompleta. Cópialas de nuevo desde Canva (Outside Canva → Configuration → Credentials). No cambié nada.' };
+  let c = 0, msg = '';
+  try {   // con un permiso inventado: si las claves están mal, Canva responde 401; si están bien, reclama solo por el permiso
+    const r = UrlFetchApp.fetch(EX_CANVA_API + '/oauth/token', { method: 'post', muteHttpExceptions: true, contentType: 'application/x-www-form-urlencoded',
+      headers: { Authorization: 'Basic ' + Utilities.base64Encode(id + ':' + sec) }, payload: 'grant_type=refresh_token&refresh_token=prueba' });
+    c = r.getResponseCode(); try { msg = String(JSON.parse(r.getContentText()).message || ''); } catch (e) {}
+  } catch (e) {}
+  if (c === 401 && /client/i.test(msg)) return { ok: false, msg: 'Canva rechazó las claves. Revisa que el Client ID y el Client Secret sean de la misma app y estén completos. Si perdiste el secreto, crea otro con «Generate secret». No cambié nada.' };
+  const pr = PropertiesService.getScriptProperties();
+  if (pr.getProperty('CANVA_CLIENT_ID') !== id) ex_canvaDesconectar_();   // otra app de Canva: los accesos anteriores ya no sirven
+  pr.setProperties({ CANVA_CLIENT_ID: id, CANVA_CLIENT_SECRET: sec });
+  return { ok: true, msg: (c === 400 ? 'Canva las reconoció. ' : 'Quedaron guardadas, pero no pude probarlas ahora. ') + 'Falta un paso: en la app, abre Ajustes → Canva → Conectar Canva.' };
 }
 function ex_menuMes() {
   const r = ex_mesHabitos_();

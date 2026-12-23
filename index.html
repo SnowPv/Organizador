@@ -3657,7 +3657,7 @@ async function apiX(op, extra){
 // Nivel 2 del script Extras: recordatorios y base de contactos. Nivel 3: la base solo usa contacto@blacklinechile.cl. Nivel 4: eventos de varios días.
 function enCurso(k, fn){ S._p = S._p || {}; if (S._p[k]) return S._p[k]; const pr = Promise.resolve().then(fn).finally(() => { if (S._p[k] === pr) delete S._p[k]; }); S._p[k] = pr; return pr; }
 function extNivel(){ return S.extInactivo ? 0 : (S.ext && S.ext.nivel) || 1; }
-const APP_VER = 'v118', NIVEL_ULTIMO = 65;
+const APP_VER = 'v119', NIVEL_ULTIMO = 66;
 function necesitaActualizar(){ return !S.extInactivo && S.ext && extNivel() < NIVEL_ULTIMO; }
 let sincTimer = null;
 // Después de cambiar tareas, el script actualiza los recordatorios del calendario (en segundo plano).
@@ -3997,7 +3997,7 @@ function ajustesIA(){
       (R.length ? '<div class="rg-l">' + R.map((r, i) => '<div class="rg-it"><span>' + esc(r.t) + '</span><button class="rg-x" data-ia="rq" data-i="' + i + '" aria-label="Quitar regla">✕</button></div>').join('') + '</div>' : '<div class="hint">Todavía ninguna.</div>') +
       '<div class="row" style="gap:8px;margin-top:8px"><input type="text" id="ajRegla" placeholder="Ej.: no crear tareas de pedir reseñas"><button class="btn sm sec" data-ia="ra">Agregar</button></div></div>' +
     (esPiso() ? '' : '<div class="card" id="ajCanva"><b>🎨 Canva (cuenta de la tienda)</b><div class="hint">' +
-      (!c.configurado ? 'Falta configurar la integración: en canva.dev (con la cuenta de la tienda) crea la integración y pega <b>CANVA_CLIENT_ID</b> y <b>CANVA_CLIENT_SECRET</b> en las propiedades del script. Link de retorno (Redirect URL) para registrar allá: <code>' + esc(c.redirect || 'https://snowpv.github.io/Organizador/') + '</code>'
+      (!c.configurado ? 'Faltan las claves de Canva. Créalas en canva.com/developers/apps con la cuenta de la tienda y pégalas en tu planilla: menú <b>Organizador → Claves de Canva</b>. Link de retorno (Redirect URL) para registrar allá: <code>' + esc(c.redirect || 'https://snowpv.github.io/Organizador/') + '</code>'
         : c.conectado ? 'Conectada' + (c.nombre ? ' como <b>' + esc(c.nombre) + '</b>' : '') + '. En el Estudio aparece «Abrir en Canva» y en el Kit de marca puedes traer el logo desde Canva.'
         : 'Lista para conectar. Inicia sesión en Canva con la cuenta de la tienda antes de apretar el botón.') + '</div>' +
       (c.configurado ? '<div class="btns">' + (c.conectado ? '<button class="btn sm sec" data-ia="cvver">Ver diseños de la tienda</button><button class="btn sm sec" data-ia="cvoff">Desconectar</button>' : '<button class="btn sm" data-ia="cvon">Conectar Canva</button>') + '</div>' : '') + '</div>');

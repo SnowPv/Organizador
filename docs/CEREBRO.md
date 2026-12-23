@@ -716,4 +716,8 @@ La invitación («¡10 años no pasan en vano…», BL Awards) y las respuestas 
 - **Tablero de potenciales** en vez de la nube de puntos: probabilidad por cuándo toca, con nombres y montos.
 - **Campo rápido** arriba en Hoy y en el botón +. Ejemplo: «mañana post con el horario de fiestas» crea la tarea para mañana en Marketing.
 - **Tareas de publicación**: si la tarea pide un post, la app arma 6 diseños en formato Historia y Feed. Para horarios de feriado calcula los días (irrenunciables = cerrado) y deja «Por confirmar» lo que no sabe; sin ese dato no deja compartir ni programar. Nada se publica solo.
-- **Canva**: `op=canvaImportar` (Extras nivel 65) manda el diseño como PPTX editable y devuelve el enlace. Necesita `CANVA_CLIENT_ID` y `CANVA_CLIENT_SECRET` en Propiedades del script; sin ellas, el botón descarga el archivo para subirlo a mano.
+- **Canva**: `op=canvaImportar` (Extras nivel 65) manda el diseño como PPTX editable y devuelve el enlace. Necesita las claves de Canva (planilla: **Organizador → Claves de Canva**, desde el nivel 66, porque Google bloquea la edición a mano con más de 50 propiedades); sin ellas, el botón descarga el archivo para subirlo a mano.
+
+## v119 · Claves de Canva desde la planilla (script nivel 66)
+- Menú **Organizador → Claves de Canva**: pide Client ID y Client Secret, los prueba con Canva antes de guardarlos y corrige si se pegan al revés. Motivo: Google bloquea la edición a mano de las propiedades con más de 50.
+- En Canva la app se crea en canva.com/developers/apps, tipo «Anyone on Canva», y se deja sin enviar a revisión. Permisos: asset (leer y escribir), design:content (leer y escribir), design:meta, folder y profile (leer).
