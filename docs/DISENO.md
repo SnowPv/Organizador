@@ -92,7 +92,7 @@ No se permite ningún otro color fuera de esta tabla. Los gráficos usan `--ink`
 12. **Barra apilada**: para el pipeline y la distribución por canal.
 13. **Interruptor**: para activar o pausar los agentes.
 14. **Estado vacío**: frase en negrita, explicación breve y una acción.
-15. **Tablero de clientes potenciales** (`mapaTile`): filas = probabilidad (Alta 40 % o más, Media 15–39 %, Baja menos de 15 %); columnas = cuándo toca (Hoy · En fila · Agendado · Largo plazo). Cada celda muestra hasta 2 clientes con nombre y monto, y «+N más». Rojo solo en Hoy; mientras más plata, más intenso. En celular, la celda muestra cantidad y monto. Tocar una celda abre la lista. No usar nubes de puntos: en oscuro no se distinguen.
+15. **Línea de tiempo de clientes potenciales** (`mapaTile`, `ltDibujar`): eje horizontal = días sin contacto en 5 tramos (0–3 días · 4–7 días · 1–2 semanas · 2–4 semanas · más de un mes); franjas = probabilidad (Alta 40 % o más, Media 15–39 %, Baja menos de 15 %); tamaño = monto. Rojo = te toca hoy, tinta = en seguimiento, contorno = largo plazo. Ningún círculo tapa a otro y los más importantes llevan su nombre; si no caben, la franja crece. Los títulos de tramo y de franja abren la lista. La zona roja «Se enfrían» (probabilidad alta y más de una semana sin contacto) lleva a una lista para actuar.
 16. **Tablero de ventas** (`tablero5`): el título de cada gráfico dice la conclusión.
 17. **Barra de seguimiento** (`.cad5`): los 5 pasos 3 · 8 · 18 · 45 · 90 días y en cuál va el cliente.
 18. **Silueta de carga**: bloques grises con la forma del contenido.

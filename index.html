@@ -3337,22 +3337,26 @@ body.ui3 #view .act5 .btn.b5b{background:#FFFFFF26!important;color:#fff!importan
 .pro5{display:block;height:10px;border-radius:5px;background:var(--line);position:relative;margin-top:auto}
 .pro5 i{display:block;height:100%;border-radius:5px;background:var(--ink)}
 .pro5 s{position:absolute;top:-4px;width:3px;height:18px;border-radius:2px;background:var(--dot5)}
-/* Tablero de potenciales: filas = probabilidad, columnas = cuándo te toca */
-.pt5 h2 em{font-style:normal;margin-left:auto;font-size:13px;font-weight:600;color:var(--muted)}
-.pt5 .lg5{font-size:13px;color:var(--muted);margin:2px 0 12px}
-.pt5g{display:grid;grid-template-columns:76px repeat(4,minmax(0,1fr));grid-template-rows:auto repeat(3,minmax(92px,1fr));gap:6px;flex:1}
-.pt5h{font-size:13px;font-weight:700;display:flex;flex-wrap:wrap;gap:0 6px;align-items:baseline;padding:0 4px 4px}
-.pt5h i{width:10px;height:10px;border-radius:50%;background:var(--ink);align-self:center;flex:none}.pt5h i.hoy{background:var(--dot5)}.pt5h i.cal{background:var(--s2)}.pt5h i.lar{background:none;border:2px solid var(--s3)}
-.pt5h small{flex-basis:100%;font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pt5r{align-self:center;font-size:13px;font-weight:700;line-height:1.3}.pt5r small{display:block;font-size:12px;font-weight:500;color:var(--muted)}
-.pt5c{position:relative;border:1px solid var(--line);border-radius:16px;padding:7px;display:flex;flex-direction:column;gap:4px;min-width:0;background:color-mix(in srgb,var(--ink) var(--k),transparent)}
-.pt5c.hoy{background:color-mix(in srgb,var(--dot5) var(--k),transparent);border-color:color-mix(in srgb,var(--dot5) 45%,transparent)}
-.pt5c.nada{background:none;border-style:dashed}
-.pt5p{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:6px;align-items:center;font-size:13px;font-weight:600;height:30px;padding:0 9px;border-radius:15px;background:var(--gl2);border:1px solid var(--bd);min-width:0;color:var(--ink)}
-.pt5p span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}.pt5p b{font-weight:700;flex:none}
-.pt5p:hover{background:var(--ink);color:var(--on-accent)}.pt5p:focus-visible,.pt5m:focus-visible{outline:3px solid var(--dot5);outline-offset:1px}
-.pt5c.hoy .pt5p{background:var(--act1);border-color:transparent;color:#fff}.pt5c.hoy .pt5p:hover{background:var(--act2)}
-.pt5m{all:unset;box-sizing:border-box;cursor:pointer;font-size:13px;font-weight:600;color:var(--ink);padding:2px 9px;margin-top:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pt5m:hover{text-decoration:underline}.pt5n,.pt5v,.pt5m.uno{display:none}
+/* Línea de tiempo de potenciales: hacia la derecha, más días sin contacto; hacia arriba, más probable */
+.lt5{position:relative}
+.lt5 h2 em{font-style:normal;margin-left:auto;font-size:13px;font-weight:600;color:var(--muted)}
+.lt5 .lg5{font-size:13px;color:var(--muted);margin:2px 0 10px}
+.lt5h{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-left:76px}
+.lt5h button,.lt5l,.lt5a{all:unset;box-sizing:border-box;cursor:pointer;color:var(--ink)}
+.lt5h button{padding:4px 8px 6px;min-height:44px;border-radius:10px;font-size:13px;font-weight:700;line-height:1.3;min-width:0}
+.lt5h small,.lt5l small{display:block;font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap}
+.lt5h button:hover,.lt5l:hover{background:var(--soft)}
+.lt5h :focus-visible,.lt5l:focus-visible,.lt5a:focus-visible{outline:3px solid var(--dot5);outline-offset:1px}
+.lt5g{position:relative}.lt5g svg{display:block;width:100%;cursor:default;touch-action:manipulation}.lt5g svg.sb{cursor:pointer}
+.lt5g text{font:600 13px Inter,sans-serif;fill:var(--ink);pointer-events:none}.lt5g text.z{font-size:12px;fill:var(--brand)}
+.lt5 .cc{display:none}
+.lt5l{position:absolute;left:0;width:72px;min-height:44px;font-size:13px;font-weight:700;line-height:1.3;border-radius:10px;padding:4px 0}
+.tip5{position:absolute;pointer-events:none;background:var(--solid);color:var(--ink);padding:9px 12px;border-radius:16px;font-size:13px;line-height:1.4;width:max-content;max-width:280px;z-index:3;box-shadow:var(--sh-f)}.tip5 b{display:block}.tip5.t{pointer-events:auto;cursor:pointer}.tip5 u{display:block;font-weight:700;margin-top:4px}
+.key5{display:flex;gap:4px 16px;font-size:13px;color:var(--muted);flex-wrap:wrap;margin-top:10px}
+.key5 i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:var(--ink)}
+.key5 i.r{background:var(--dot5)}.key5 i.h{background:none;border:2px solid var(--ink)}
+.lt5a{display:flex;align-items:center;gap:12px;margin-top:12px;padding:10px 14px;min-height:52px;border-radius:16px;background:color-mix(in srgb,var(--dot5) 11%,transparent);font-size:13px;line-height:1.4}
+.lt5a b{font-size:15px;font-weight:700;display:block}.lt5a span{flex:1;min-width:0}.lt5a .ico{width:18px;height:18px;flex:none}
 /* A quién seguir */
 .sg5{display:flex;gap:6px;overflow-x:auto;margin:12px -20px 6px;padding:2px 20px;scrollbar-width:none;flex:none}.sg5::-webkit-scrollbar{display:none}
 .sg5 button{flex:none;height:44px;padding:0 15px;border-radius:22px;background:var(--gl2);border:1px solid var(--bd);font:inherit;font-weight:600;font-size:13px;color:var(--ink);cursor:pointer}
@@ -3418,8 +3422,8 @@ body.ui3 .d2-now.bad > i{box-shadow:0 0 0 4px var(--brand-soft)}body.ui3 .d2-now
 }
 @media (max-width:700px){
   .b5{gap:10px}.g5{padding:16px}.g5 .v5{font-size:32px}.sg5{margin-inline:-16px;padding-inline:16px}.act5 .n5{margin-top:14px}
-  .pt5g{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:none;gap:5px}.pt5g > .pt5e{display:none}.pt5r{grid-column:1/-1;display:flex;gap:6px;align-items:baseline;margin-top:8px}.pt5h{padding:0 2px;font-size:12px}.pt5h i{display:none!important}.pt5h.hoy{color:var(--brand)}
-  .pt5c{min-height:64px;padding:0;align-items:stretch;justify-content:center}.pt5c .pt5p{display:none}.pt5m{margin:0;padding:8px 4px;height:100%;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;color:var(--muted)}.pt5m,.pt5m.uno{display:flex}.pt5n,.pt5v{display:block}.pt5t{display:none}.pt5m b{font-size:24px;font-weight:800;color:var(--ink);line-height:1.1}
+  .lt5 .cc{display:inline}.lt5 .cl{display:none}.lt5h{margin-left:0}.lt5h button{padding:4px 2px 6px 4px;font-size:12px}
+  .lt5l{width:auto;min-height:0;height:24px;padding:3px 4px;display:flex;gap:6px;align-items:baseline}
   .hb5{grid-template-columns:96px minmax(0,1fr) 58px}
   body.ui3 .d2-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 0;padding:0;overflow:visible}
   body.ui3 .d2-g > .k2{padding:14px 16px;min-width:0}
@@ -3657,7 +3661,7 @@ async function apiX(op, extra){
 // Nivel 2 del script Extras: recordatorios y base de contactos. Nivel 3: la base solo usa contacto@blacklinechile.cl. Nivel 4: eventos de varios días.
 function enCurso(k, fn){ S._p = S._p || {}; if (S._p[k]) return S._p[k]; const pr = Promise.resolve().then(fn).finally(() => { if (S._p[k] === pr) delete S._p[k]; }); S._p[k] = pr; return pr; }
 function extNivel(){ return S.extInactivo ? 0 : (S.ext && S.ext.nivel) || 1; }
-const APP_VER = 'v119', NIVEL_ULTIMO = 66;
+const APP_VER = 'v120', NIVEL_ULTIMO = 66;
 function necesitaActualizar(){ return !S.extInactivo && S.ext && extNivel() < NIVEL_ULTIMO; }
 let sincTimer = null;
 // Después de cambiar tareas, el script actualiza los recordatorios del calendario (en segundo plano).
@@ -4277,19 +4281,76 @@ function potListaHTML(P){
   return '<h2>A quién seguir</h2><div class="sg5">' + Object.keys(POT_F).map(q => '<button data-potf="' + q + '" aria-pressed="' + (q === k) + '">' + POT_F[q][0] + '<span>' + P.filter(POT_F[q][1]).length + '</span></button>').join('') + '</div>' +
     '<div class="li5">' + (L.length ? L.slice(0, max).map(potFila).join('') : '<div class="empty4"><b>Nadie aquí</b>Todo al día.</div>') + '</div>' + (L.length > max ? '<button class="more4" data-potv>Ver los ' + L.length + '</button>' : '');
 }
-// Tablero de potenciales: hacia abajo baja la probabilidad; hacia la derecha se aleja la fecha en que te toca escribir. Más color = más plata.
-const PT_COL = [['hoy', 'Hoy', x => x.hoy], ['fila', 'En fila', x => !x.hoy && x.debe], ['cal', 'Agendado', x => !x.hoy && !x.debe && !x.largo], ['lar', 'Largo plazo', x => !x.hoy && !x.debe && x.largo]];
-const PT_FIL = [['Alta', '40 % o más', x => x.pr >= 40], ['Media', '15 a 39 %', x => x.pr >= 15 && x.pr < 40], ['Baja', 'bajo 15 %', x => x.pr < 15]];
-function potCelda(P, f, c){ return P.filter(x => PT_FIL[f][2](x) && PT_COL[c][2](x)).sort((a, b) => b.v * (b.pr + 5) - a.v * (a.pr + 5)); }
-function mapaTile(P){
-  const plata = !pisoLimitado(), suma = L => L.reduce((q, x) => q + x.v, 0), tot = suma(P), cel = PT_FIL.map((_, f) => PT_COL.map((_, c) => potCelda(P, f, c))), mx = Math.max(1, ...cel.flat().map(suma));
-  const cab = '<span class="pt5e"></span>' + PT_COL.map((k, c) => { const L = P.filter(k[2]); return '<div class="pt5h ' + k[0] + '"><i class="' + k[0] + '"></i>' + k[1] + '<small>' + L.length + (plata && L.length ? ' · ' + clpCorto(suma(L)) : '') + '</small></div>'; }).join('');
-  const cuerpo = PT_FIL.map((r, f) => '<div class="pt5r">' + r[0] + '<small>' + r[1] + '</small></div>' + cel[f].map((L, c) => { if (!L.length) return '<div class="pt5c nada" aria-label="' + r[0] + ', ' + PT_COL[c][1] + ': nadie"></div>';
-    const ver = L.length <= 2 ? L.length : 2, m = suma(L), k = Math.round((c ? 3 : 8) + (c ? 13 : 16) * Math.sqrt(m / mx));
-    return '<div class="pt5c ' + PT_COL[c][0] + '" style="--k:' + k + '%">' + L.slice(0, ver).map(x => '<button class="pt5p" data-pot="' + esc(x.n.id) + '" title="' + esc([x.nom, x.n.producto || x.n.etapa, x.pr + ' % probable', x.d === 0 ? 'hablaron hoy' : x.d === 1 ? 'hablaron ayer' : 'hace ' + x.d + ' días', 'Próximo: ' + potCuando(x).toLowerCase()].filter(Boolean).join(' · ')) + '"><span>' + esc(String(x.nom).split(' ').slice(0, 2).join(' ')) + '</span>' + (plata && x.v ? '<b>' + clpCorto(x.v) + '</b>' : '') + '</button>').join('') +
-      '<button class="pt5m' + (L.length <= ver ? ' uno' : '') + '" data-ptc="' + f + '|' + c + '" aria-label="' + r[0] + ', ' + PT_COL[c][1] + ': ' + plural(L.length, 'cliente') + '"><b class="pt5n">' + L.length + '</b><span class="pt5v">' + (plata && m ? clpCorto(m) : '') + '</span><span class="pt5t">+ ' + (L.length - ver) + ' más' + (plata && suma(L.slice(ver)) ? ' · ' + clpCorto(suma(L.slice(ver))) : '') + '</span></button></div>'; }).join('')).join('');
-  return '<section class="g5 pt5 c3 r2 m2"><h2>Clientes potenciales <span>' + P.length + '</span>' + (plata && tot ? '<em>' + clpCorto(tot) + ' en juego</em>' : '') + '</h2><p class="lg5">Arriba, los que más probablemente compran. A la izquierda, a quién le escribes primero.</p><div class="pt5g">' + cab + cuerpo + '</div></section>';
+// Línea de tiempo de potenciales: hacia la derecha pasan los días sin contacto; hacia arriba sube la probabilidad; el tamaño es el monto.
+// Los tramos siguen el ritmo real de la tienda (casi todo ocurre en el primer mes): así los clientes no se amontonan.
+const LT_B = [[0, 4, '0 a 3 días', '0–3 días'], [4, 8, '4 a 7 días', '4–7 días'], [8, 15, '1 a 2 semanas', '1–2 sem.'], [15, 31, '2 a 4 semanas', '2–4 sem.'], [31, 1e9, 'Más de un mes', '+1 mes']];
+const LT_P = [['Alta', '40 % o más', x => x.pr >= 40], ['Media', '15 a 39 %', x => x.pr >= 15 && x.pr < 40], ['Baja', 'bajo 15 %', x => x.pr < 15]];
+function ltBanda(d){ return LT_B.findIndex(b => d < b[1]); }
+// Se enfrían: probabilidad alta y más de una semana sin contacto, sin contar los que pidieron plazo largo.
+function ltFrios(P){ return P.filter(x => x.pr >= 40 && x.d >= 8 && !x.largo); }
+function ltSuma(L){ return L.reduce((q, x) => q + x.v, 0); }
+function ltDias(x){ return x.d === 0 ? 'hablaron hoy' : x.d === 1 ? 'hablaron ayer' : x.d + ' días sin contacto'; }
+// Ubica cada círculo (y su nombre, si cabe) sin que se tape con otro. Devuelve null si la franja quedó baja.
+function ltUbicar(L, alto, w, banda, medir){
+  const C = [], N = [], cor = [];
+  for (let y = 0; y <= alto; y += 4) for (let x = 0; x <= 24; x += 6) cor.push([x, y], [-x, y], [x, -y], [-x, -y]);
+  cor.sort((a, b) => (Math.abs(a[0]) * 2 + Math.abs(a[1])) - (Math.abs(b[0]) * 2 + Math.abs(b[1])));
+  const toca = (cx, cy, r, q) => { const dx = Math.max(q[0] - cx, 0, cx - q[2]), dy = Math.max(q[1] - cy, 0, cy - q[3]); return dx * dx + dy * dy < (r + 2) * (r + 2); };
+  for (const it of L){
+    const [b0, b1] = banda(it.x.d), t = it.nom ? medir(it.nom) : 0; let ok = null;
+    for (const lados of it.nom ? [[1, -1], [0]] : [[0]]){
+      for (const [dx, dy] of cor){
+        const cx = Math.max(b0 + it.r + 2, Math.min(b1 - it.r - 2, it.px + dx)), cy = alto / 2 + dy;
+        if (cy - it.r < 2 || cy + it.r > alto - 2 || C.some(c => Math.hypot(c.cx - cx, c.cy - cy) < c.r + it.r + 2) || N.some(q => toca(cx, cy, it.r, q))) continue;
+        for (const l of lados){
+          if (!l){ ok = { cx, cy }; break; }
+          const x0 = l > 0 ? cx + it.r + 5 : cx - it.r - 5 - t, q = [x0, cy - 8, x0 + t, cy + 8];
+          if (q[0] < banda.x0 || q[2] > w || q[1] < 0 || q[3] > alto || C.some(c => toca(c.cx, c.cy, c.r, q)) || N.some(k => k[0] < q[2] + 6 && k[2] + 6 > q[0] && k[1] < q[3] && k[3] > q[1])) continue;
+          ok = { cx, cy, q }; break;
+        }
+        if (ok) break;
+      }
+      if (ok) break;
+    }
+    if (!ok) return null;
+    C.push({ x: it.x, r: it.r, cx: ok.cx, cy: ok.cy, q: ok.q, nom: it.nom }); if (ok.q) N.push(ok.q);
+  }
+  return C;
 }
+let ltPts = [];
+function ltDibujar(g, P){
+  const s = g.querySelector('svg'), w = s.clientWidth; if (!w) return;
+  const ch = w < 560, x0 = ch ? 0 : 76, an = (w - x0) / LT_B.length, cv = ltDibujar.cv || (ltDibujar.cv = document.createElement('canvas').getContext('2d')); cv.font = '600 13px Inter, sans-serif';
+  const medir = t => cv.measureText(t).width + 2, banda = d => { const i = ltBanda(d); return [x0 + i * an, x0 + (i + 1) * an]; }; banda.x0 = x0;
+  const X = d => { const i = ltBanda(d), b = LT_B[i], fin = i === LT_B.length - 1 ? 91 : b[1]; return x0 + an * (i + (Math.min(d, fin - 1) - b[0] + .5) / (fin - b[0])); };
+  const R = v => (ch ? 4.5 : 5) + Math.sqrt(Math.min(v, 12e6) / 1e6) * (ch ? 3 : 4.6), corto = n => { const p = String(n).trim().split(/\s+/); return ch ? p[0] + (p[1] ? ' ' + p[1][0] + '.' : '') : p.slice(0, 2).join(' '); };
+  const frio = ltFrios(P).length; let y = 0, o = '', m = ''; ltPts = [];
+  LT_P.forEach((f, i) => {
+    const L = P.filter(f[2]).sort((a, b) => (b.v + 1e5) * (b.pr + 5) - (a.v + 1e5) * (a.pr + 5)), tope = ch ? [7, 3, 2][i] : [40, 8, 4][i];
+    const it = L.map((x, k) => ({ x, r: R(x.v), px: X(x.d), nom: k < tope && (i === 0 || x.v) ? corto(x.nom) : '' })).sort((a, b) => (b.nom ? 1 : 0) - (a.nom ? 1 : 0) || b.r - a.r);
+    const cab = ch ? 26 : i === 0 && frio ? 20 : 0; let alto = ch ? [104, 76, 64][i] : [150, 92, 76][i], C = null;
+    for (let k = 0; k < 24 && !(C = ltUbicar(it, alto, w, banda, medir)); k++) alto += 20;
+    if (i === 0 && frio) o += '<rect x="' + (x0 + an * 2).toFixed(1) + '" y="' + y + '" width="' + (an * 3).toFixed(1) + '" height="' + (alto + cab) + '" rx="10" fill="var(--dot5)" opacity=".09"/><text class="z" x="' + (w - 10) + '" y="' + (y + 17) + '" text-anchor="end">Se enfrían</text>';
+    const y0 = y + cab;
+    (C || []).forEach(c => { const cy = c.cy + y0, col = c.x.hoy ? 'var(--dot5)' : 'var(--ink)'; ltPts.push({ x: c.x, r: c.r, cx: c.cx, cy });
+      m += '<circle cx="' + c.cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + (c.x.largo ? c.r - 1 : c.r).toFixed(1) + '" fill="' + (c.x.largo ? 'none' : col) + '"' + (c.x.largo ? ' stroke="' + col + '" stroke-width="2"' : '') + (i === 2 && !c.x.hoy ? ' opacity=".6"' : '') + '/>' + (c.q ? '<text x="' + c.q[0].toFixed(1) + '" y="' + (cy + 4.5).toFixed(1) + '">' + esc(c.nom) + '</text>' : ''); });
+    const b = g.querySelector('[data-ltp="' + i + '"]'); b.style.top = (ch ? y + 1 : y + cab + alto / 2 - 22) + 'px';
+    y += alto + cab; if (i < 2){ o += '<line x1="0" x2="' + w + '" y1="' + (y + 4) + '" y2="' + (y + 4) + '" stroke="var(--line)"/>'; y += 8; }
+  });
+  let v = ''; for (let i = 0; i <= LT_B.length; i++) if (i || !ch) v += '<line x1="' + Math.min(w - .5, x0 + an * i).toFixed(1) + '" x2="' + Math.min(w - .5, x0 + an * i).toFixed(1) + '" y1="0" y2="' + y + '" stroke="var(--line)"/>';
+  s.style.height = y + 'px'; s.innerHTML = o + v + '<circle class="sel" r="0" fill="none" stroke="var(--ink)" stroke-width="2"/>' + m;
+}
+function mapaTile(P){
+  const plata = !pisoLimitado(), tot = ltSuma(P), F = ltFrios(P), nb = L => clpCorto(ltSuma(L)).replace(' ', '\u00a0');
+  if (!P.length) return '<section class="g5 lt5 c3 r2 m2"><h2>Clientes potenciales</h2><div class="empty4"><b>Sin negocios abiertos</b>Cuando abras uno, aparece aquí según los días sin contacto.</div></section>';
+  return '<section class="g5 lt5 c3 r2 m2"><h2>Clientes potenciales <span>' + P.length + '</span>' + (plata && tot ? '<em>' + clpCorto(tot) + ' en juego</em>' : '') + '</h2><p class="lg5">Hacia la derecha, más días sin contacto. Más arriba, más probable que compre.</p>' +
+    '<div class="lt5h">' + LT_B.map((b, i) => { const L = P.filter(x => ltBanda(x.d) === i); return '<button data-ltb="' + i + '" aria-label="' + b[2] + ' sin contacto: ' + plural(L.length, 'cliente') + '">' + '<span class="cl">' + b[2] + '</span><span class="cc">' + b[3] + '</span><small>' + L.length + (plata && ltSuma(L) ? '<span class="cl"> · </span><br class="cc">' + nb(L) : '') + '</small></button>'; }).join('') + '</div>' +
+    '<div class="lt5g"><svg role="img" aria-label="Línea de tiempo de clientes potenciales según días sin contacto y probabilidad de compra. Los botones de cada tramo abren la lista con los mismos datos."></svg>' +
+    LT_P.map((f, i) => '<button class="lt5l" data-ltp="' + i + '" aria-label="Probabilidad ' + f[0].toLowerCase() + ': ' + plural(P.filter(f[2]).length, 'cliente') + '">' + f[0] + '<small>' + f[1] + '</small></button>').join('') + '<div class="tip5" hidden></div></div>' +
+    '<div class="key5"><span><i class="r"></i>Te toca hoy</span><span><i></i>En seguimiento</span>' + (P.some(x => x.largo) ? '<span><i class="h"></i>Largo plazo</span>' : '') + (plata ? '<span>Más grande = más monto</span>' : '') + '</div>' +
+    (F.length ? '<button class="lt5a" data-ltf><span><b>' + (F.length === 1 ? 'Se está enfriando 1 cliente' : 'Se están enfriando ' + F.length + ' clientes') + (plata && ltSuma(F) ? ' · ' + nb(F) : '') + '</b>Probabilidad alta y más de una semana sin contacto</span>' + icon('chev') + '</button>' : '') + '</section>';
+}
+let ltRO = null;
 function bindPot(v, P){
   const abrir = id => { const n = negociosTodos().find(x => x.id === id); if (n) openNegocio(n); };
   const lista = () => { const b = v.querySelector('#pot5'); if (!b) return; b.innerHTML = potListaHTML(P);
@@ -4297,8 +4358,25 @@ function bindPot(v, P){
     b.querySelectorAll('[data-pot]').forEach(x => x.onclick = () => abrir(x.dataset.pot));
     const m = b.querySelector('[data-potv]'); if (m) m.onclick = () => { const L = P.filter((POT_F[S.potF] || POT_F.todos)[1]).sort(potOrden), md = modal('A quién seguir', '<div>' + L.map(potFila).join('') + '</div>', { wide: true, sinFoco: true }); md.el.querySelectorAll('[data-pot]').forEach(x => x.onclick = () => { md.cerrar(); abrir(x.dataset.pot); }); }; };
   lista();
-  v.querySelectorAll('.pt5 [data-pot]').forEach(x => x.onclick = () => abrir(x.dataset.pot));
-  v.querySelectorAll('[data-ptc]').forEach(x => x.onclick = () => { const [f, c] = x.dataset.ptc.split('|').map(Number), L = potCelda(P, f, c), md = modal('Probabilidad ' + PT_FIL[f][0].toLowerCase() + ' · ' + PT_COL[c][1].toLowerCase(), '<div>' + L.map(potFila).join('') + '</div>', { wide: true, sinFoco: true }); md.el.querySelectorAll('[data-pot]').forEach(y => y.onclick = () => { md.cerrar(); abrir(y.dataset.pot); }); });
+  const g = v.querySelector('.lt5g'); if (ltRO){ ltRO.disconnect(); ltRO = null; } if (!g) return;
+  const ver = (t, L) => { const md = modal(t, L.length ? '<div>' + L.slice().sort(potOrden).map(potFila).join('') + '</div>' : '<div class="empty4"><b>Nadie en este tramo</b></div>', { wide: true, sinFoco: true }); md.el.querySelectorAll('[data-pot]').forEach(y => y.onclick = () => { md.cerrar(); abrir(y.dataset.pot); }); };
+  v.querySelectorAll('[data-ltb]').forEach(b => b.onclick = () => { const i = +b.dataset.ltb; ver(LT_B[i][2] + ' sin contacto', P.filter(x => ltBanda(x.d) === i)); });
+  v.querySelectorAll('[data-ltp]').forEach(b => b.onclick = () => { const f = LT_P[+b.dataset.ltp]; ver('Probabilidad ' + f[0].toLowerCase(), P.filter(f[2])); });
+  const fr = v.querySelector('[data-ltf]'); if (fr) fr.onclick = () => ver('Se están enfriando', ltFrios(P));
+  const s = g.querySelector('svg'), t = g.querySelector('.tip5'); let an = 0, sel = null, tactil = false;
+  const cerca = e => { const R = s.getBoundingClientRect(), x = e.clientX - R.left, y = e.clientY - R.top; let m = null, md = tactil ? 22 : 9; ltPts.forEach(p => { const d = Math.hypot(p.cx - x, p.cy - y) - p.r; if (d < md){ md = d; m = p; } }); return m; };
+  const marcar = p => { sel = p; const c = s.querySelector('.sel'); if (c){ c.setAttribute('r', p ? p.r + 4 : 0); if (p){ c.setAttribute('cx', p.cx); c.setAttribute('cy', p.cy); } } s.classList.toggle('sb', !!p); t.hidden = !p; t.classList.toggle('t', tactil); if (!p) return;
+    const x = p.x; t.innerHTML = '<b>' + esc(x.nom) + '</b>' + esc(x.n.producto || x.n.etapa) + (x.v && !pisoLimitado() ? ' · ' + clpCorto(x.v) : '') + '<br>' + x.pr + '% probable · ' + ltDias(x) + '<br>Próximo: ' + esc(potCuando(x).toLowerCase()) + (tactil ? '<u>Abrir ficha</u>' : '');
+    t.style.left = Math.min(Math.max(0, p.cx - t.offsetWidth / 2), g.clientWidth - t.offsetWidth) + 'px'; const ar = p.cy - p.r - t.offsetHeight - 10; t.style.top = (ar < -60 ? p.cy + p.r + 10 : ar) + 'px'; };
+  const dib = () => { if (s.clientWidth === an) return; an = s.clientWidth; ltDibujar(g, P); marcar(null); };
+  dib(); if (window.ResizeObserver){ ltRO = new ResizeObserver(dib); ltRO.observe(s); }
+  if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(() => { an = 0; if (s.isConnected) dib(); });
+  s.onpointerdown = e => { tactil = e.pointerType !== 'mouse'; };
+  s.onpointermove = e => { if (e.pointerType !== 'mouse') return; tactil = false; const p = cerca(e); if (p !== sel) marcar(p); };
+  s.onpointerleave = e => { if (e.pointerType === 'mouse') marcar(null); };
+  // Con mouse, un clic abre la ficha. En el celular, el primer toque muestra quién es y desde ahí se abre.
+  s.onclick = e => { const p = cerca(e); if (!p) return marcar(null); if (tactil) marcar(p); else abrir(p.x.n.id); };
+  t.onclick = () => { if (sel) abrir(sel.x.n.id); };
 }
 // Porcentaje de clientes con su seguimiento al día. Se guarda un valor por día en este equipo para ver la tendencia.
 function alDia5(P){

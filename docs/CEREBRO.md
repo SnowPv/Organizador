@@ -721,3 +721,9 @@ La invitación («¡10 años no pasan en vano…», BL Awards) y las respuestas 
 ## v119 · Claves de Canva desde la planilla (script nivel 66)
 - Menú **Organizador → Claves de Canva**: pide Client ID y Client Secret, los prueba con Canva antes de guardarlos y corrige si se pegan al revés. Motivo: Google bloquea la edición a mano de las propiedades con más de 50.
 - En Canva la app se crea en canva.com/developers/apps, tipo «Anyone on Canva», y se deja sin enviar a revisión. Permisos: asset (leer y escribir), design:content (leer y escribir), design:meta, folder y profile (leer).
+
+## v120 · Línea de tiempo de clientes potenciales
+- Vuelve la línea de tiempo (días sin contacto × probabilidad) en vez del tablero de celdas de la v118, que no gustó.
+- Los tramos siguen el ritmo real de la tienda: casi todos los clientes están entre 1 y 35 días, y la escala antigua hasta 3 meses los amontonaba.
+- Se dibujan todos los clientes, sin taparse. Cada tramo muestra cantidad y monto, y abre su lista.
+- «Se están enfriando»: probabilidad de 40 % o más y 8 días o más sin contacto, sin contar largo plazo. Solo muestra la lista; no crea tareas ni envía mensajes.
