@@ -3680,7 +3680,7 @@ async function apiX(op, extra){
 // Nivel 2 del script Extras: recordatorios y base de contactos. Nivel 3: la base solo usa contacto@blacklinechile.cl. Nivel 4: eventos de varios días.
 function enCurso(k, fn){ S._p = S._p || {}; if (S._p[k]) return S._p[k]; const pr = Promise.resolve().then(fn).finally(() => { if (S._p[k] === pr) delete S._p[k]; }); S._p[k] = pr; return pr; }
 function extNivel(){ return S.extInactivo ? 0 : (S.ext && S.ext.nivel) || 1; }
-const APP_VER = 'v122', NIVEL_ULTIMO = 68;
+const APP_VER = 'v123', NIVEL_ULTIMO = 68;
 function necesitaActualizar(){ return !S.extInactivo && S.ext && extNivel() < NIVEL_ULTIMO; }
 let sincTimer = null;
 // Después de cambiar tareas, el script actualiza los recordatorios del calendario (en segundo plano).
@@ -8472,7 +8472,7 @@ function copiloto(pregunta){
 function copPintar(){
   const H = copHist(), m = $('#copM'), s = $('#copS'); if (!m) return;
   m.innerHTML = H.length ? H.map((x, i) => x.rol === 'yo' ? '<div class="cm yo">' + esc(x.texto) + '</div>' :
-    '<div class="cm ia' + (x.error ? ' err' : '') + '">' + (x.pensando ? '<span class="cop-dots"><i></i><i></i><i></i></span> Revisando tus fuentes…' : x.inv ? invHTML(x.inv, i === H.length - 1 ? i : null) : copMd(x.texto)) + (x.error && x.reintentar && i === H.length - 1 ? '<div class="cm-tl"><button class="btn sm" data-reint="' + i + '">↻ Reintentar</button></div>' : '') +
+    '<div class="cm ia' + (x.error ? ' err' : '') + '">' + (x.pensando ? '<span class="cop-dots"><i></i><i></i><i></i></span> ' + esc(x.espera || 'Revisando tus fuentes…') : x.inv ? invHTML(x.inv, i === H.length - 1 ? i : null) : copMd(x.texto)) + (x.error && x.reintentar && i === H.length - 1 ? '<div class="cm-tl"><button class="btn sm" data-reint="' + i + '">↻ Reintentar</button></div>' : '') +
     ((x.acciones || []).length ? '<div class="cm-acc">' + x.acciones.map((a, k) => '<button class="btn sm' + (k ? ' sec' : '') + (a.hecha ? ' ok' : '') + '" data-cpa="' + i + ':' + k + '"' + (a.hecha ? ' disabled' : '') + '>' + (a.hecha ? '✓ ' : '') + esc(a.titulo || a.tipo) + '</button>').join('') + '</div>' : '') +
     (!x.pensando && !x.error && x.texto ? '<div class="cm-tl"><button class="cm-say" data-say="' + i + '">' + icon('volume') + ' Escuchar</button>' + ((x.acciones || []).filter(a => !a.hecha && ACC_DIRECTA.includes(a.tipo)).length ? '<button class="btn sm cm-all" data-all="' + i + '">' + icon('check') + ' Confirmar todo (' + x.acciones.filter(a => !a.hecha && ACC_DIRECTA.includes(a.tipo)).length + ')</button>' : '') + '</div>' : '') +
     ((x.fuentes || []).length ? '<div class="cm-f">' + x.fuentes.filter(f => f !== 'proponer_accion' && f !== 'leer_skill').map(f => /^skill /.test(f) ? '<span class="sk">Skill: ' + esc(SKILL_NOM[f.slice(6)] || f.slice(6)) + '</span>' : '<span>' + esc(f.replace(/_/g, ' ')) + '</span>').join('') + '</div>' : '') + '</div>').join('') :
@@ -8606,6 +8606,12 @@ async function copEnviar(texto, opt){
   const H = copHist();
   if (H.some(x => x.pensando)) return;
   if (!opt.ia && invCerebro(texto, H, opt)) return;
+  if (!opt.ia && invEspera(texto)){
+    H.push({ rol: 'yo', texto }, { rol: 'ia', texto: '', pensando: true, espera: 'Cargando el inventario en este equipo. Solo pasa la primera vez…' }); copPintar();
+    await invLeer(); if (!S.inv) await Promise.race([invCargar(true).catch(() => {}), new Promise(ok => setTimeout(ok, 30000))]);
+    if (copHist() !== H) return; H.splice(-2);
+    if (invCerebro(texto, H, opt)) return;
+  }
   H.push({ rol: 'yo', texto, voz: !!opt.voz }); const r = { rol: 'ia', texto: '', pensando: true, voz: !!opt.voz }; H.push(r); copPintar();
   try {
     if (extNivel() < 16) throw new Error('Para usar el Cerebro actualiza el script a la versión nueva (Ajustes → Actualizar).');
@@ -9953,7 +9959,14 @@ function invCargar(forzar){
     if (!Array.isArray(r.f)) return; S.inv = invArmarCopia(r); S._invVoc = null; IDB.set('inventario', { v: r.v, t: r.t, p: r.p, f: r.f });
   });
 }
-function invAuto(){ if (extNivel() < 68 || !bsaleActivo()) return; invLeer(); setTimeout(() => invCargar().catch(() => {}), 6000); }
+function invAuto(){ if (extNivel() < 68 || !bsaleActivo()) return; invLeer().then(() => setTimeout(() => invCargar().catch(() => {}), S.inv ? 6000 : 0)); }
+// Al abrir la app: la copia guardada queda lista de inmediato, sin esperar a que cargue la planilla. Si este equipo aún no la tiene, se pide ya.
+function invInicio(){ invLeer().then(() => { if (!S.inv && LS.url && LS.token) return invCargar(); }).catch(() => {}); }
+// ¿Es una pregunta de stock que conviene esperar unos segundos mientras llega la copia, en vez de mandarla a la IA?
+function invEspera(txt){
+  if (S.inv || extNivel() < 68 || !bsaleActivo()) return false; const t = ' ' + invNorm(txt) + ' '; if (t.length > 130 || INV_NO.test(t)) return false;
+  return INV_PIDE.test(t) || t.split(/[^a-z0-9\-]+/).some(w => w.length > 3 && INV_CAT[invCategoria(w)]);
+}
 const INV_NO = /recomiend|conviene|mejor|compar|vendi|vende|venta|client|quien|por que|cuando|lleg|pedid|pedir|tarea|crea[rs]?\b|agend|record|recuerd|mensaje|escrib|redact|manda|envi|cotiz|margen|costo|proveedor|https?:|\bweb\b|b2b|en chile|specialized chile|specialized\.com|importador|\bayer\b|semana|\bmes(es)?\b|\bano\b|\bfotos?\b|publica|\bpost\b|instagram|diferenc|sirve|\busa\b|\buso\b|\bdebo\b|repon|critic|rotacion|reserv|\bcm\b|circunferencia|mido|\bmide|descuent|oferta|\blist[oa]s?\b|\b(sin(?! stock)|no|menos|excepto|salvo|agotad[oa]s?|o|bajo|hasta|sobre|entre|mil|barat[oa]s?|car[oa]s?)\b|millon/;
 const INV_VACIAS = new Set('a al algo algun alguna alguno alguien ahora actual actualmente bodega con cual cuales cuanto cuanta cuantos cuantas cuesta cuestan da dame de del dime disponible disponibles disponibilidad el en es esta estan este existe existen favor hay hola inventario la las le lista listado lo local los me mostrar muestra muestrame necesito nos o para pero por precio precios producto productos puedes que queda quedan quedara quiero saber se sin son stock su sus tallas tamanos te tenemos tendra tendremos tengo tienda tiene tienen todo todos todas u un una unas unidad unidades unos vale valen valor valores ver y e ya tambien solo marca marcas modelo modelos color colores tipo manga dedo tenis buenas buenos dias tardes gracias porfa porfavor cerebro busca buscar buscame consulta consultar total hoy'.split(' '));
 const INV_PIDE = /\b(stock|hay|quedan?|precios?|cuant[oa]s?|cuesta|valen?|valor|tallas?|tenemos|tienen|disponib\w*|inventario)\b/;
@@ -12445,6 +12458,7 @@ const IDB = { db: null,
 if (LS.cache) { try { S.data = JSON.parse(LS.cache); } catch(e){} }
 S.google = lsGet('googleCache', null);
 S.ext = lsGet('extCache', null);
+invInicio();
 S.base = lsGet('baseCache', null);
 { const c = lsGet('igCache', null); if (c){ S.ig = c.ig; S.cont = c.cont; } }
 S.neg = lsGet('negCache', null);

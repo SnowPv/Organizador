@@ -743,3 +743,4 @@ La invitación («¡10 años no pasan en vano…», BL Awards) y las respuestas 
 - Después confirma en vivo hasta 40 variantes (`op=bsale` con `ids`) y corrige el dato. Siempre dice la hora y si quedó confirmado, confirmado en parte o sin confirmar.
 - El bloque `INVENTARIO-INICIO … FIN` (categorías, sinónimos, medidas) es idéntico en `index.html` y `Extras.gs`: se cambia en los dos y `tools/revisar.py` lo comprueba. Ahora reconoce *hlmt* como casco y las bicicletas por su código `9xxxx-xxxx`.
 - Bsale sigue siendo solo de lectura.
+- **v123:** la copia se lee apenas abre la app (antes esperaba a que cargara la planilla, y una pregunta hecha en ese rato se iba a la IA). Si el equipo aún no tiene la copia, una pregunta de stock espera su llegada hasta 30 segundos y solo después pasa a la IA.
