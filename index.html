@@ -3462,7 +3462,7 @@ body.ui3 .qa5 label input[type=text],body.ui3 #view .qa5 label input[type=text]{
 body.ui3 .tlink.acc8,body.ui3 #view .tlink.acc8{background:var(--ink)!important;color:var(--on-accent)!important;border-color:transparent;font-weight:600;display:inline-flex;gap:5px;align-items:center;padding:5px 11px;border-radius:14px}.tlink.acc8 .ico{width:14px;height:14px}
 /* Publicación del día */
 .ph5{flex-direction:row!important;gap:16px;align-items:stretch;overflow:hidden}.ph5t{flex:1;min-width:0;display:flex;flex-direction:column}.ph5t h2{display:block!important}.ph5t p{margin:6px 0 12px;font-size:13px;color:var(--muted)}.ph5t .f5{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap}
-.ph5m{all:unset;cursor:pointer;display:flex;gap:8px;flex:none}.ph5m i{display:block;width:84px;aspect-ratio:9/16;border-radius:10px;overflow:hidden;background:var(--soft)}.ph5m canvas{width:100%;height:100%;display:block}
+.im-warn[hidden]{display:none}.ph5m{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;flex:none}.ph5m i{display:block;width:84px;aspect-ratio:9/16;border-radius:10px;overflow:hidden;background:var(--soft)}.ph5m canvas{width:100%;height:100%;display:block}.ph5m.fd i{width:104px;aspect-ratio:4/5}
 /* Diseñador de publicaciones */
 .pop.avm{max-width:1080px}.avt{display:flex;gap:10px 16px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
 .avo{display:grid;grid-template-columns:repeat(6,112px);gap:12px;margin-bottom:16px}
@@ -3477,7 +3477,7 @@ body.ui3 .avr input.falta{border-color:var(--dot5);box-shadow:0 0 0 1px var(--do
 .avb .btns i{font-style:normal;white-space:pre}.av-pasos{margin:0 0 14px;padding-left:20px;line-height:1.7}.av-ent{width:100%;margin:0 0 12px;border-radius:22px;background:var(--gl)!important;border:1px solid var(--bd)}
 @media (max-width:899px){.avo{display:flex;overflow-x:auto;margin-inline:-4px;padding:0 4px 4px;scrollbar-width:none}.avo button{flex:0 0 84px}.avc{grid-template-columns:minmax(0,1fr)}.avp{grid-template-columns:minmax(0,1fr);position:static}.avp > div{max-width:270px;margin:0 auto;width:100%}
   .avb .btns{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:8px}.avb .btns .btn{padding:0 8px;min-height:48px}.avb .btns i{display:none}.avr{flex-wrap:wrap;padding-bottom:6px}.avr > div{flex:1 1 60%}.avr > input{flex:1 1 40%;order:3}.avr .btn.sm{order:4}.avr .icon-btn{order:2}
-  .qa5 > .btn{display:none}.qa5.con > .btn{display:inline-flex}.qa5.con .qa5v{display:none}.b5 > .ph5{order:-1}.b5 > :first-child{order:-2}.ph5m i:nth-child(n+2){display:none}.ph5m i{width:76px}}
+  .qa5 > .btn{display:none}.qa5.con > .btn{display:inline-flex}.qa5.con .qa5v{display:none}.b5 > .ph5{order:-1}.b5 > :first-child{order:-2}.ph5m i:nth-child(n+2){display:none}.ph5m i{width:76px}.ph5m.fd i{width:104px}}
 /* Sólido: para teléfonos lentos o para leer mejor (Ajustes → Apariencia, o el ajuste del sistema) */
 body.ui3.solido{--gl:#FAF9F8F2;--gl2:#FFFFFFB3;--veil:#FAF9F8}
 :root[data-oscuro] body.ui3.solido{--gl:#1B1B1EF2;--gl2:#FFFFFF17;--veil:#1B1B1E}
@@ -3680,7 +3680,7 @@ async function apiX(op, extra){
 // Nivel 2 del script Extras: recordatorios y base de contactos. Nivel 3: la base solo usa contacto@blacklinechile.cl. Nivel 4: eventos de varios días.
 function enCurso(k, fn){ S._p = S._p || {}; if (S._p[k]) return S._p[k]; const pr = Promise.resolve().then(fn).finally(() => { if (S._p[k] === pr) delete S._p[k]; }); S._p[k] = pr; return pr; }
 function extNivel(){ return S.extInactivo ? 0 : (S.ext && S.ext.nivel) || 1; }
-const APP_VER = 'v123', NIVEL_ULTIMO = 68;
+const APP_VER = 'v124', NIVEL_ULTIMO = 68;
 function necesitaActualizar(){ return !S.extInactivo && S.ext && extNivel() < NIVEL_ULTIMO; }
 let sincTimer = null;
 // Después de cambiar tareas, el script actualiza los recordatorios del calendario (en segundo plano).
@@ -6875,7 +6875,8 @@ async function cargarFuentes(m){
 const _img = {};   // id → HTMLImageElement listo para dibujar
 function cargarImg(src){ return new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('imagen')); i.src = src; }); }
 async function traerImgs(refs, ancho){
-  const falt = refs.filter(r => r && !_img[r.fuente + ':' + r.id]);
+  for (const r of refs) if (r && r.fuente === 'app' && !_img['app:' + r.id]) try { _img['app:' + r.id] = await cargarImg(r.id + '.jpg'); } catch(e){}   // fotos que vienen con la app
+  const falt = refs.filter(r => r && r.fuente !== 'app' && !_img[r.fuente + ':' + r.id]);
   for (let i = 0; i < falt.length; i += 6){
     const r = await apiX('imagen', { accion: 'traer', items: falt.slice(i, i + 6).map(x => ({ fuente: x.fuente, id: x.id, url: x.url, ancho: ancho || 1600 })) });
     for (const x of r.items || []) if (x.data){ try { const im = await cargarImg(x.data); if (x.fuente === 'spz') im._spz = true; _img[x.fuente + ':' + x.id] = im; } catch(e){} }
@@ -7058,9 +7059,14 @@ async function renderPieza(pz){
 const RE_POST = /\b(posts?|posteos?|publicacion(es)?|publicar|historias?|story|stories|instagram|carrusel|reel|feed|flyer|afiche|grafica)\b/;
 const RE_POST_NO = /^(llamar|contactar|hablar|preguntar|agendar|confirmar|cotizar|enviar|mandar|escribir|vender|responder|revisar|medir|analizar|pagar|comprar|leer)\b|historias? (del?|con) (cliente|chat|compra|pedido)/;
 const RE_HORARIO = /\b(horarios?|feriados?|navidad|navidenas?|navidenos?|fiestas|ano nuevo|fin de ano|cerrad[oa]s?|cerramos|abrimos|vacaciones)\b/;
+// Saludo («Feliz Navidad a todos», «buenos deseos») y horario son cosas distintas. Si dice «sin horarios» o «no que salgan los horarios», esa parte no cuenta como pedido de horario.
+const RE_SIN_HOR = /\b(?:sin|ni|nada de)\s+(?:[a-z]+\s+){0,3}(?:horarios?|horas)\b|\bno\s+(?:(?:que|quiero|necesito|va|van|es|sea|sean|salgan?|sale|salen|aparezcan?|aparecen?|pongas?|pongan|poner|incluy\w+|incluir|muestr\w+|mostrar|lleven?|tengan?|se|vean?|un|uno|una|de|del|con|en|el|la|los|las|esos?|otro|post|diseno|mismo)\s+){0,8}(?:horarios?|horas)\b/g;
+const RE_SALUDO = /\b(feliz|felices|desear|deseando|deseamos|deseo|deseos|salud(?:o|os|ar|ando)|felicit\w+)\b/, RE_FIESTA = /\b(navidad|navidenas?|navidenos?|fiestas|ano nuevo|fin de ano)\b/;
+const RE_HORAS = /\bhorarios?\b|\bcerrad[oa]s?\b|\b(cerramos|abrimos|vacaciones|feriados?)\b|\bhasta las \d|\b\d{1,2}(:\d{2})?\s*(a|hasta)\s*(las\s*)?\d/;
 function tipoPost(txt){
-  const n = norm(String(txt || '')), hor = RE_HORARIO.test(n);
-  if (RE_POST_NO.test(n) || !(RE_POST.test(n) || (/\bhorario/.test(n) && /\b(avis|inform|comunic|sub|anunci)\w*/.test(n)))) return '';
+  const n0 = norm(String(txt || '')), n = n0.replace(RE_SIN_HOR, ' '), hor = RE_HORARIO.test(n), sal = RE_SALUDO.test(n);
+  if (RE_POST_NO.test(n0) || !(RE_POST.test(n0) || (sal && /\b(seguidores|comunidad|redes)\b/.test(n)) || (/\bhorario/.test(n) && /\b(avis|inform|comunic|sub|anunci)\w*/.test(n)))) return '';
+  if (!RE_HORAS.test(n)){ if (!sal && /\bfiesta de (fin de ano|navidad|ano nuevo)\b/.test(n)) return 'evento'; if (RE_FIESTA.test(n) || /\b(feliz|felices|buenos deseos|saludos?)\b/.test(n)) return 'saludo'; }
   return hor ? 'horario' : /\b(social ride|salida|carrera|evento|test ride|demo day|charla|lanzamiento|clinica)\b/.test(n) ? 'evento' : /\b(lleg\w+|nuev[oa]s?|recib\w+|disponibles?)\b/.test(n) ? 'llegada' : 'general';
 }
 /* Feriados de Chile: los fijos, Semana Santa y los que se mueven al lunes. «irr» = irrenunciable (el comercio cierra). */
@@ -7075,7 +7081,9 @@ function feriadoDe(f){ return feriadosCL(+f.slice(0, 4)).find(x => x.f === f) ||
 const HOR_BASE = { lv: '9:30 a 19:30', sa: '10:00 a 14:00', do: 'Cerrado' };
 function horTienda(){ return Object.assign({}, HOR_BASE, lsGet('horTienda', {})); }
 function horNormal(f){ const w = pd(f).getDay(), H = horTienda(); return w === 0 ? H.do : w === 6 ? H.sa : H.lv; }
-function filaFecha(f){ const fe = feriadoDe(f); return { f, h: fe && fe.irr ? 'Cerrado' : fe || /-12-(24|31)$/.test(f) ? '' : horNormal(f) }; }
+// Días especiales que ya confirmó la tienda.
+const HOR_ESP = { '2026-12-24': 'Hasta las 13:00', '2026-12-26': 'Cerrado', '2026-12-31': 'Hasta las 13:00' };
+function filaFecha(f){ const fe = feriadoDe(f); return { f, h: HOR_ESP[f] ? HOR_ESP[f] : fe && fe.irr ? 'Cerrado' : fe || /-12-(24|31)$/.test(f) ? '' : horNormal(f) }; }
 // «24 de 10 a 14», «31 hasta las 13:00», «25 cerrado» dentro del texto de la tarea.
 function horasDelTexto(txt, filas){
   const n = norm(String(txt || '')).replace(/(\d)\s*(?:hrs?|horas?|h)\b/g, '$1'), hh = s => { const [a, b] = String(s).split(':'); return +a + ':' + (b || '00'); };
@@ -7092,9 +7100,24 @@ function temaPost(txt){
   for (let i = 0; i < 4; i++) t = t.replace(/^(hacer|crear|subir|preparar|dise[ñn]ar|publicar|armar|un|una|el|la|unas?|posts?|posteos?|publicaci[oó]n(es)?|historias?|carrusel|flyer|afiche|reel)\s+/i, '').replace(/^(en|para|a) (el |la |las )?(instagram|feed|historias?)\s*/i, '').replace(/^(de|del|sobre|con|para|por|que)\s+/i, '');
   t = t.replace(/\s+(en|para|a) (el |la |las )?(instagram|feed|historias?)$/i, '').trim(); return t ? t.charAt(0).toUpperCase() + t.slice(1) : '';
 }
+const FOTO_TIENDA = { fuente: 'app', id: 'tienda-noche', nombre: 'La tienda de noche' };
+// Qué se saluda: sale del texto; si no lo dice, de la fecha.
+function saludoDe(txt){
+  const n = norm(String(txt || '')).replace(RE_SIN_HOR, ' ').replace(/\bfiesta de (fin de ano|navidad|ano nuevo)\b/g, ' '), md = hoy().slice(5), nav = /navid/.test(n), ano = /ano nuevo|fin de ano|feliz (ano|20\d\d)/.test(n), G = 'Gracias por ser parte de esta comunidad. ', C = 'Gracias por ser parte de esta comunidad, por cada pedaleada y por cada visita a la tienda. ';
+  const x = (t, a, b, e) => ({ titulo: t, nota: G + a, texto: '¡' + t + '! ' + e + '\n\n' + C + b });
+  const NAV = x('Feliz Navidad', 'Que la disfruten mucho con los suyos.', 'Que la disfruten mucho con los suyos 🚵', '🎄'), ANO = x('Feliz Año Nuevo', 'Que el próximo año nos encuentre pedaleando.', 'Que el próximo año nos encuentre pedaleando 🚵', '✨');
+  if (/patrias|18 de sep|dieciocho/.test(n)) return x('Felices Fiestas Patrias', 'Que las disfruten mucho con los suyos.', 'Que las disfruten mucho con los suyos 🚵', '🇨🇱');
+  if ((nav && ano) || (/fiestas/.test(n) && !nav && !ano)) return x('Felices fiestas', 'Que las disfruten mucho con los suyos.', 'Que las disfruten mucho con los suyos 🚵', '🎄');
+  if (nav) return NAV; if (ano) return ANO;
+  const m = /\bfeli(?:z|ces)\s+[^,.;:!\n]{3,60}/i.exec(String(txt || '')), t = m ? m[0].replace(/\s+(a|para|con|que|en|y|eso|desde)\s.*$/i, '').trim() : '';
+  if (t) return x(t.charAt(0).toUpperCase() + t.slice(1), 'Un abrazo grande para todos.', 'Un abrazo grande para todos 🚵', '🙌');
+  if (md >= '12-10' && md <= '12-25') return NAV; if (md > '12-25' || md <= '01-10') return ANO;
+  return x('Un saludo a toda la comunidad', 'Nos vemos en los cerros.', 'Nos vemos en los cerros 🚵', '🙌');
+}
 function avisoDe(txt, extra){
-  const k = tipoPost(txt) || 'general', n = norm(String(txt || '')), h = hoy(), y = +h.slice(0, 4), av = { k, est: 0, fmt: 'historias', foto: null, filas: [], nota: '', titulo: '', kicker: '', cierre: '' };
-  if (k === 'horario'){
+  const k = (extra && extra.tipo) || tipoPost(txt) || 'general', n = norm(String(txt || '')), h = hoy(), y = +h.slice(0, 4), av = { k, est: 0, fmt: 'historias', foto: null, filas: [], nota: '', titulo: '', kicker: '', cierre: '' };
+  if (k === 'saludo'){ const s = saludoDe(txt); Object.assign(av, { est: 5, fmt: /\bhistorias?\b|\bstor(y|ies)\b/.test(n) && !/\b(feed|posts?|carrusel)\b/.test(n) ? 'historias' : 'carrusel', foto: Object.assign({}, FOTO_TIENDA), titulo: s.titulo, nota: s.nota, texto: s.texto, kicker: '', cierre: 'Un abrazo de todo el equipo Blackline', nieve: /Navidad|fiestas$/.test(s.titulo) }); }
+  else if (k === 'horario'){
     const nav = /navid|fiestas(?! patrias)|fin de ano/.test(n), ano = /ano nuevo|fiestas(?! patrias)|fin de ano/.test(n), pat = /patrias|18 de sep|dieciocho/.test(n);
     let F = [];
     const dic = h.slice(5, 7) === '12' && !nav && !ano && !pat, d24 = dic && /\b2[45]\b/.test(n), d31 = dic && /\b31\b/.test(n);
@@ -7119,6 +7142,7 @@ function avisoDe(txt, extra){
 function horTxt(x){ return x.h || 'Por confirmar'; }
 function diaTxt(x){ return x.f ? DIAS_L[pd(x.f).getDay()].replace(/^./, c => c.toUpperCase()) + ' ' + pd(x.f).getDate() + (x.sinMes ? '' : ' de ' + MESES_L[pd(x.f).getMonth()]) : x.a || ''; }
 function captionAviso(av){
+  if (av.k === 'saludo') return (av.texto || '¡' + av.titulo + '!\n\n' + av.nota) + '\n\n' + av.cierre + '.';
   const L = av.filas.filter(x => x.f || x.a).map(x => (x.f ? '📅 ' : '• ') + diaTxt(x) + ': ' + horTxt(x).replace(/^C/, 'c'));
   return av.k === 'horario' ? (av.nieve ? 'Estas fiestas también nos tomamos un tiempo para pedalear 🚵 Este es nuestro horario:' : 'Este es nuestro horario:') + '\n\n' + L.join('\n') + '\n\n' + (av.nieve ? 'Escríbenos por WhatsApp y te ayudamos con lo que necesites. ¡Felices fiestas!' : 'Escríbenos por WhatsApp si necesitas algo.')
     : av.titulo + '\n\n' + (av.nota ? av.nota + '\n\n' : '') + (L.length ? L.join('\n') + '\n\n' : '') + av.cierre + '.';
@@ -7194,6 +7218,11 @@ function escenaAviso(av, est, fmt){
     R(0, 0, W, H, '#F5F4F2'); R(0, 0, 28, H, rojo); const lh2 = hist ? 200 : 150; logo('tinta', P, top - 10, lh2);
     let y = T(av.kicker, P, top + lh2 + (hist ? 50 : 24), w, 38, { c: rojo, peso: 700 }) + 8; y = tit(av.titulo, P, y, w, hist ? 200 : 158, { c: '#111113' }) + (hist ? 34 : 20); y = nota(y, '#111113');
     const ye = T(av.cierre, P, bot, w, 42, { abajo: 1, c: '#47464A', nl: 2 }); if (n) R(P, y, w, 6, '#111113'); medio(y, ye); tabla(P, y + 10, w, ye - y - 34, { c: '#111113', cerr: rojo, linea: '#111113', la: .18, max: 138 });
+  } else if (av.k === 'saludo' && av.foto && _img[av.foto.fuente + ':' + av.foto.id]){   // Foto con saludo: la foto entera abajo y el cielo arriba para el texto
+    const f = _img[av.foto.fuente + ':' + av.foto.id], cielo = av.foto.id === FOTO_TIENDA.id ? '#030A1C' : negro, ap = f.width > f.height * 1.1, hp = ap ? Math.round(hist ? 1080 / 1.17 : 890) : H, y0 = H - hp;
+    R(0, 0, W, H, cielo); I('foto', 0, y0, W, hp, { img: f, cubre: 1 }); E.push({ t: 'g', x: 0, y: y0 - 1, w: W, h: Math.round(hp * (ap ? .16 : .6)), a: [cielo, ap ? 1 : .85], b: [cielo, 0] }, { t: 'g', x: 0, y: H - 330, w: W, h: 330, a: [cielo, 0], b: [cielo, .95] });
+    let y = T(av.kicker, P, top - (hist ? 0 : 24), w, 38, { al: 'center', peso: 700 }) + (av.kicker ? 8 : 0); y = tit(av.titulo, P, y, w, hist ? 250 : 206, { al: 'center', nl: 2 }) + (hist ? 34 : 22); R(W / 2 - 60, y, 120, 10, rojo); y = T(av.nota, P, y + (hist ? 50 : 32), w, hist ? 46 : 42, { al: 'center', nl: hist ? 4 : 3, lh: 1.3, peso: 500, min: 28 });
+    if (hist) T(av.cierre, P, y + 26, w, 44, { al: 'center', peso: 700 }); else T(av.cierre, P, H - 48, w, 40, { abajo: 1, al: 'center', peso: 700 });
   } else {   // Foto
     const f = av.foto && _img[av.foto.fuente + ':' + av.foto.id];
     if (f) I('foto', 0, 0, W, H, { img: f, cubre: 1 }); else { E.push({ t: 'g', x: 0, y: 0, w: W, h: H, a: ['#3A3A3F', 1], b: [negro, 1] }); volcan(H * (hist ? .33 : .36), H * (hist ? .43 : .44), '#55555B', '#2A2A2E', '#1A1A1D'); }
@@ -7278,7 +7307,7 @@ async function avisoACanva(av, btn){
 async function abrirAviso(av, opt){
   opt = opt || {}; let pz = opt.pieza || null, tq;
   av = JSON.parse(JSON.stringify(av)); av.est = av.est || 0;
-  const md = modal(av.k === 'horario' ? 'Tu publicación está lista' : 'Diseños para tu publicación', '<div class="avd"><div class="empty"><span class="spin"></span>Preparando los diseños…</div></div>', { wide: true, sinFoco: true }), box = md.el.querySelector('.avd'), q = s => box.querySelector(s); md.el.classList.add('avm');
+  const md = modal(av.k === 'horario' || av.k === 'saludo' ? 'Tu publicación está lista' : 'Diseños para tu publicación', '<div class="avd"><div class="empty"><span class="spin"></span>Preparando los diseños…</div></div>', { wide: true, sinFoco: true }), box = md.el.querySelector('.avd'), q = s => box.querySelector(s); md.el.classList.add('avm');
   const m = marca(); await Promise.all([cargarFuentes(m), cargarLogos()]); if (av.foto) try { await traerImgs([av.foto]); } catch(e){}
   const pc = matchMedia('(min-width:900px)').matches, alo = S.marcaSrv && S.marcaSrv.alojamiento && igActivo();
   const opciones = () => { box.querySelectorAll('[data-est]').forEach(b => { const e = +b.dataset.est, c = pintarEscena(escenaAviso(av, e, av.fmt), .26); b.querySelector('span').replaceChildren(c); b.classList.toggle('on', e === av.est); b.setAttribute('aria-pressed', e === av.est); }); };
@@ -7294,14 +7323,14 @@ async function abrirAviso(av, opt){
     box.querySelectorAll('[data-fh]').forEach(b => b.oninput = () => { av.filas[+b.dataset.fh].h = b.value.trim(); b.classList.toggle('falta', !b.value.trim()); cambio(); });
     box.querySelectorAll('[data-fc]').forEach(b => b.onclick = () => { av.filas[+b.dataset.fc].h = 'Cerrado'; bindFilas(); cambio(); });
     box.querySelectorAll('[data-fx]').forEach(b => b.onclick = () => { av.filas.splice(+b.dataset.fx, 1); bindFilas(); cambio(); }); };
-  box.innerHTML = '<div class="avt"><div class="seg" id="avFmt"><button type="button" class="pill" data-v="historias">Historia</button><button type="button" class="pill" data-v="carrusel">Feed</button></div><span class="hint" style="margin:0">Elige un diseño y ajusta los textos. Nada se publica solo.</span></div>' +
+  box.innerHTML = '<div class="avt"><div class="seg" id="avFmt"><button type="button" class="pill" data-v="historias">Historia</button><button type="button" class="pill" data-v="carrusel">Feed</button></div>' + (av.k === 'saludo' || (av.k === 'horario' && av.filas.some(x => x.f)) ? '<div class="seg" id="avTp"><button type="button" class="pill' + (av.k === 'saludo' ? ' on' : '') + '" data-v="saludo">Saludo</button><button type="button" class="pill' + (av.k === 'horario' ? ' on' : '') + '" data-v="horario">Horario</button></div>' : '') + '<span class="hint" style="margin:0">Elige un diseño y ajusta los textos. Nada se publica solo.</span></div>' +
     '<div class="avo">' + AV_EST.map((n, i) => '<button type="button" data-est="' + i + '"><span></span><b>' + n + '</b></button>').join('') + '</div>' +
     '<div class="avc"><div class="avp">' + (pc ? ['historias', 'carrusel'] : ['x']).map(f => '<div data-gr="' + (f === 'x' ? av.fmt : f) + '"><span></span>' + (pc ? '<small>' + (f === 'historias' ? 'Historia' : 'Feed') + '</small>' : '') + '</div>').join('') + '</div>' +
     '<div class="ave"><div class="im-warn" id="avF" hidden></div><label class="l" style="margin-top:0">Título</label><input type="text" id="avT" value="' + esc(av.titulo) + '"><label class="l">Línea de arriba</label><input type="text" id="avK" value="' + esc(av.kicker) + '">' +
-      '<label class="l">' + (av.k === 'horario' ? 'Días y horarios' : 'Datos') + '</label><div id="avL"></div><button type="button" class="btn sm sec" id="avMas">' + icon('plus') + (av.k === 'horario' ? ' Agregar un día' : ' Agregar un dato') + '</button>' +
+      '<div' + (av.k === 'saludo' ? ' hidden' : '') + '><label class="l">' + (av.k === 'horario' ? 'Días y horarios' : 'Datos') + '</label><div id="avL"></div><button type="button" class="btn sm sec" id="avMas">' + icon('plus') + (av.k === 'horario' ? ' Agregar un día' : ' Agregar un dato') + '</button></div>' +
       (av.k === 'horario' ? '<div class="hint">25 de diciembre y 1 de enero son feriados irrenunciables. Los días normales usan tu horario habitual (' + esc(horTienda().lv) + ' y sábado ' + esc(horTienda().sa) + '): si cambió, <button type="button" class="link" id="avHor">corrígelo aquí</button>.</div>' : '') +
-      '<label class="l">Texto adicional (opcional)</label><textarea class="note" id="avN" rows="2">' + esc(av.nota) + '</textarea><label class="l">Frase final</label><input type="text" id="avZ" value="' + esc(av.cierre) + '">' +
-      '<div class="btns" style="margin-top:12px"><button type="button" class="btn sm sec" id="avFo">' + icon('camera') + ' Foto de la tienda</button><label class="btn sm sec" style="cursor:pointer">' + icon('upload') + ' Subir foto<input type="file" accept="image/*" id="avUp" hidden></label></div>' +
+      '<label class="l">' + (av.k === 'saludo' ? 'Mensaje' : 'Texto adicional (opcional)') + '</label><textarea class="note" id="avN" rows="2">' + esc(av.nota) + '</textarea><label class="l">Frase final</label><input type="text" id="avZ" value="' + esc(av.cierre) + '">' +
+      '<div class="btns" style="margin-top:12px"><button type="button" class="btn sm sec" id="avFo">' + icon('camera') + ' ' + (av.k === 'saludo' ? 'Elegir foto' : 'Foto de la tienda') + '</button>' + (av.k === 'saludo' ? '<button type="button" class="btn sm sec" id="avNo">Tienda de noche</button>' : '') + '<label class="btn sm sec" style="cursor:pointer">' + icon('upload') + ' Subir foto<input type="file" accept="image/*" id="avUp" hidden></label></div>' +
       '<label class="l">Texto para acompañar el feed</label><textarea class="note" id="avC" rows="5">' + esc(av.caption || '') + '</textarea></div></div>' +
     '<div class="avb"><div class="btns"><button type="button" class="btn sec" id="avG">Guardar<i class="n"> en Estudio</i></button><button type="button" class="btn sec" id="avCv"><i class="n">Abrir en </i>Canva</button><button type="button" class="btn" id="avS">Compartir<i class="n"> o descargar</i></button></div><div id="avPr"></div>' + (opt.tarea ? '<button type="button" class="link" id="avOk">Ya lo publiqué: marcar la tarea como hecha</button>' : '') + '</div>';
   const fmt = v => { av.fmt = v; box.querySelectorAll('#avFmt .pill').forEach(b => b.classList.toggle('on', b.dataset.v === v)); if (!pc) q('.avp > div').dataset.gr = v; q('.avo').classList.toggle('feed', v !== 'historias'); grande(); opciones(); programa(); };
@@ -7312,13 +7341,15 @@ async function abrirAviso(av, opt){
     q('#avPg').onclick = async () => { if (!listo()) return; const b = q('#avPg'), d = q('#avD').value; if (!d){ toast('Elige fecha y hora'); return; } b.disabled = true; try { await guardar(); } catch(e){ b.disabled = false; toast('No se pudo guardar: ' + e.message); return; } publicarPieza(pz, pieza(), [lienzoAviso(av, av.fmt)], d, b, md); }; }
   box.querySelectorAll('#avFmt .pill').forEach(b => b.onclick = () => fmt(b.dataset.v)); box.querySelectorAll('[data-gr]').forEach(b => b.onclick = () => { if (pc) fmt(b.dataset.gr); });
   box.querySelectorAll('[data-est]').forEach(b => b.onclick = () => { av.est = +b.dataset.est; grande(); opciones(); if (av.est === 5 && !av.foto) toast('Agrega una foto con «Foto de la tienda» o «Subir foto»'); });
-  [['#avT', 'titulo'], ['#avK', 'kicker'], ['#avN', 'nota'], ['#avZ', 'cierre']].forEach(([id, k]) => q(id).oninput = e => { av[k] = e.target.value; cambio(); });
+  [['#avT', 'titulo'], ['#avK', 'kicker'], ['#avN', 'nota'], ['#avZ', 'cierre']].forEach(([id, k]) => q(id).oninput = e => { av[k] = e.target.value; if (k !== 'cierre') av.texto = ''; cambio(); });
   q('#avC').oninput = e => { av.caption = e.target.value; av.capMano = capMano = true; };
   q('#avMas').onclick = () => { const u = av.filas[av.filas.length - 1]; av.filas.push(av.k === 'horario' && (!u || u.f) ? filaFecha(addDays(u ? u.f : hoy(), 1)) : { a: '', h: '' }); bindFilas(); cambio(); };
   const hb = q('#avHor'); if (hb) hb.onclick = () => { const H = horTienda(), x = modal('Horario habitual', '<label class="l">Lunes a viernes</label><input type="text" id="hLv" value="' + esc(H.lv) + '"><label class="l">Sábado</label><input type="text" id="hSa" value="' + esc(H.sa) + '"><label class="l">Domingo</label><input type="text" id="hDo" value="' + esc(H.do) + '"><div class="btns"><button class="btn" id="hOk">Guardar</button></div>');
     x.el.querySelector('#hOk').onclick = () => { const antes = H, N = { lv: x.el.querySelector('#hLv').value.trim() || H.lv, sa: x.el.querySelector('#hSa').value.trim() || H.sa, do: x.el.querySelector('#hDo').value.trim() || H.do }; lsSet('horTienda', N); av.filas.forEach(z => { ['lv', 'sa', 'do'].forEach(k => { const w = z.f ? pd(z.f).getDay() : -1, kk = w === 0 ? 'do' : w === 6 ? 'sa' : 'lv'; if (z.h === antes[k] && (!z.f || kk === k)) z.h = N[k]; }); }); x.cerrar(); bindFilas(); cambio(); }; };
   const conFoto = ref => { av.foto = ref; if (av.filas.length || av.k !== 'llegada') av.est = 5; aviso(); grande(); opciones(); };
   q('#avFo').onclick = () => { if (extNivel() < 15){ toast('Usa «Subir foto»'); return; } elegirFoto(av.fmt, conFoto); };
+  const no = q('#avNo'); if (no) no.onclick = async () => { await traerImgs([FOTO_TIENDA]); conFoto(Object.assign({}, FOTO_TIENDA)); };
+  box.querySelectorAll('#avTp .pill').forEach(b => b.onclick = () => { if (b.dataset.v === av.k) return; const t = (opt.tarea && opt.tarea.tarea) || opt.deTarea || '', n = norm(t + ' ' + av.titulo), base = /navid|ano nuevo|fin de ano|fiestas/.test(n) ? n : 'fiestas'; md.cerrar(); abrirAviso(b.dataset.v === 'saludo' ? avisoDe(t || av.titulo.replace(/^Horario de /, ''), { tipo: 'saludo' }) : avisoDe(base, { tipo: 'horario', notas: opt.tarea && opt.tarea.notas }), opt.pieza ? Object.assign({}, opt, { pieza: null }) : opt); });
   q('#avUp').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const im = await cargarImg(await fotoAJpeg(f, 2048)), id = 'f' + Date.now(); _img['local:' + id] = im; conFoto({ fuente: 'local', id, nombre: f.name }); } catch(x){ toast('No pude leer esa foto'); } };
   q('#avS').onclick = () => { if (listo()) compartirPieza(pieza(), [lienzoAviso(av, av.fmt)]); };
   q('#avCv').onclick = e => avisoACanva(av, e.currentTarget);
@@ -7327,12 +7358,13 @@ async function abrirAviso(av, opt){
   bindFilas(); aviso(); fmt(av.fmt);
 }
 function crearAviso(){
-  const O = [['cal', 'Horario especial', 'Fiestas, feriados y días cerrados', 'post horario fiestas'], ['clock', 'Horario de atención', 'El de siempre', 'post horario de atención'], ['flag', 'Evento o salida', 'Cuándo, dónde y nivel', 'post evento'], ['box', 'Llegó algo nuevo', 'Un producto en la tienda', 'post llegada'], ['note', 'Otro aviso', 'Título y texto libre', 'post']];
+  const O = [['cal', 'Horario especial', 'Fiestas, feriados y días cerrados', 'post horario fiestas'], ['clock', 'Horario de atención', 'El de siempre', 'post horario de atención'], ['flag', 'Evento o salida', 'Cuándo, dónde y nivel', 'post evento'], ['box', 'Llegó algo nuevo', 'Un producto en la tienda', 'post llegada'], ['star', 'Saludo a la comunidad', 'Navidad, Año Nuevo y buenos deseos', 'post buenos deseos'], ['note', 'Otro aviso', 'Título y texto libre', 'post']];
   const md = modal('¿Qué quieres publicar?', '<div class="list4 cr4">' + O.map((o, i) => '<button class="row4" data-ca="' + i + '"><span class="ic4">' + icon(o[0]) + '</span><span class="tx4"><b>' + o[1] + '</b><small>' + o[2] + '</small></span>' + icon('chev') + '</button>').join('') + '</div>', { sinFoco: true });
   md.el.querySelectorAll('[data-ca]').forEach(b => b.onclick = () => { const o = O[+b.dataset.ca], f = feriadosCL(+hoy().slice(0, 4)).concat(feriadosCL(+hoy().slice(0, 4) + 1)).find(x => x.f >= hoy()); md.cerrar();
-    const av = avisoDe(b.dataset.ca === '0' && !/Navidad|Año Nuevo/.test(f.n) ? 'post feriado horario especial' : o[3]); if (av.k !== 'horario') av.titulo = { 2: 'Salida del sábado', 3: 'Llegó a la tienda' }[b.dataset.ca] || 'Título de la publicación'; if (b.dataset.ca === '0' && !av.filas.some(x => x.f)){ av.filas = [filaFecha(f.f)]; av.titulo = 'Horario especial'; av.kicker = f.n; } av.caption = captionAviso(av); abrirAviso(av); });
+    const av = avisoDe(b.dataset.ca === '0' && !/Navidad|Año Nuevo/.test(f.n) ? 'post feriado horario especial' : o[3]); if (av.k !== 'horario' && av.k !== 'saludo') av.titulo = { 2: 'Salida del sábado', 3: 'Llegó a la tienda' }[b.dataset.ca] || 'Título de la publicación'; if (b.dataset.ca === '0' && !av.filas.some(x => x.f)){ av.filas = [filaFecha(f.f)]; av.titulo = 'Horario especial'; av.kicker = f.n; } av.caption = captionAviso(av); abrirAviso(av); });
 }
-function piezaDeTarea(t){ return (S.piezas || []).find(p => p.diseno && p.diseno.aviso && p.diseno.deTarea === t.tarea) || null; }
+// Un diseño guardado con el tipo equivocado (un horario para una tarea que pide un saludo) no cuenta.
+function piezaDeTarea(t){ return (S.piezas || []).find(p => p.diseno && p.diseno.aviso && p.diseno.deTarea === t.tarea && !(p.diseno.aviso.k === 'horario' && tipoPost(t.tarea) === 'saludo')) || null; }
 function disenarTarea(t){ const p = piezaDeTarea(t); return p ? abrirAviso(p.diseno.aviso, { pieza: p, tarea: t }) : abrirAviso(avisoDe(t.tarea, { notas: t.notas }), { tarea: t }); }
 // Qué puede adelantar la app en una tarea. Una sola ayuda por tarea.
 function accionTarea(t){
@@ -7351,12 +7383,12 @@ function postHoy(){
   const nav = /Navidad/.test(f.n), av = avisoDe(nav ? 'post horario fiestas' : f.n === 'Año Nuevo' ? 'post horario año nuevo' : 'post feriado horario especial');
   return { fer: f, av, tit: 'Viene ' + f.n, sub: fmtRel(f.f) + '. ¿Avisamos el horario en Instagram?' };
 }
-function postTile(){ const x = S._postHoy = postHoy(); return x ? '<section class="g5 c2 m2 ph5"><div class="ph5t"><h2>' + esc(x.tit) + '</h2><p>' + esc(x.sub) + '</p><div class="f5"><button class="btn sm" id="ph5v">Elegir diseño</button>' + (x.fer ? '<button class="btn sm sec" id="ph5n">No, gracias</button>' : '') + '</div></div><button class="ph5m" id="ph5m" aria-label="Ver los diseños"><i></i><i></i><i></i></button></section>' : ''; }
+function postTile(){ const x = S._postHoy = postHoy(); return x ? '<section class="g5 c2 m2 ph5"><div class="ph5t"><h2>' + esc(x.tit) + '</h2><p>' + esc(x.sub) + '</p><div class="f5"><button class="btn sm" id="ph5v">Elegir diseño</button>' + (x.fer ? '<button class="btn sm sec" id="ph5n">No, gracias</button>' : '') + '</div></div><button class="ph5m' + (x.av.fmt === 'historias' ? '' : ' fd') + '" id="ph5m" aria-label="Ver los diseños"><i></i><i></i><i></i></button></section>' : ''; }
 function bindPostTile(v){
   const x = S._postHoy, b = v.querySelector('#ph5v'); if (!x || !b) return;
   const abrir = () => x.t ? disenarTarea(x.t) : abrirAviso(x.av); b.onclick = abrir; v.querySelector('#ph5m').onclick = abrir;
   const no = v.querySelector('#ph5n'); if (no) no.onclick = () => { lsSet('ferNo', lsGet('ferNo', []).concat(x.fer.f).slice(-20)); render(); };
-  Promise.all([cargarFuentes(marca()), cargarLogos()]).then(() => { v.querySelectorAll('#ph5m i').forEach((e, i) => { if (e.isConnected) e.replaceChildren(pintarEscena(escenaAviso(x.av, i === 0 ? (x.av.est || 0) : [1, 2, 3].filter(k => k !== x.av.est)[i - 1], 'historias'), .22)); }); }).catch(() => {});
+  Promise.all([cargarFuentes(marca()), cargarLogos(), x.av.foto && x.av.foto.fuente === 'app' ? traerImgs([x.av.foto]) : 0]).then(() => { v.querySelectorAll('#ph5m i').forEach((e, i) => { if (e.isConnected) e.replaceChildren(pintarEscena(escenaAviso(x.av, i === 0 ? (x.av.est || 0) : [1, 2, 3].filter(k => k !== x.av.est)[i - 1], x.av.fmt || 'historias'), .3)); }); }).catch(() => {});
 }
 
 /* ---------- Campo rápido «Nueva tarea» (v118) ---------- */

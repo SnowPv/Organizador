@@ -100,7 +100,7 @@ No se permite ningún otro color fuera de esta tabla. Los gráficos usan `--ink`
 18. **Silueta de carga**: bloques grises con la forma del contenido.
 19. **Campo rápido** (`rapidaHTML`): primera pieza de Hoy · Ahora y de «Crear». Se escribe o dicta en una línea, la app entiende fecha, tipo y persona, y muestra lo que entendió antes de guardar.
 20. **Acción sugerida** (`data-tacc`): botón chico en la tarea cuando la app puede adelantar el trabajo («Ver diseños», «Preparar pedido»). Nunca se ejecuta sola.
-21. **Diseñador de publicaciones** (`abrirAviso`): vista previa grande, tira de estilos, selector Historia / Feed y campos editables. Lo que falta se marca «Por confirmar» y bloquea compartir o programar.
+21. **Diseñador de publicaciones** (`abrirAviso`): vista previa grande, tira de estilos, selector Historia / Feed y campos editables. Lo que falta se marca «Por confirmar» y bloquea compartir o programar. Un saludo no muestra datos ni horarios; Saludo / Horario se cambia con el mismo selector de píldoras.
 
 ## 5. Textos
 - Tú, frases cortas, verbos al inicio («Empezar», «Mover etapa»).
