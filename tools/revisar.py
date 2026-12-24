@@ -12,6 +12,11 @@ for nombre, codigo in [('index.html', js), ('Extras.gs', open(os.path.join(raiz,
     r = subprocess.run(['node', '--check', f.name], capture_output=True, text=True); os.unlink(f.name)
     if r.returncode: mal += 1; print('✗ Sintaxis en', nombre, '\n', r.stderr[:800])
     else: print('✓ Sintaxis', nombre)
+# El bloque de inventario tiene que ser el mismo en la app y en el script (si no, la app y el Cerebro responderían distinto).
+def bloque(t): i, j = t.find('// INVENTARIO-INICIO'), t.find('// INVENTARIO-FIN'); return t[i:j] if 0 <= i < j else None
+bi, bg = bloque(js), bloque(open(os.path.join(raiz, 'apps-script/Extras.gs'), encoding='utf-8').read())
+if not bi or bi != bg: mal += 1; print('✗ El bloque INVENTARIO es distinto en index.html y Extras.gs')
+else: print('✓ Bloque de inventario igual en la app y el script')
 # 2) Un mismo nombre de clase definido como regla suelta en dos lugares lejanos del CSS = probable choque
 #    (así pasó con .kb: el tablero del Pipeline y la ayuda de atajos).
 css = re.search(r'<style>(.*?)</style>', html, re.S).group(1)

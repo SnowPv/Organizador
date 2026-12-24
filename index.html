@@ -3357,6 +3357,11 @@ body.ui3 #view .act5 .btn.b5b{background:#FFFFFF26!important;color:#fff!importan
 .key5 i.r{background:var(--dot5)}.key5 i.h{background:none;border:2px solid var(--ink)}
 .lt5a{display:flex;align-items:center;gap:12px;margin-top:12px;padding:10px 14px;min-height:52px;border-radius:16px;background:color-mix(in srgb,var(--dot5) 11%,transparent);font-size:13px;line-height:1.4}
 .lt5a b{font-size:15px;font-weight:700;display:block}.lt5a span{flex:1;min-width:0}.lt5a .ico{width:18px;height:18px;flex:none}
+/* Inventario al instante */
+.iv5{min-width:min(100%,250px)}#bs_res .iv5{margin-top:14px}.iv5 .ivt{margin:0;padding-bottom:8px;font-size:13px;color:var(--muted)}.iv5 .ivt b{display:block;font-size:17px;font-weight:700;color:var(--ink)}
+.iv5 .ivg{border-top:1px solid var(--line);padding:9px 0}.iv5 .ivg>div{display:flex;gap:10px;justify-content:space-between;align-items:baseline;font-size:15px;margin-bottom:6px}.iv5 .ivg>div b{font-weight:600;min-width:0}.iv5 .ivg>div span{flex:none;font-size:13px;font-weight:600;font-feature-settings:"tnum"}
+.iv5 .ivg p{display:flex;flex-wrap:wrap;gap:6px;margin:0}.iv5 .ivg p span{font-size:13px;padding:4px 10px;border-radius:10px;background:var(--soft);color:var(--ink)}.iv5 .ivg p b{font-weight:700;margin-left:3px}.iv5 .ivg p .z{color:var(--muted);background:none;border:1px solid var(--line)}.iv5 .ivg small{font-size:12px;color:var(--muted)}
+.iv5 .ive{font-size:12px;color:var(--muted);margin:0;padding-top:8px}.iv5 .ive b{color:var(--ok4);font-weight:600}
 /* Registro semanal: comparación por semana o mes */
 .lt5a.nt{background:var(--soft)}
 .sm5 .sg5{margin:0 0 14px;padding:2px 0}.sm5 h5{font-size:15px;font-weight:700;margin:22px 0 2px}.sm5 .hint{margin:4px 0 0}
@@ -3675,7 +3680,7 @@ async function apiX(op, extra){
 // Nivel 2 del script Extras: recordatorios y base de contactos. Nivel 3: la base solo usa contacto@blacklinechile.cl. Nivel 4: eventos de varios días.
 function enCurso(k, fn){ S._p = S._p || {}; if (S._p[k]) return S._p[k]; const pr = Promise.resolve().then(fn).finally(() => { if (S._p[k] === pr) delete S._p[k]; }); S._p[k] = pr; return pr; }
 function extNivel(){ return S.extInactivo ? 0 : (S.ext && S.ext.nivel) || 1; }
-const APP_VER = 'v121', NIVEL_ULTIMO = 67;
+const APP_VER = 'v122', NIVEL_ULTIMO = 68;
 function necesitaActualizar(){ return !S.extInactivo && S.ext && extNivel() < NIVEL_ULTIMO; }
 let sincTimer = null;
 // Después de cambiar tareas, el script actualiza los recordatorios del calendario (en segundo plano).
@@ -3793,7 +3798,7 @@ async function load(){
   (extNivel() >= 54 ? loadArranque().catch(() => false) : Promise.resolve(false)).then(async ok => {
     if (!ok) await loadExtras();
     if (S.mutado){ S.mutado = false; sincPronto(); }
-    if (ok) semAuto();
+    if (ok){ semAuto(); invAuto(); }
     if (ok){ Promise.all([loadClima(false), loadYr(false)]).then(() => { if (['inicio', 'hoy'].includes(S.tab) && !$('#layer').innerHTML && !$('.pop-bg')) render(); }); revisarDuplicados(); }
     else { loadGlobal(false); await loadBase(false); await loadNeg(false); await loadIG(false); }
     if (!$('#layer').innerHTML) render();
@@ -5148,7 +5153,7 @@ function noticiasHome(){
 // Texto corto de lo que trae la versión nueva del script (el banner de actualización del Inicio).
 function novedadScript(){
   const n = extNivel();
-  return n >= 65 ? 'Compara tus semanas y meses: clientes que se enfriaron, negocios nuevos, ganados y perdidos, con las semanas anteriores ya calculadas.' : n >= 64 ? 'Tus publicaciones se abren en Canva como diseño editable, con un toque.' : n >= 63 ? 'Tu día realizable: el Cerebro lee cada conversación completa, sabe a quién le toca mover y deja solo lo que depende de ti. Lo demás espera sin molestar.' : n >= 62 ? 'Menos repetidos: el Cerebro ya no crea dos veces la misma tarea ni pregunta lo que ya contestaste. Si falla la clave o el saldo, los chats quedan en espera y se recuperan solos. Y puedes preguntar tu inventario por marca, aro o talla.' : n >= 61 ? 'Bsale en tiempo real, analista de ventas semanal, Voz Blackline, asesor experto para el Cerebro, modo oscuro y gestos en Tu día.' : n >= 60 ? 'Revisor de tareas: cada noche cierra lo que ya se resolvió, archiva lo que no aplica y ordena Tu día por importancia (todo con Deshacer). Además: reglas que aprende el Cerebro, tope de gasto de la IA y conexión con Canva.' : n >= 59 ? 'Empezar mi día ya no se traba: mientras el Cerebro piensa, la app puede seguir guardando (adiós al error del «candado»).' : n >= 58 ? 'Piso de venta ahora ve todo: ventas, costos, proveedores, Inicio, Compras y Cerebro.' : n >= 57 ? 'El Cerebro funciona también en la cuenta Piso de venta.' : n >= 56 ? 'Aviso cuando la hoja Tareas se llena y botón para liberar espacio (las hechas pasan a «Tareas archivadas»).' : n >= 55 ? 'Tu día limpia solo lo que no necesita de ti (tareas repetidas, viejas o de contactos cerrados) y se adapta al tiempo que tienes.' : n >= 54 ? 'Tu día renovado: una tarjeta por cliente, el Cerebro ejecuta lo que escribes en «¿Qué pasó?», silenciar contactos y el equipo y proveedores fuera de Hoy.' : n >= 53 ? 'La app abre más rápido: carga todo en una sola consulta al script en vez de siete.' : n >= 52 ? 'El Estudio investiga en la web (lanzamiento, prensa y ficha oficial) y escribe con el modelo experto; cada lámina recibe la foto oficial que corresponde.' : n >= 51 ? 'Redes renovado: Instagram en vivo con tus fotos reales, y el Estudio investiga la ficha oficial, las fotos del modelo y la prensa antes de crear una pieza.' : n >= 50 ? 'Noticias con su foto y link original.' : n >= 49 ? 'Guardar notas y mover negociaciones es más rápido: el script actualiza solo el contacto afectado.' : n >= 48 ? 'Recompra de consumibles: la app detecta quién debería cambiar pastillas, cadena o cubiertas según sus compras en Bsale, con el stock para ofrecer y el mensaje listo (Contactos → Campañas).' : n >= 47 ? 'La revisión de los 30 días sugiere los accesorios que el cliente no compró (asesoría, sin descuentos).' : n >= 46 ? 'Cada negociación tiene su lista de productos (desde Bsale o a mano) con precios, costo, ganancia y margen; el Cerebro también los puede agregar.' : n >= 45 ? 'Los contactos internos (Blackline Servicio Técnico, el equipo) ya no generan tareas, negociaciones ni «espera respuesta».' : n >= 44 ? 'El Cerebro responde más rápido (busca en varias fuentes a la vez y tiene un tope de tiempo) y no deja a la app esperando tanto.' : n >= 43 ? 'El Cerebro confirma en el catálogo de Andes Industrial si un repuesto Shimano o Continental existe en el distribuidor.' : n >= 42 ? 'El Cerebro entiende mejor el ciclismo (Di2, AXS, modelos) y busca opciones de compra cuando una tarea es conseguir un repuesto.' : n >= 41 ? 'Proveedores fuera del pipeline (el agente ya no les abre negociaciones) y el Cerebro puede agregar contactos nuevos cuando le dictas.' : n >= 40 ? 'Empezar de cero: la fecha de inicio se guarda en el script y la ven todos los equipos (Admin y Piso de venta).' : n >= 39 ? 'Ahora hay dos cuentas con contraseña: Admin (todo, como siempre) y Piso de venta (parte en un Hoy nuevo, sin cifras de la tienda). Créalas en ⚙️ Ajustes → Usuarios.' : n >= 38 ? 'La app ahora tiene un solo Cerebro con 9 skills (en vez de agentes sueltos): mira qué hace solo, cuánto gasta y paúsalo en la pestaña Cerebro.' : n >= 36 ? 'Las tareas automáticas ya no bloquean la app (por ejemplo, la lectura de ventas de Bsale).' : n >= 35 ? 'Cuando un cliente con negociación abierta compra en Bsale, la app te propone marcarla como ganada.' : n >= 34 ? 'Ventas del mes igual que en Bsale (solo boletas y facturas, menos notas de crédito) y noticias con foto de portada.' : n >= 33 ? 'Meta y gráfico de ventas del mes en el Inicio, con el avance diario desde Bsale.' : n >= 32 ? 'Une sola las negociaciones duplicadas de una venta ganada.' : n >= 31 ? 'Etapas después del pago: seguimiento, entrega y postventa.' : n >= 30 ? 'Venta perdida: cierra tareas, eventos y la idea de respuesta del Cerebro.' : 'Funciones nuevas para el Organizador.';
+  return n >= 67 ? 'Stock, tallas y precios de Bsale al instante, sin gastar créditos de IA. Se confirma con Bsale por detrás.' : n >= 65 ? 'Stock, tallas y precios de Bsale al instante, sin gastar créditos de IA. Y compara tus semanas y meses: clientes que se enfriaron, negocios nuevos, ganados y perdidos, con las semanas anteriores ya calculadas.' : n >= 64 ? 'Tus publicaciones se abren en Canva como diseño editable, con un toque.' : n >= 63 ? 'Tu día realizable: el Cerebro lee cada conversación completa, sabe a quién le toca mover y deja solo lo que depende de ti. Lo demás espera sin molestar.' : n >= 62 ? 'Menos repetidos: el Cerebro ya no crea dos veces la misma tarea ni pregunta lo que ya contestaste. Si falla la clave o el saldo, los chats quedan en espera y se recuperan solos. Y puedes preguntar tu inventario por marca, aro o talla.' : n >= 61 ? 'Bsale en tiempo real, analista de ventas semanal, Voz Blackline, asesor experto para el Cerebro, modo oscuro y gestos en Tu día.' : n >= 60 ? 'Revisor de tareas: cada noche cierra lo que ya se resolvió, archiva lo que no aplica y ordena Tu día por importancia (todo con Deshacer). Además: reglas que aprende el Cerebro, tope de gasto de la IA y conexión con Canva.' : n >= 59 ? 'Empezar mi día ya no se traba: mientras el Cerebro piensa, la app puede seguir guardando (adiós al error del «candado»).' : n >= 58 ? 'Piso de venta ahora ve todo: ventas, costos, proveedores, Inicio, Compras y Cerebro.' : n >= 57 ? 'El Cerebro funciona también en la cuenta Piso de venta.' : n >= 56 ? 'Aviso cuando la hoja Tareas se llena y botón para liberar espacio (las hechas pasan a «Tareas archivadas»).' : n >= 55 ? 'Tu día limpia solo lo que no necesita de ti (tareas repetidas, viejas o de contactos cerrados) y se adapta al tiempo que tienes.' : n >= 54 ? 'Tu día renovado: una tarjeta por cliente, el Cerebro ejecuta lo que escribes en «¿Qué pasó?», silenciar contactos y el equipo y proveedores fuera de Hoy.' : n >= 53 ? 'La app abre más rápido: carga todo en una sola consulta al script en vez de siete.' : n >= 52 ? 'El Estudio investiga en la web (lanzamiento, prensa y ficha oficial) y escribe con el modelo experto; cada lámina recibe la foto oficial que corresponde.' : n >= 51 ? 'Redes renovado: Instagram en vivo con tus fotos reales, y el Estudio investiga la ficha oficial, las fotos del modelo y la prensa antes de crear una pieza.' : n >= 50 ? 'Noticias con su foto y link original.' : n >= 49 ? 'Guardar notas y mover negociaciones es más rápido: el script actualiza solo el contacto afectado.' : n >= 48 ? 'Recompra de consumibles: la app detecta quién debería cambiar pastillas, cadena o cubiertas según sus compras en Bsale, con el stock para ofrecer y el mensaje listo (Contactos → Campañas).' : n >= 47 ? 'La revisión de los 30 días sugiere los accesorios que el cliente no compró (asesoría, sin descuentos).' : n >= 46 ? 'Cada negociación tiene su lista de productos (desde Bsale o a mano) con precios, costo, ganancia y margen; el Cerebro también los puede agregar.' : n >= 45 ? 'Los contactos internos (Blackline Servicio Técnico, el equipo) ya no generan tareas, negociaciones ni «espera respuesta».' : n >= 44 ? 'El Cerebro responde más rápido (busca en varias fuentes a la vez y tiene un tope de tiempo) y no deja a la app esperando tanto.' : n >= 43 ? 'El Cerebro confirma en el catálogo de Andes Industrial si un repuesto Shimano o Continental existe en el distribuidor.' : n >= 42 ? 'El Cerebro entiende mejor el ciclismo (Di2, AXS, modelos) y busca opciones de compra cuando una tarea es conseguir un repuesto.' : n >= 41 ? 'Proveedores fuera del pipeline (el agente ya no les abre negociaciones) y el Cerebro puede agregar contactos nuevos cuando le dictas.' : n >= 40 ? 'Empezar de cero: la fecha de inicio se guarda en el script y la ven todos los equipos (Admin y Piso de venta).' : n >= 39 ? 'Ahora hay dos cuentas con contraseña: Admin (todo, como siempre) y Piso de venta (parte en un Hoy nuevo, sin cifras de la tienda). Créalas en ⚙️ Ajustes → Usuarios.' : n >= 38 ? 'La app ahora tiene un solo Cerebro con 9 skills (en vez de agentes sueltos): mira qué hace solo, cuánto gasta y paúsalo en la pestaña Cerebro.' : n >= 36 ? 'Las tareas automáticas ya no bloquean la app (por ejemplo, la lectura de ventas de Bsale).' : n >= 35 ? 'Cuando un cliente con negociación abierta compra en Bsale, la app te propone marcarla como ganada.' : n >= 34 ? 'Ventas del mes igual que en Bsale (solo boletas y facturas, menos notas de crédito) y noticias con foto de portada.' : n >= 33 ? 'Meta y gráfico de ventas del mes en el Inicio, con el avance diario desde Bsale.' : n >= 32 ? 'Une sola las negociaciones duplicadas de una venta ganada.' : n >= 31 ? 'Etapas después del pago: seguimiento, entrega y postventa.' : n >= 30 ? 'Venta perdida: cierra tareas, eventos y la idea de respuesta del Cerebro.' : 'Funciones nuevas para el Organizador.';
 }
 
 /* ---------- Ventas del mes: avance diario acumulado contra el mes anterior y la meta ---------- */
@@ -8467,7 +8472,7 @@ function copiloto(pregunta){
 function copPintar(){
   const H = copHist(), m = $('#copM'), s = $('#copS'); if (!m) return;
   m.innerHTML = H.length ? H.map((x, i) => x.rol === 'yo' ? '<div class="cm yo">' + esc(x.texto) + '</div>' :
-    '<div class="cm ia' + (x.error ? ' err' : '') + '">' + (x.pensando ? '<span class="cop-dots"><i></i><i></i><i></i></span> Revisando tus fuentes…' : copMd(x.texto)) + (x.error && x.reintentar && i === H.length - 1 ? '<div class="cm-tl"><button class="btn sm" data-reint="' + i + '">↻ Reintentar</button></div>' : '') +
+    '<div class="cm ia' + (x.error ? ' err' : '') + '">' + (x.pensando ? '<span class="cop-dots"><i></i><i></i><i></i></span> Revisando tus fuentes…' : x.inv ? invHTML(x.inv, i === H.length - 1 ? i : null) : copMd(x.texto)) + (x.error && x.reintentar && i === H.length - 1 ? '<div class="cm-tl"><button class="btn sm" data-reint="' + i + '">↻ Reintentar</button></div>' : '') +
     ((x.acciones || []).length ? '<div class="cm-acc">' + x.acciones.map((a, k) => '<button class="btn sm' + (k ? ' sec' : '') + (a.hecha ? ' ok' : '') + '" data-cpa="' + i + ':' + k + '"' + (a.hecha ? ' disabled' : '') + '>' + (a.hecha ? '✓ ' : '') + esc(a.titulo || a.tipo) + '</button>').join('') + '</div>' : '') +
     (!x.pensando && !x.error && x.texto ? '<div class="cm-tl"><button class="cm-say" data-say="' + i + '">' + icon('volume') + ' Escuchar</button>' + ((x.acciones || []).filter(a => !a.hecha && ACC_DIRECTA.includes(a.tipo)).length ? '<button class="btn sm cm-all" data-all="' + i + '">' + icon('check') + ' Confirmar todo (' + x.acciones.filter(a => !a.hecha && ACC_DIRECTA.includes(a.tipo)).length + ')</button>' : '') + '</div>' : '') +
     ((x.fuentes || []).length ? '<div class="cm-f">' + x.fuentes.filter(f => f !== 'proponer_accion' && f !== 'leer_skill').map(f => /^skill /.test(f) ? '<span class="sk">Skill: ' + esc(SKILL_NOM[f.slice(6)] || f.slice(6)) + '</span>' : '<span>' + esc(f.replace(/_/g, ' ')) + '</span>').join('') + '</div>' : '') + '</div>').join('') :
@@ -8478,9 +8483,11 @@ function copPintar(){
   m.querySelectorAll('[data-cpa]').forEach(b => b.onclick = () => { const [i, k] = b.dataset.cpa.split(':').map(Number), a = H[i].acciones[k]; ejecutarAccion(a); if (innerWidth < 1000) $('#cop').classList.remove('on'); });
   m.querySelectorAll('[data-say]').forEach(b => b.onclick = () => decir(H[+b.dataset.say].texto, b));
   m.querySelectorAll('[data-reint]').forEach(b => b.onclick = () => { const i = +b.dataset.reint, x = H[i]; if (!x || !x.reintentar) return; const rr = x.reintentar; H.splice(i - 1, 2); S.copHist = H; copEnviar(rr.texto, { voz: rr.voz }); });
+  m.querySelectorAll('[data-ivc]').forEach(b => b.onclick = () => { const i = +b.dataset.ivc, y = H[i - 1]; if (!y) return; H.splice(i - 1, 2); S.copHist = H; copEnviar(y.texto, { ia: true }); });
+  m.querySelectorAll('[data-ivo]').forEach(b => b.onclick = () => { const x = H[+b.dataset.ivo].inv; copEnviar('Repuestos y accesorios de ' + invTitulo(x.q), { q: Object.assign({}, x.q, { todo: 1, rep: 1 }) }); });
   m.querySelectorAll('[data-all]').forEach(b => b.onclick = () => confirmarTodo(H[+b.dataset.all], b));
   const ult = H[H.length - 1]; if (ult && ult.voz && ult.rol === 'ia' && !ult.pensando && !ult.leida && !ult.error){ ult.leida = true; if (LS.vozLeer !== 'no') decir(ult.texto); }
-  m.scrollTop = m.scrollHeight;
+  if (ult && ult.inv && H.length > 1){ const y = m.querySelectorAll('.cm')[H.length - 2]; m.scrollTop += y.getBoundingClientRect().top - m.getBoundingClientRect().top - 10; } else m.scrollTop = m.scrollHeight;
 }
 
 /* ---------- Voz: dictar actualizaciones al Cerebro, confirmar y escuchar ---------- */
@@ -8598,6 +8605,7 @@ async function copEnviar(texto, opt){
   opt = opt || {};
   const H = copHist();
   if (H.some(x => x.pensando)) return;
+  if (!opt.ia && invCerebro(texto, H, opt)) return;
   H.push({ rol: 'yo', texto, voz: !!opt.voz }); const r = { rol: 'ia', texto: '', pensando: true, voz: !!opt.voz }; H.push(r); copPintar();
   try {
     if (extNivel() < 16) throw new Error('Para usar el Cerebro actualiza el script a la versión nueva (Ajustes → Actualizar).');
@@ -9927,11 +9935,232 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-info]'); if (!b) return;
   e.preventDefault(); e.stopPropagation(); openInfo(b.dataset.info, b.dataset.ref);
 }, true);
+/* ---------- v122 · Inventario al instante ----------
+   Copia del catálogo de Bsale (stock y precio de venta) guardada en este equipo. Las preguntas simples de stock, tallas o precio se
+   responden aquí, sin IA y con mala señal; después se confirma con Bsale y, si algo cambió, el dato se corrige solo.
+   Solo lee. Lo que no se entienda con seguridad lo responde el Cerebro, como siempre. */
+function invListo(){ return !!(S.inv && S.inv.L && S.inv.L.length) && bsaleActivo(); }
+function invArmarCopia(r){ return { v: r.v, t: r.t, L: r.f.map(x => ({ id: String(x[0]), producto: String(r.p[x[1]] || ''), pi: x[1], variante: String(x[2] || ''), sku: String(x[3] || ''), barra: String(x[4] || ''), s: +x[5] || 0, p: +x[6] || 0 })) }; }
+function invLeer(){ return S._invL || (S._invL = IDB.get('inventario').then(r => { if (r && r.f && !S.inv) S.inv = invArmarCopia(r); }).catch(() => {})); }
+// Trae la copia si no hay o si pasó más de media hora. Si nada cambió, el script responde en una línea.
+function invCargar(forzar){
+  if (extNivel() < 68 || !bsaleActivo()) return Promise.resolve();
+  if (!forzar && S.inv && S._invAt && Date.now() - S._invAt < 30 * 60000) return Promise.resolve();
+  return enCurso('inventario', async () => {
+    await invLeer(); const r = await apiX('inventario', { v: (S.inv && S.inv.v) || '' }); if (!r || r.activo === false) return;
+    S._invAt = Date.now();
+    if (r.igual){ if (S.inv) S.inv.t = r.t; IDB.get('inventario').then(x => { if (x){ x.t = r.t; IDB.set('inventario', x); } }); return; }
+    if (!Array.isArray(r.f)) return; S.inv = invArmarCopia(r); S._invVoc = null; IDB.set('inventario', { v: r.v, t: r.t, p: r.p, f: r.f });
+  });
+}
+function invAuto(){ if (extNivel() < 68 || !bsaleActivo()) return; invLeer(); setTimeout(() => invCargar().catch(() => {}), 6000); }
+const INV_NO = /recomiend|conviene|mejor|compar|vendi|vende|venta|client|quien|por que|cuando|lleg|pedid|pedir|tarea|crea[rs]?\b|agend|record|recuerd|mensaje|escrib|redact|manda|envi|cotiz|margen|costo|proveedor|https?:|\bweb\b|b2b|en chile|specialized chile|specialized\.com|importador|\bayer\b|semana|\bmes(es)?\b|\bano\b|\bfotos?\b|publica|\bpost\b|instagram|diferenc|sirve|\busa\b|\buso\b|\bdebo\b|repon|critic|rotacion|reserv|\bcm\b|circunferencia|mido|\bmide|descuent|oferta|\blist[oa]s?\b|\b(sin(?! stock)|no|menos|excepto|salvo|agotad[oa]s?|o|bajo|hasta|sobre|entre|mil|barat[oa]s?|car[oa]s?)\b|millon/;
+const INV_VACIAS = new Set('a al algo algun alguna alguno alguien ahora actual actualmente bodega con cual cuales cuanto cuanta cuantos cuantas cuesta cuestan da dame de del dime disponible disponibles disponibilidad el en es esta estan este existe existen favor hay hola inventario la las le lista listado lo local los me mostrar muestra muestrame necesito nos o para pero por precio precios producto productos puedes que queda quedan quedara quiero saber se sin son stock su sus tallas tamanos te tenemos tendra tendremos tengo tienda tiene tienen todo todos todas u un una unas unidad unidades unos vale valen valor valores ver y e ya tambien solo marca marcas modelo modelos color colores tipo manga dedo tenis buenas buenos dias tardes gracias porfa porfavor cerebro busca buscar buscame consulta consultar total hoy'.split(' '));
+const INV_PIDE = /\b(stock|hay|quedan?|precios?|cuant[oa]s?|cuesta|valen?|valor|tallas?|tenemos|tienen|disponib\w*|inventario)\b/;
+const INV_TALLA = { mediana: 'm', mediano: 'm', medium: 'm', small: 's', chica: 's', chico: 's', pequena: 's', pequeno: 's', large: 'l', grande: 'l', xlarge: 'xl' };
+function invVoc(){ if (S._invVoc) return S._invVoc; const V = new Set(); S.inv.L.forEach(v => invNorm(v.producto + ' ' + v.variante).split(/[^a-z0-9]+/).forEach(w => { if (w.length > 3 && !/\d/.test(w)) V.add(w); })); Object.keys(INV_CAT).concat(Object.keys(INV_ALIAS), Object.keys(INV_SIN), Object.keys(INV_COLOR)).forEach(w => { if (w.length > 3) V.add(w); }); return S._invVoc = V; }
+// ¿Son la misma palabra con una letra de más, de menos, cambiada o invertida? Para el dictado y los errores al escribir.
+function invCasi(a, b){
+  if (Math.abs(a.length - b.length) > 1) return false; let i = 0; while (i < a.length && a[i] === b[i]) i++; let j = 0; while (j < a.length - i && j < b.length - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
+  const x = a.length - i - j, y = b.length - i - j; return (x <= 1 && y <= 1) || (x === 2 && y === 2 && a[i] === b[i + 1] && a[i + 1] === b[i]);
+}
+// Convierte la pregunta en un filtro { categoria, medida, texto }. Devuelve null si hay algo que no se reconoce (entonces responde la IA).
+function invEntender(txt, ant){
+  let t = ' ' + invNorm(txt).replace(/[¿?¡!:;()"“”«»]/g, ' ').replace(/(\d),(\d)/g, '$1.$2').replace(/\bs[ -]?works\b/g, 'sworks').replace(/\bextra (large|grande)\b/g, 'xl').replace(/\bprimeras? capas?\b/g, 'primeracapa').replace(/\bmuc[ -]?off\b/g, 'muc-off').replace(/\be-?bikes?\b/g, 'ebike').replace(/\bgen(?:eracion)? ?(\d)\b/g, 'g$1') + ' ';
+  if (t.length > 130 || INV_NO.test(t)) return null;
+  const sigue = /^\s*(y|e|pero)\s/.test(t), W = t.split(/[^a-z0-9.\-]+/).map(w => w.replace(/^[.\-]+|[.\-]+$/g, '')).filter(Boolean), q = { categoria: '', medida: '', texto: '' }, M = [], X = [];
+  // «cómo» es pregunta; «la Como» o «turbo Como» es la bici.
+  for (let i = 0; i < W.length; i++){
+    let w = W[i]; const an = W[i - 1] || '';
+    if (/^(tallas?|tamanos?|aro|aros|medida|medidas|numero|rodado)$/.test(w)){ const z = INV_TALLA[W[i + 1]] || W[i + 1]; if (z && /^(x{0,3}s|m|x{0,3}l|s[1-6]|\d+([.x]\d+)*|osfa)$/.test(z)){ M.push(z); i++; } continue; }
+    if (w === 'como' && !/^(turbo|la|las|una|de|bici|bicicleta|bicicletas|specialized)$/.test(an) && !/^\d|^sl$|^igh$/.test(W[i + 1] || '')) continue;
+    if (INV_TALLA[w]){ M.push(INV_TALLA[w]); continue; }
+    if (/^(x{0,3}s|m|x{0,3}l|s[1-6])$/.test(w)){ M.push(w); continue; }
+    if (/^\d+(\.\d+)?x\d+(\.\d+)?$/.test(w)){ M.push(w); continue; }
+    if (w !== 'como' && INV_VACIAS.has(w)) continue;
+    if (w === 'turbo' && /^(levo|vado|como|creo|kenevo|tero)$/.test(W[i + 1] || '')) continue;
+    const cat = invCategoria(w);
+    if (!q.categoria && INV_CAT[cat] && !(cat === 'freno' && X.length)){ q.categoria = cat; continue; }
+    if (cat === 'bicicleta' && q.categoria) continue;
+    const prueba = z => { const f = invPalabra(z); return S.inv.L.some(f); };
+    if (!/\d/.test(w) && w.length < 3 && !/^(sl|xt|gx|nx|di2)$/.test(w)) return null;
+    if (!prueba(w)){
+      // Una palabra mal escrita se corrige solo si se nota que es una consulta de stock (así «Daniela» no termina en un producto).
+      if (w.length < 5 || /\d/.test(w) || !(q.categoria || X.length || INV_PIDE.test(t))) return null;
+      const c = [...invVoc()].filter(z => invCasi(w, z)); if (!c.length) return null; w = c.find(z => INV_CAT[invCategoria(z)] || INV_SIN[z] || INV_COLOR[z]) || c[0];
+      if (!q.categoria && INV_CAT[invCategoria(w)]){ q.categoria = invCategoria(w); continue; }
+    }
+    X.push(w);
+  }
+  // «neumáticos 29» es aro 29. Dos tallas en letras a la vez no se responden aquí.
+  if (/^(neumatico|camara|rueda)$/.test(q.categoria)) X.slice().forEach(w => { if (/^(12|14|16|20|24|26|27\.5|29|650b?|700c?)$/.test(w)){ M.push(w); X.splice(X.indexOf(w), 1); } });
+  if (M.filter(z => /^(x{0,3}s|m|x{0,3}l|s[1-6])$/.test(z)).length > 1) return null;
+  q.medida = M.join(' '); q.texto = X.join(' ');
+  if (!q.categoria && !q.texto && !q.medida) return null;
+  // «¿y en talla L?»: sigue con lo último que se preguntó.
+  const soloAjuste = !q.categoria && (!q.texto || q.texto.split(' ').every(w => INV_COLOR[INV_IGUAL[w] || w]));
+  if (ant && soloAjuste) return { categoria: ant.categoria, medida: q.medida || ant.medida, texto: [ant.texto.split(' ').filter(w => !q.texto || !INV_COLOR[INV_IGUAL[w] || w]).join(' '), q.texto].join(' ').trim() };
+  if (soloAjuste) return null;
+  if (ant && sigue && !q.categoria && !q.medida && ant.categoria && ant.categoria !== 'bicicleta' && invFiltrar(S.inv.L, Object.assign({}, q, { categoria: ant.categoria })).L.length) q.categoria = ant.categoria;
+  return q;
+}
+function invNombre(v){ return /^repuesto$/i.test(v.producto.trim()) && v.variante ? v.variante : v.producto.replace(/^Specialized\s+/i, ''); }
+const INV_PL = { neumatico: 'neumáticos', camara: 'cámaras', casco: 'cascos', zapatilla: 'zapatillas', calcetin: 'calcetines', guante: 'guantes', gorro: 'gorros', antiparra: 'antiparras', pastilla: 'pastillas', rotor: 'rotores', cadena: 'cadenas', cassette: 'cassettes', corona: 'coronas', cambio: 'cambios', freno: 'frenos', pedal: 'pedales', sillin: 'sillines', tija: 'tijas', puno: 'puños', cinta: 'cintas', luz: 'luces', bolso: 'bolsos', caramagiola: 'caramagiolas', portacaramagiola: 'portacaramagiolas', lubricante: 'lubricantes', limpieza: 'limpieza', sellante: 'sellantes', bombin: 'bombines', candado: 'candados', rueda: 'ruedas', horquilla: 'horquillas', proteccion: 'protecciones', polera: 'poleras', poleron: 'polerones', primeracapa: 'primera capa', calentador: 'mangas y calentadores', pantalon: 'pantalones y shorts', chaqueta: 'chaquetas', bicicleta: 'bicicletas' };
+function invTitulo(q){ const t = q.texto.replace(/\bsworks\b/g, 'S-Works').replace(/\bninos?\b/g, 'niño').replace(/\bbateria/g, 'batería').replace(/\bpantalon\b/g, 'pantalón').replace(/(^|\s)([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(Sl|Xt|Gx|Nx|Di2|G)(\d*)\b/g, m => m.toUpperCase()); return [q.categoria ? INV_PL[q.categoria].replace(/^./, m => m.toUpperCase()) : '', t, q.medida ? (/^\d+(\.\d+)?(x|$)/.test(q.medida) && /^(neumatico|camara|rueda|)$/.test(q.categoria) ? 'aro ' : 'talla ') + q.medida.toUpperCase().replace(/X(?=\d)/g, 'x') : ''].filter(Boolean).join(' · '); }
+// Respuesta: grupos por producto con sus variantes. ids = lo que se muestra (es lo que se confirma en vivo).
+function invResponder(q){
+  let c = q, F = invFiltrar(S.inv.L, q).L, nota = '', otros = 0;
+  // «Levo» a secas: primero las bicis; los repuestos de Levo quedan a un toque.
+  if (!q.categoria && !q.todo){ const B = invFiltrar(S.inv.L, Object.assign({}, q, { categoria: 'bicicleta' })).L; if (B.length && B.length < F.length){ const I = new Set(B.map(v => v.id)); otros = F.filter(v => !I.has(v.id) && v.s > 0).length; c = Object.assign({}, q, { categoria: 'bicicleta' }); F = B; } }
+  if (q.rep){ const I = new Set(invFiltrar(S.inv.L, Object.assign({}, q, { categoria: 'bicicleta' })).L.map(v => v.id)); F = F.filter(v => !I.has(v.id)); }
+  if (!F.length && q.medida){ const D = invFiltrar(S.inv.L, Object.assign({}, c, { medida: '' })).L; if (!D.length) return null; F = []; }
+  else if (!F.length) return null;
+  let con = F.filter(v => v.s > 0), est = 'hay';
+  if (!con.length && q.medida){ con = invFiltrar(S.inv.L, Object.assign({}, c, { medida: '' })).L.filter(v => v.s > 0); est = con.length ? 'otras' : 'no'; }
+  if (!con.length){ est = 'no'; con = F.slice(0, 12); }
+  const G = {}; con.forEach(v => { const k = /^repuesto$/i.test(v.producto.trim()) ? 'r' + v.id : 'p' + v.pi, g = G[k] || (G[k] = { n: invNombre(v), u: 0, V: [] }); g.u += v.s; g.V.push(v); });
+  const T = Object.values(G).sort((a, b) => b.u - a.u || a.n.localeCompare(b.n)), L = T.slice(0, 12), ver = L.reduce((a, g) => a.concat(g.V.slice().sort((x, y) => y.s - x.s).slice(0, 14).map(v => v.id)), []), ids = [...new Set((est === 'otras' ? F.slice(0, 15).map(v => v.id) : []).concat(ver, F.map(v => v.id)))].slice(0, 40), fuera = ver.filter(i => !ids.includes(i)).length;
+  const u = F.reduce((s, v) => s + v.s, 0), uo = con.reduce((s, v) => s + v.s, 0), tt = (q.rep ? 'Repuestos y accesorios · ' : '') + invTitulo(c), sinT = invTitulo(Object.assign({}, c, { medida: '' }));
+  const precio = V => { const P = V.map(v => v.p).filter(Boolean); if (!P.length) return ''; const a = Math.min(...P), b = Math.max(...P); return a === b ? clp(a) : clp(a) + ' a ' + clp(b); };
+  const cab = est === 'hay' ? plural(u, 'unidad', 'unidades') : est === 'otras' ? 'Sin stock en ' + tt.split(' · ').pop() : 'Sin stock';
+  const sub = est === 'hay' ? tt : est === 'otras' ? 'De ' + sinT + ' sí hay en otras medidas' : tt;
+  const gr = L.map(g => ({ n: g.n, p: precio(g.V), V: g.V.slice().sort((a, b) => b.s - a.s).slice(0, 14).map(v => [invNombre(v) === v.variante ? (v.sku || 'Única') : v.variante || 'Única', v.s, v.suc || '']), mas: Math.max(0, g.V.length - 14) }));
+  const voz = cab + (est === 'hay' ? ' de ' : '. ') + sub.replace(/ · /g, ' ') + (est === 'no' ? '' : ': ' + gr.slice(0, 6).map(g => g.n + (g.p ? ', ' + g.p : '') + ' (' + g.V.slice(0, 6).map(v => v[0] + ': ' + v[1]).join(', ') + ')').join('; ') + (T.length > 6 ? '; y ' + (T.length - 6) + ' modelos más' : '')) + '.';
+  return { q, cab, sub, gr, ids, ver: ver.length, fuera, mas: T.length - L.length, otros, texto: voz, t: S.inv.t, tot: est === 'otras' ? uo : u };
+}
+function invHora(t){ if (!t) return ''; const d = new Date(t), h = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'), f = iso(d); return (f === hoy() ? 'hoy' : f === addDays(hoy(), -1) ? 'ayer' : fmt(f)) + ' a las ' + h; }
+function invEstado(x){ return x.viv === 'ok' ? (x.fuera ? '<b>Confirmados ' + (x.ver - x.fuera) + ' de ' + x.ver + ' con Bsale</b> ' : '<b>Confirmado con Bsale</b> ') + esc(invHora(x.vt)) + (x.fuera ? ' · el resto es de ' + esc(invHora(x.t)) : '') + (x.cam ? ' · ' + (x.cam === 1 ? 'se corrigió 1 dato' : 'se corrigieron ' + x.cam + ' datos') : '') : x.viv === 'no' ? 'Sin confirmar con Bsale. Dato de ' + esc(invHora(x.t)) : '<span class="spin"></span>Dato de ' + esc(invHora(x.t)) + ' · confirmando con Bsale…'; }
+function invHTML(x, k){
+  return '<div class="iv5"><p class="ivt"><b>' + esc(x.cab) + '</b>' + esc(x.sub) + '</p>' + x.gr.map(g => '<div class="ivg"><div><b>' + esc(g.n) + '</b>' + (g.p ? '<span>' + esc(g.p) + '</span>' : '') + '</div><p>' + g.V.map(v => '<span class="' + (v[1] > 0 ? '' : 'z') + '">' + esc(v[0]) + ' <b>' + v[1] + '</b>' + (v[2] ? ' <small>' + esc(v[2]) + '</small>' : '') + '</span>').join('') + (g.mas ? '<span class="z">+' + g.mas + '</span>' : '') + '</p></div>').join('') +
+    (x.mas ? '<p class="ive">Y ' + plural(x.mas, 'modelo') + ' más. Agrega talla, color o modelo para acotar.</p>' : '') + '<p class="ive">' + invEstado(x) + '</p>' +
+    (k == null ? '' : '<div class="cm-tl">' + (x.otros ? '<button class="btn sm sec" data-ivo="' + k + '">Ver ' + plural(x.otros, 'repuesto y accesorio', 'repuestos y accesorios') + '</button>' : '') + (x.preg ? '<button class="btn sm sec" data-ivc="' + k + '">Preguntar al Cerebro</button>' : '') + '</div>') + '</div>';
+}
+// Confirma en vivo las variantes mostradas. Actualiza la copia del equipo y rehace la respuesta con lo que diga Bsale.
+async function invConfirmar(x, pinta){
+  try {
+    const r = await apiX('bsale', { ids: x.ids }), P = {}; (r.items || []).forEach(i => P[String(i.id)] = i); if (!Object.keys(P).length) throw new Error('sin respuesta');
+    let cam = 0; S.inv.L.forEach(v => { const i = P[v.id]; if (!i) return; if (v.s !== i.total || (i.precio && v.p && v.p !== i.precio)) cam++; v.s = i.total; if (i.precio) v.p = i.precio; const C = (i.sucursales || []).filter(s => s.disp > 0); v.suc = C.length > 1 ? C.map(s => s.nombre + ' ' + s.disp).join(' · ') : ''; });
+    const fu = x.fuera, ve = x.ver, n = invResponder(x.q); if (n) Object.assign(x, n, { ids: x.ids, fuera: fu, ver: ve });
+    Object.assign(x, { viv: Object.keys(P).length < x.ids.length ? 'no' : 'ok', vt: Date.now(), cam });
+  } catch(e){ x.viv = 'no'; }
+  pinta();
+}
+// Respuesta inmediata dentro del Cerebro. true = ya quedó respondida.
+function invCerebro(texto, H, opt){
+  if (!invListo()) return false;
+  const u = H[H.length - 1], ant = u && u.rol === 'ia' && u.inv ? u.inv.q : null; let x = null;
+  try { const q = opt.q || invEntender(texto, ant); x = q && invResponder(q); } catch(e){ return false; }
+  if (!x) return false; x.preg = 1;
+  const m = { rol: 'ia', texto: x.texto, inv: x, voz: !!opt.voz, leida: true }, guarda = () => { S.copHist = copHist().slice(-30); lsSet('copHist', S.copHist.filter(y => !y.pensando).map(y => y.inv && !y.inv.viv ? Object.assign({}, y, { inv: Object.assign({}, y.inv, { viv: 'no' }) }) : y)); };
+  H.push({ rol: 'yo', texto, voz: !!opt.voz }, m); guarda(); copPintar();
+  // En voz se lee una sola vez, ya confirmado (o a los 4 segundos si Bsale demora).
+  const leer = () => { if (m.voz && !m._ya){ m._ya = 1; m.leida = false; } }; if (m.voz) setTimeout(() => { if (!m._ya){ leer(); copPintar(); } }, 4000);
+  invConfirmar(x, () => { m.texto = x.texto; leer(); guarda(); copPintar(); }); invCargar().catch(() => {});
+  return true;
+}
+function invBuscar(q){
+  const n = invNorm(q).trim(), E = S.inv.L.filter(v => (v.sku && invNorm(v.sku) === n) || (v.barra && v.barra === q.trim()));
+  if (E.length) return invResponder({ categoria: '', medida: '', texto: E[0].sku && invNorm(E[0].sku).length > 3 ? invNorm(E[0].sku) : invNorm(E[0].producto), todo: 1 });
+  const e = invEntender(q, null); if (e) return invResponder(e);
+  // Con palabras que no están en el catálogo se buscan las que sí calzan (al menos la mitad).
+  const W = n.split(/[^a-z0-9.\-]+/).filter(w => w && !INV_VACIAS.has(w)), ok = W.filter(w => S.inv.L.some(invPalabra(w))); if (!ok.length || ok.length * 2 < W.length) return null;
+  return invResponder({ categoria: '', medida: '', texto: ok.join(' ') });
+}
+// INVENTARIO-INICIO · Este bloque es idéntico en index.html y en apps-script/Extras.gs (tools/revisar.py lo comprueba): la app y el
+// Cerebro buscan igual. Cada categoría: [qué calza, qué la descarta, código]. Bsale abrevia en inglés: hlmt = casco, sj = Stumpjumper, wmn = mujer.
+const INV_CAT = {
+  neumatico: ['neumatic|cubierta|\\btires?\\b|\\btyres?\\b|\\bbutcher|eliminator|purgatory|hillbilly|cannibal|ground control|fast ?trak|\\bair trak\\b|renegade|pathfinder|\\btracer\\b|turbo cotton|\\bmondo\\b|nimbus|hemisphere|sawtooth|rapidair|the captain|big roller|magic mary|big betty|\\bg-one\\b|hans dampf|nobby nic|wicked will|minion|assegai|dissector|aggressor|rekon|ikon|grand prix|gatorskin|kryptotal|argotal|xynotal', 'camara|\\btubes?\\b|sellante|valvula|tubeless kit|parche|desmontador|mudguard|tapabarro|\\bcasco|\\bhlmt\\b|cushcore|proteccion'],
+  camara: ['\\bcamaras?\\b|\\btubes?\\b', 'tubeless|sellante|go ?pro|insta360|strap'],
+  casco: ['casco|helmet|\\bhlmt\\b|ambush|\\bevade\\b|\\bprevail\\b|\\bgambit v', 'visera|repuesto|almohadilla|\\bpads?\\b|\\bpadset\\b'],
+  zapatilla: ['zapatill|zapato|\\bshoes?\\b|\\b2fo\\b', 'rockshox|rock shox|horquilla|\\bcala|cover|\\bsocks?\\b|footbed'],
+  calcetin: ['calcetin|calceta|\\bsocks?\\b', ''],
+  guante: ['guante|\\bgloves?\\b|lobster', ''],
+  gorro: ['gorro|jockey|beanie|\\bhat\\b|\\bcap\\b', 'top ?cap|tapa|jersey|\\bfhb\\b'],
+  antiparra: ['antiparra|goggle|lente|\\bmica\\b', ''],
+  pastilla: ['pastilla|brake ?pads?|disc pads?', 'resorte'],
+  rotor: ['\\brotor|disco de freno|centerline|hs2', ''],
+  cadena: ['cadena|\\bchain\\b', 'candado|guard|guia|guide|limpia|cleaner|machine|lubri|aceite|\\blube|conector'],
+  cassette: ['cassette|casette|\\bpinon', ''],
+  corona: ['\\bcorona|chainring|\\bplato\\b|\\bchr\\b', ''],
+  cambio: ['\\bcambio (trasero|\\d)|\\brd-|rear derailleur|sram cambio', 'manilla|funda|hanger'],
+  freno: ['\\bfreno|\\bbrake\\b', 'pastilla|rotor|cleaner|funda|cable|piola|oliva'],
+  pedal: ['pedal', 'pedalier'],
+  sillin: ['sillin|\\basiento\\b|\\bsaddles?\\b|\\bphenom\\b|\\bromin\\b|\\bbridge (comp|sport)', 'bolso|tija|funda|tubo de'],
+  tija: ['\\btija|dropper|seatpost|\\breverb\\b|command post', 'clamp|collar|wedge|seal kit'],
+  puno: ['\\bpunos?\\b|\\bgrips?\\b|grizips', 'tire'],
+  cinta: ['\\bcinta|\\btape\\b|galactic', ''],
+  luz: ['\\bluz\\b|\\bluces\\b|headlight|taillight|\\bstix\\b|\\blight set|\\bvaria\\b', ''],
+  bolso: ['\\bbolsos?\\b|mochila|backpack|hip ?pack|\\bevoc\\b|banano|\\bbags?\\b', ''],
+  caramagiola: ['caramagiola|botella|\\bbidon|\\bbottle|purist|hydroflo', 'porta|\\bcage\\b'],
+  portacaramagiola: ['porta ?(caramagiola|botella|bidon)|\\bcage\\b|zee cage|rib cage', ''],
+  lubricante: ['lubricante|\\blube\\b|aceite|\\bcera\\b|\\bwax\\b|grasa', ''],
+  limpieza: ['limpia|desengras|cleaner|shampoo|bike wash|muc-?off', 'lubricante'],
+  sellante: ['sellante|sealant|\\bstans?\\b', ''],
+  bombin: ['bombin|inflador|\\bpump\\b|\\bco2\\b|\\bair tool\\b', ''],
+  candado: ['candado', 'lockout'],
+  rueda: ['\\bruedas?\\b|\\bwheel|\\bllanta|\\brims?\\b|\\broval (c38|rapide cl|terra|alpinist|control)', 'neumatic|cubierta|\\btire|tapabarro|wheelie'],
+  horquilla: ['horquilla|\\bforks?\\b|\\blyrik\\b|\\bzeb\\b|\\bpike\\b|\\bpsylo\\b|fox 3[4-8]', 'aceite|service kit|\\bkit\\b|damper|tapa|\\bseal|tapabarro|mudguard'],
+  proteccion: ['rodillera|codera|\\bknee pads?\\b|\\belbow\\b|jofa|\\broost\\b', 'shoe|cushcore'],
+  polera: ['polera|jersey|\\btee\\b|tricota', ''],
+  poleron: ['poleron|hoodie|hoddie|crewneck|pullover|sweatshirt', ''],
+  primeracapa: ['baselayer|primera capa', ''],
+  calentador: ['warmer|calentador|manguill|arm cover', ''],
+  pantalon: ['pantalon|\\bshorts?\\b|\\bbibs?\\b|calza|\\bpants?\\b|\\btight\\b|knicker', ''],
+  chaqueta: ['chaqueta|\\bjacket|cortaviento|chaleco|\\bvest\\b|dirtsuit', ''],
+  bicicleta: ['\\bbicicleta|^(specialized )?(turbo )?(levo|kenevo|vado|como|creo|tero|stumpjumper|sj|epic|chisel|rockhopper|fuse|status|tarmac|roubaix|aethos|allez|diverge|crux|sirrus|riprock|jett|hotrock|hotwalk|enduro|demo|p\\.series)\\b', 'bateria|battery|cargador|charger|cable|casco|\\bhlmt|bolso|soporte|repuesto|\\btire|neumatic|cubierta|motor|pantalla|display|perno|\\bkit\\b|link|rodamiento|fundas?|protector|hanger|\\bfork\\b|pedal|tija|sillin|saddle|polera|jersey|\\bpants?\\b|\\bshorts?\\b|zapatill|shoe|\\bplato\\b|corona|\\bfrm\\b|frame|fender|\\bpost\\b|wiring|purist|extender|servicio|arriendo', '^9\\d{4}-\\d{4}']
+};
+const INV_ALIAS = { cubierta: 'neumatico', llanta: 'neumatico', goma: 'neumatico', tire: 'neumatico', zapato: 'zapatilla', shoe: 'zapatilla', helmet: 'casco', asiento: 'sillin', mochila: 'bolso', banano: 'bolso', botella: 'caramagiola', bidon: 'caramagiola', termo: 'caramagiola', aceite: 'lubricante', cera: 'lubricante', inflador: 'bombin', bomba: 'bombin', bici: 'bicicleta', ebike: 'bicicleta', 'e-bike': 'bicicleta', cicla: 'bicicleta', jersey: 'polera', tricota: 'polera', camiseta: 'polera', short: 'pantalon', calza: 'pantalon', bib: 'pantalon', rodillera: 'proteccion', codera: 'proteccion', disco: 'rotor', pinon: 'cassette', casette: 'cassette', plato: 'corona', calceta: 'calcetin', media: 'calcetin', sock: 'calcetin', gorra: 'gorro', jockey: 'gorro', beanie: 'gorro', lente: 'antiparra', goggle: 'antiparra', foco: 'luz', luces: 'luz', grip: 'puno', hoodie: 'poleron', chaleco: 'chaqueta', cortaviento: 'chaqueta', parka: 'chaqueta', guantes: 'guante', manguilla: 'calentador', portabotella: 'portacaramagiola', portabidon: 'portacaramagiola', desengrasante: 'limpieza', limpiador: 'limpieza' };
+// Cómo se dice en la tienda → cómo lo escribe Bsale. Los colores se buscan solo en la variante.
+const INV_SIN = { stumpjumper: 'stumpjumper|\\bsj\\b', stumpy: 'stumpjumper|\\bsj\\b', sworks: 's-?works|\\bsw\\b', 's-works': 's-?works|\\bsw\\b', mujer: '\\bwmn|women|mujer|dama', dama: '\\bwmn|women|mujer|dama', hombre: '\\bmens?\\b|hombre', nino: '\\byth\\b|\\bkids?\\b|youth|infantil|\\bjr\\b|junior|riprock|jett|hotrock|hotwalk', carbono: 'carbon|\\bcarb\\b', aluminio: 'alloy|aluminio', electrica: '\\b(levo|kenevo|vado|como|creo|tero|turbo)\\b', impermeable: 'rain|waterproof|impermeable|neoshell', lluvia: 'rain|waterproof|impermeable|neoshell', invierno: 'winter|thermal|softshell|primaloft', lana: 'merino|\\blana\\b|wool', larga: '\\bls\\b|\\blf\\b|larg', largo: '\\bls\\b|\\blf\\b|larg|tall', corta: '\\bss\\b|\\bsf\\b|cort|short', corto: '\\bss\\b|\\bsf\\b|cort|short', ruta: '\\broad\\b|\\brd\\b|ruta|tarmac|allez|roubaix|aethos|\\brbx\\b', delantero: 'delanter|front', trasero: 'traser|\\brear\\b', bateria: 'bateria|battery', cargador: 'cargador|charger', valvula: 'valvul|valve', cable: 'cable|piola', rodamiento: 'rodamiento|bearing|\\bbrg\\b', manilla: 'manilla|lever|shifter' };
+const INV_COLOR = { negro: 'negr|blk|black|obsd', blanco: 'blanc|wht|white', rojo: 'rojo|red(?![a-z]{3})', azul: 'azul|blu|nvy|navy', verde: 'verde|grn|green|\\boak', gris: 'gris|gry|gray|grey|\\bsmk|\\bslt|\\bchar', amarillo: 'amarill|ylw|yel', naranjo: 'naranj|\\borg|orange', rosado: 'rosad|pnk|pink', morado: 'morad|prpl|purple' };
+const INV_IGUAL = { nina: 'nino', ninos: 'nino', infantil: 'nino', junior: 'nino', juvenil: 'nino', femenino: 'mujer', masculino: 'hombre', negra: 'negro', blanca: 'blanco', roja: 'rojo', amarilla: 'amarillo', naranja: 'naranjo', rosada: 'rosado', rosa: 'rosado', morada: 'morado', electrico: 'electrica', delantera: 'delantero', trasera: 'trasero' };
+function invNorm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+function invSing(w) { return w.length > 4 ? w.replace(/(on|or|al|en|ar|il|in)es$/, '$1').replace(/ces$/, 'z').replace(/s$/, '') : w; }
+function invEsc(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+function invCategoria(t) { let c = invNorm(t).trim(); if (INV_ALIAS[c]) return INV_ALIAS[c]; c = invSing(c.split(/\s+/)[0] || ''); return INV_ALIAS[c] || c; }
+// Medida → pruebas que deben calzar todas: «27.5», «aro 29», «27.5x2.6», «talla M», «700x28». Las tallas en letras se miran solo en la variante.
+function invMedida(m) {
+  const t = invNorm(m).replace(/,/g, '.').replace(/\b(aro|rodado|talla|tamano|medida|numero|pulgadas?|size)\b/g, ' ').replace(/["”″']/g, ' ');
+  return t.split(/\s*x\s*(?=\d)|\s+/).filter(Boolean).map(function (p) {
+    p = p.replace(/^700c$/, '700').replace(/^29er$/, '29');
+    let r, letra = false;
+    if (p === '27.5' || p === '650b' || p === '650') r = /(^|[^0-9.,])(27[.,]5|650 ?b)(?![0-9])/;
+    else if (/^\d+(\.\d+)?$/.test(p)) r = new RegExp('(^|[^0-9.,])' + p.replace('.', '[.,]') + '(?![0-9]|[.,][0-9])');
+    else { r = new RegExp('(^|[^a-z0-9])' + invEsc(p) + '(?![a-z0-9])'); letra = /^(x{0,3}s|m|x{0,3}l|s[1-6])$/.test(p); }
+    return function (v) { return r.test(letra && v.variante ? invNorm(v.variante) : invNorm(v.producto + ' ' + v.variante)); };
+  });
+}
+// Palabra → prueba. Las cortas y los números calzan enteros («sl» no es «sla»; «4» también es «G4»).
+function invPalabra(w) {
+  w = INV_IGUAL[w] || w; if (!INV_SIN[w]) w = INV_IGUAL[invSing(w)] || invSing(w);
+  if (INV_COLOR[w]) { const c = new RegExp(INV_COLOR[w]); return function (v) { return c.test(invNorm(v.variante || v.producto)); }; }
+  const s = INV_SIN[w], r = new RegExp(s || (/^\d$/.test(w) ? '(^|[^0-9a-z.])' + w + '(?![0-9.])|\\bg(en)?[ .]?' + w + '\\b' : /^\d+(\.\d+)?$/.test(w) ? '(^|[^0-9.])' + invEsc(w) + '(?![0-9])' : w.length <= 3 ? '(^|[^a-z0-9])' + invEsc(w) + '(?![a-z])' : invEsc(w)));
+  return function (v) { return r.test(invNorm(v.producto + ' ' + v.variante)) || (w.length > 3 && invNorm(v.sku).indexOf(w) >= 0); };
+}
+// Filtra el catálogo (producto, variante, sku). Devuelve { L, nota }.
+function invFiltrar(cat, q) {
+  const marca = invNorm(q.marca).trim(), medidas = q.medida ? invMedida(q.medida) : [], c = invCategoria(q.categoria);
+  const def = INV_CAT[c], si = def ? new RegExp(def[0]) : c ? new RegExp(invEsc(c)) : null, no = def && def[1] ? new RegExp(def[1]) : null, cod = def && def[2] ? new RegExp(def[2]) : null;
+  const palabras = invNorm(q.texto).split(/[^a-z0-9.\-]+/).filter(function (w) { return w.length > 1 || /\d/.test(w); }).map(invPalabra);
+  const base = cat.filter(function (v) {
+    const tx = invNorm(v.producto + ' ' + v.variante);
+    if (si && ((!si.test(tx) && !(cod && cod.test(v.sku))) || (no && no.test(tx)))) return false;
+    return medidas.every(function (f) { return f(v); }) && palabras.every(function (f) { return f(v); });
+  });
+  if (!marca) return { L: base, nota: '' };
+  // Specialized: el código 12345-6789 es suyo aunque el nombre no lo diga.
+  const deMarca = function (v) { const tx = invNorm(v.producto + ' ' + v.variante); return tx.indexOf(marca) >= 0 || (/^specialized|^s-?works/.test(marca) && (/s-?works|\broval\b|\bspz\b|\bsbc\b/.test(tx) || /^\d{5}-\d{4}[a-z]?$/i.test(String(v.sku).trim()))); };
+  const L = base.filter(deMarca);
+  if (L.length || !base.length) return { L: L, nota: '' };
+  return { L: base, nota: 'OJO: ningún producto trae la marca «' + q.marca + '» en su nombre o código en Bsale; esta lista es de TODAS las marcas en esa categoría y medida. Reconoce la marca por el modelo y dilo.' };
+}
+// INVENTARIO-FIN
 /* ---------- Bsale: stock y precios ---------- */
 function bsaleActivo(){ return extNivel() >= 9 && !!(S.ext && S.ext.bsale && S.ext.bsale.activo); }
 function stockBox(q){ return bsaleActivo() ? '<div class="smart"><input type="text" id="bs_q" value="' + esc(q || '') + '" placeholder="Modelo, talla o SKU (ej.: levo comp m)" autocomplete="off"><button class="mic" id="bs_go" aria-label="Buscar en Bsale">🔎</button></div><div id="bs_res"></div>' : ''; }
 async function buscarStock(){
   const q = $('#bs_q').value.trim(), box = $('#bs_res'); if (!q) return;
+  if (invListo()){ let x = null; try { x = invBuscar(q); } catch(e){} if (x){ const pinta = () => { if (box.isConnected && $('#bs_q') && $('#bs_q').value.trim() === q) box.innerHTML = invHTML(x); }; pinta(); invConfirmar(x, pinta); return; } }
   box.innerHTML = '<div class="hint"><span class="spin"></span>Consultando Bsale…</div>';
   try {
     const r = await apiX('bsale', { q });
@@ -9943,6 +10172,7 @@ async function buscarStock(){
 }
 function bindStock(){ const b = $('#bs_go'); if (!b) return; b.onclick = buscarStock; $('#bs_q').onkeydown = e => { if (e.key === 'Enter') buscarStock(); }; }
 function openStock(q){
+  invCargar().catch(() => {});
   sheet('<h3>📦 Stock en Bsale</h3><div class="hint">Busca por modelo, talla, color o SKU. Ves lo disponible en cada sucursal y el precio de venta.</div>' + stockBox(q));
   bindStock(); setTimeout(() => { const x = $('#bs_q'); if (x) x.focus(); }, 100); if (q) buscarStock();
 }

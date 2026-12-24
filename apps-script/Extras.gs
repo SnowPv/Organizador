@@ -16,7 +16,7 @@
  */
 
 const EX_VERSION = '2026-12-22';
-const EX_NIVEL = 67;      // la app lo usa para saber qué funciones tiene este script
+const EX_NIVEL = 68;      // la app lo usa para saber qué funciones tiene este script
 const EX_HOJA = 'Tareas';
 const EX_PRIMERA = 4;
 const EX_ULTIMA = 400;
@@ -113,7 +113,7 @@ function ex_cuentaVigente_() {
 var EX_ROL = 'admin';
 // Lo único que puede pedir el Piso de Venta (todo lo demás responde «solo Admin»).
 const EX_OPS_PISO = ['extras', 'google', 'subtareas', 'repetir', 'siguiente', 'base', 'contacto', 'chat', 'chats', 'nota', 'negocios', 'negocio', 'negociosLote', 'negocioNota',
-  'eventosContacto', 'perderNegocio', 'agente', 'bsale', 'instagram', 'contenido', 'perfilCorregir', 'oportunidad', 'leadsCanal', 'specialized', 'noticias', 'clima',
+  'eventosContacto', 'perderNegocio', 'agente', 'bsale', 'inventario', 'instagram', 'contenido', 'perfilCorregir', 'oportunidad', 'leadsCanal', 'specialized', 'noticias', 'clima',
   'avisos', 'copiloto', 'global', 'tareaIA', 'eventoCrear', 'eventos', 'sesion', 'salir', 'recompra', 'recompraMarca', 'igVivo', 'silenciar', 'resolverPaso', 'tareasLote'];
 // Herramientas del Cerebro que muestran números de la tienda o costos: el Piso de Venta no las tiene.
 const EX_TOOLS_SOLO_ADMIN = ['ventas_tienda', 'buscar_en_proveedores', 'oportunidades_compra', 'correos_proveedores', 'buscar_en_planillas', 'buscar_correos'];
@@ -260,6 +260,7 @@ function ex_ruta_(p) {
     case 'agente':     return ex_agente_(p.id);
     case 'importarChat': return ex_importarChat_(p);
     case 'bsale':      return ex_bsale_(p);
+    case 'inventario': return ex_invCopia_(p);
     case 'asistente':  return ex_asistente_(p);
     case 'instagram':  return ex_instagram_(p);
     case 'contenido':  return ex_contenido_(p);
@@ -1504,20 +1505,24 @@ function ex_bsaleBuscar_(q, max) {
   const mejor = puntaje.reduce(function (m, x) { return Math.max(m, x.pts); }, 0);
   return puntaje.filter(function (x) { return x.pts === mejor; }).sort(function (a, b) { return a.v.producto.localeCompare(b.v.producto); }).slice(0, max || 12).map(function (x) { return x.v; });
 }
+function ex_bsaleLista_() {
+  const props = PropertiesService.getScriptProperties(); let lista = props.getProperty('BSALE_LISTA') || '';
+  if (!lista) { try { const l = ex_bsaleGet_('/price_lists.json?state=0&limit=1'); lista = l.items && l.items[0] ? String(l.items[0].id) : ''; if (lista) props.setProperty('BSALE_LISTA', lista); } catch (e) {} }
+  return lista;
+}
 // Stock por sucursal y precio (con IVA) en vivo para una lista de variantes.
 function ex_bsaleStock_(variantes) {
   if (!variantes.length) return [];
   const props = PropertiesService.getScriptProperties(), cache = CacheService.getScriptCache();
   let suc = JSON.parse(cache.get('bsale_suc') || 'null');
   if (!suc) { suc = {}; try { ex_bsaleTodo_('/offices.json').forEach(function (o) { suc[String(o.id)] = o.name; }); cache.put('bsale_suc', JSON.stringify(suc), 21600); } catch (e) {} }
-  let lista = props.getProperty('BSALE_LISTA');
-  if (!lista) { try { const l = ex_bsaleGet_('/price_lists.json?state=0&limit=1'); lista = l.items && l.items[0] ? String(l.items[0].id) : ''; if (lista) props.setProperty('BSALE_LISTA', lista); } catch (e) {} }
+  const lista = ex_bsaleLista_();
   const stocks = ex_bsaleVarias_(variantes.map(function (v) { return '/stocks.json?variantid=' + v.id + '&limit=50'; }));
   const precios = lista ? ex_bsaleVarias_(variantes.map(function (v) { return '/price_lists/' + lista + '/details.json?variantid=' + v.id; })) : [];
   return variantes.map(function (v, i) {
     const S = (stocks[i] && stocks[i].items) || [], pr = precios[i] && precios[i].items && precios[i].items[0];
     const sucursales = S.map(function (x) { return { nombre: suc[String(x.office && x.office.id)] || ('Sucursal ' + (x.office && x.office.id)), disp: +x.quantityAvailable || 0 }; });
-    return { id: v.id, producto: v.producto, variante: v.variante, sku: v.sku, precio: pr ? Math.round(+pr.variantValueWithTaxes || 0) : null,
+    return { id: v.id, producto: v.producto, variante: v.variante, sku: v.sku, fallo: !stocks[i], precio: pr ? Math.round(+pr.variantValueWithTaxes || 0) : null,
       total: sucursales.reduce(function (s, x) { return s + x.disp; }, 0), sucursales: sucursales };
   });
 }
@@ -1530,6 +1535,8 @@ function probarBsale() {
 function ex_bsale_(p) {
   if (!ex_bsaleToken_()) return { ok: true, activo: false };
   if (p.sinc) return { ok: true, activo: true, catalogo: ex_bsaleSincCatalogo_() };
+  // Con ids (la app ya sabe qué variantes son): va directo a Bsale, sin leer el catálogo.
+  if (Array.isArray(p.ids)) return { ok: true, activo: true, items: ex_sinCandado_(function () { return ex_bsaleStock_(p.ids.map(String).filter(function (x) { return /^\d+$/.test(x); }).slice(0, 40).map(function (x) { return { id: x }; })); }).filter(function (x) { return !x.fallo; }).map(function (x) { return { id: x.id, precio: x.precio, total: x.total, sucursales: x.sucursales }; }) };
   const v = ex_bsaleBuscar_(String(p.q || ''), Math.min(+p.max || 12, 25)), items = ex_bsaleStock_(v);
   if (p.costos && EX_ROL !== 'piso' && items.length) {
     try {
@@ -3045,22 +3052,48 @@ function ex_leerOps_() {
 
 /* ---------- Bsale: arribos y stock crítico (una vez al día) ---------- */
 const EX_HOJA_BSTOCK = 'Bsale stock';
-const EX_CAB_BSTOCK = ['ID variante', 'Stock', 'Actualizado', 'Llegó', 'Crítico'];
+const EX_CAB_BSTOCK = ['ID variante', 'Stock', 'Actualizado', 'Llegó', 'Crítico', 'Precio'];
 function ex_bsaleSincStock_() {
   if (!ex_bsaleToken_()) return 0;
   const tot = {};
   ex_bsaleTodo_('/stocks.json').forEach(function (s) { const id = String(s.variant && s.variant.id); if (id) tot[id] = (tot[id] || 0) + (+s.quantityAvailable || 0); });
+  // Precio de venta con IVA de la lista principal. Si Bsale no lo entrega, se conserva el anterior.
+  const precio = {}, lista = ex_bsaleLista_();
+  if (lista) { try { ex_bsaleTodo_('/price_lists/' + lista + '/details.json').forEach(function (d) { const id = String((d.variant && d.variant.id) || ''), v = Math.round(+d.variantValueWithTaxes || 0); if (id && v > 0) precio[id] = v; }); } catch (e) { console.log('Bsale precios: ' + e.message); } }
   const sh = ex_hojaCab_(EX_HOJA_BSTOCK, EX_CAB_BSTOCK), n = sh.getLastRow() - 1, ant = {};
-  (n > 0 ? sh.getRange(2, 1, n, 5).getValues() : []).forEach(function (r) { ant[String(r[0])] = r; });
+  sh.getRange(1, 1, 1, EX_CAB_BSTOCK.length).setValues([EX_CAB_BSTOCK]);
+  (n > 0 ? sh.getRange(2, 1, n, 6).getValues() : []).forEach(function (r) { ant[String(r[0])] = r; });
   const hoy = new Date(), filas = Object.keys(tot).map(function (id) {
     const a = ant[id], s = tot[id], prev = a ? +a[1] || 0 : null;
     const llego = prev !== null && prev <= 0 && s > 0 ? hoy : (a ? a[3] : '');
     const critico = prev !== null && prev > 2 && s > 0 && s <= 2 ? hoy : (s > 2 ? '' : (a ? a[4] : ''));
-    return [id, s, hoy, llego, critico];
+    return [id, s, hoy, llego, critico, precio[id] || (a ? a[5] : '') || ''];
   });
-  if (n > 0) sh.getRange(2, 1, n, 5).clearContent();
-  if (filas.length) sh.getRange(2, 1, filas.length, 5).setValues(filas);
+  if (n > 0) sh.getRange(2, 1, n, 6).clearContent();
+  if (filas.length) sh.getRange(2, 1, filas.length, 6).setValues(filas);
+  if (Object.keys(precio).length) PropertiesService.getScriptProperties().setProperty('EX_BSALE_PRECIOS', new Date().toISOString());
   return filas.length;
+}
+// Copia del inventario para la app (nivel 68): catálogo, stock y precio de venta. La app la guarda en el equipo y responde al instante.
+// Solo lee: no cambia nada en Bsale. v = versión que ya tiene el equipo; si nada cambió, no se vuelve a enviar.
+// f: [id, producto (posición en p), variante, sku, código de barras, stock, precio] · t: cuándo se leyó de Bsale.
+function ex_invCopia_(p) {
+  if (!ex_bsaleToken_()) return { ok: true, activo: false };
+  const pr = PropertiesService.getScriptProperties();
+  // La primera vez aún no hay precios guardados: se traen ahora (si no resulta, llegan en la pasada de cada 6 horas).
+  if (!pr.getProperty('EX_BSALE_PRECIOS') && Date.now() - (+pr.getProperty('EX_BSALE_PRE1') || 0) > 3600000) {
+    pr.setProperty('EX_BSALE_PRE1', String(Date.now()));
+    try { ex_sinCandado_(ex_bsaleSincStock_); } catch (e) { console.log('Inventario: ' + e.message); }
+  }
+  const sh = ex_hojaCab_(EX_HOJA_BSTOCK, EX_CAB_BSTOCK), n = sh.getLastRow() - 1, st = {}, P = [], pos = {}; let t = 0;
+  (n > 0 ? sh.getRange(2, 1, n, 6).getValues() : []).forEach(function (r) { st[String(r[0])] = r; if (r[2] instanceof Date && r[2].getTime() > t) t = r[2].getTime(); });
+  const f = ex_bsaleCatalogo_().map(function (v) {
+    if (pos[v.prod] === undefined) { pos[v.prod] = P.length; P.push(v.producto); }
+    const r = st[v.id] || []; return [v.id, pos[v.prod], v.variante, v.sku, v.barra, +r[1] || 0, +r[5] || 0];
+  });
+  const h = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify([P, f]), Utilities.Charset.UTF_8));
+  if (p.v && p.v === h) return { ok: true, activo: true, igual: true, v: h, t: t };
+  return { ok: true, activo: true, v: h, t: t, p: P, f: f };
 }
 // Para la app: productos con stock (y los que llegaron o quedan pocos), para cruzar con los intereses de los clientes.
 function ex_bsaleResumen_() {
@@ -4392,7 +4425,7 @@ const EX_COP_TOOLS = [
   { name: 'ver_agenda', description: 'Eventos de Google Calendar de los próximos días (reuniones, salidas, test rides, capacitaciones).', input_schema: { type: 'object', properties: { dias: { type: 'integer' } } } },
   { name: 'ver_clima', description: 'Pronóstico de Puerto Varas: ahora y los próximos 7 días (lluvia, temperatura, viento). Útil para salidas, test rides, eventos y contenido.', input_schema: { type: 'object', properties: {} } },
   { name: 'ver_noticias', description: 'Noticias del mundo bike seleccionadas (Pinkbike, Vital MTB, Specialized en la prensa, ciclismo en Chile).', input_schema: { type: 'object', properties: {} } },
-  { name: 'inventario_tienda', description: 'Inventario de la tienda (Bsale) por marca, categoría y medida, con los totales ya calculados sobre TODO el catálogo. Úsala siempre que pregunten «cuántos», «qué modelos» o «qué tenemos» de un tipo de producto (ej. neumáticos Specialized aro 27.5 → categoria "neumatico", marca "Specialized", medida "27.5"; cascos talla M → categoria "casco", medida "M"). Para un producto puntual usa stock_tienda.', input_schema: { type: 'object', properties: { categoria: { type: 'string', description: 'Una palabra en singular: neumatico, camara, casco, zapatilla, guante, pastilla, rotor, cadena, cassette, pedal, sillin, tija, luz, bolso, caramagiola, lubricante, limpieza, sellante, bombin, candado, rueda, horquilla, proteccion, polera, pantalon, chaqueta, bicicleta u otra' }, marca: { type: 'string' }, medida: { type: 'string', description: 'Aro, ancho o talla: 27.5, 29, 29x2.4, 700x28, M, S4' }, texto: { type: 'string', description: 'Otra palabra que deba llevar el nombre (modelo, color)' } } } },
+  { name: 'inventario_tienda', description: 'Inventario de la tienda (Bsale) por marca, categoría y medida, con los totales ya calculados sobre TODO el catálogo. Úsala siempre que pregunten «cuántos», «qué modelos» o «qué tenemos» de un tipo de producto (ej. neumáticos Specialized aro 27.5 → categoria "neumatico", marca "Specialized", medida "27.5"; cascos talla M → categoria "casco", medida "M"). Para un producto puntual usa stock_tienda.', input_schema: { type: 'object', properties: { categoria: { type: 'string', description: 'Una palabra en singular: neumatico, camara, casco, zapatilla, guante, pastilla, rotor, cadena, cassette, pedal, sillin, tija, luz, bolso, caramagiola, lubricante, limpieza, sellante, bombin, candado, rueda, horquilla, proteccion, calcetin, gorro, antiparra, corona, cambio, freno, puno, cinta, polera, poleron, primeracapa, calentador, pantalon, chaqueta, bicicleta u otra' }, marca: { type: 'string' }, medida: { type: 'string', description: 'Aro, ancho o talla: 27.5, 29, 29x2.4, 700x28, M, S4' }, texto: { type: 'string', description: 'Otra palabra que deba llevar el nombre (modelo, color)' } } } },
   { name: 'stock_tienda', description: 'Stock de la tienda en Bsale para un producto puntual (nombre, modelo con medida, SKU o código).', input_schema: { type: 'object', properties: { consulta: { type: 'string' } }, required: ['consulta'] } },
   { name: 'ventas_tienda', description: 'Ventas reales de la tienda según Bsale. Sin consulta: ventas por mes, hoy, semana y mes (con comparación), lo más vendido, lo que hay que reponer pronto (cobertura de stock), el stock quieto y los mejores clientes. Con consulta (ej. "muc-off", "casco", "levo"): unidades y monto vendidos de esos productos en los últimos N días.', input_schema: { type: 'object', properties: { consulta: { type: 'string' }, dias: { type: 'integer' } } } },
   { name: 'recompra_consumibles', description: 'Clientes a quienes por tiempo ya les toca reponer un consumible (pastillas, cadena, cubiertas, sellante, lubricante, cassette, limpieza) según sus compras en Bsale, con el stock de la tienda para ofrecer. Los mensajes se envían desde Contactos → Campañas → Recompra.', input_schema: { type: 'object', properties: { familia: { type: 'string', description: 'pastillas, cadena, cubiertas, sellante, lubricante, cassette o limpieza; vacío para todas' } } } },
@@ -5118,78 +5151,106 @@ function ex_agRecuperar_() {
 /* ---------- Inventario por marca, categoría y medida (nivel 63) ----------
    «¿Cuántos neumáticos Specialized aro 27.5 tenemos?»: recorre TODO el catálogo de Bsale y suma con código, no a ojo.
    Cada categoría trae sinónimos y nombres de modelo, porque en Bsale muchos productos no dicen «neumático» ni la marca. */
-const EX_INV_CAT = {
-  neumatico: ['neumatic|cubierta|\\btires?\\b|\\btyres?\\b|\\bbutcher|eliminator|purgatory|hillbilly|cannibal|ground control|fast ?trak|renegade|pathfinder|\\btracer\\b|turbo cotton|mondo|nimbus|hemisphere|sawtooth|rapidair|the captain|big roller|magic mary|hans dampf|nobby nic|wicked will|minion|assegai|dissector|aggressor|rekon|ikon|grand prix|gatorskin|kryptotal|argotal|xynotal', 'camara|\\btubes?\\b|sellante|valvula|tubeless kit|parche|desmontador|mudguard|tapabarro|\\bcasco'],
-  camara: ['\\bcamaras?\\b|\\btubes?\\b', 'tubeless|sellante|go ?pro|insta360'],
-  casco: ['casco|helmet|ambush|\\btactic\\b|\\bgambit\\b|\\bevade\\b|\\bprevail\\b|\\bshuffle\\b|\\bcamber\\b.*helmet|\\balign\\b', 'visera|repuesto|almohadilla|\\bpads?\\b'],
-  zapatilla: ['zapatill|zapato|\\bshoes?\\b|\\brecon\\b|\\btorch\\b|\\b2fo\\b|\\brime\\b|\\bares\\b', 'rockshox|rock shox|horquilla|\\bcala'],
-  guante: ['guante|\\bgloves?\\b', ''],
-  pastilla: ['pastilla|brake ?pads?|disc pads?', ''],
+// INVENTARIO-INICIO · Este bloque es idéntico en index.html y en apps-script/Extras.gs (tools/revisar.py lo comprueba): la app y el
+// Cerebro buscan igual. Cada categoría: [qué calza, qué la descarta, código]. Bsale abrevia en inglés: hlmt = casco, sj = Stumpjumper, wmn = mujer.
+const INV_CAT = {
+  neumatico: ['neumatic|cubierta|\\btires?\\b|\\btyres?\\b|\\bbutcher|eliminator|purgatory|hillbilly|cannibal|ground control|fast ?trak|\\bair trak\\b|renegade|pathfinder|\\btracer\\b|turbo cotton|\\bmondo\\b|nimbus|hemisphere|sawtooth|rapidair|the captain|big roller|magic mary|big betty|\\bg-one\\b|hans dampf|nobby nic|wicked will|minion|assegai|dissector|aggressor|rekon|ikon|grand prix|gatorskin|kryptotal|argotal|xynotal', 'camara|\\btubes?\\b|sellante|valvula|tubeless kit|parche|desmontador|mudguard|tapabarro|\\bcasco|\\bhlmt\\b|cushcore|proteccion'],
+  camara: ['\\bcamaras?\\b|\\btubes?\\b', 'tubeless|sellante|go ?pro|insta360|strap'],
+  casco: ['casco|helmet|\\bhlmt\\b|ambush|\\bevade\\b|\\bprevail\\b|\\bgambit v', 'visera|repuesto|almohadilla|\\bpads?\\b|\\bpadset\\b'],
+  zapatilla: ['zapatill|zapato|\\bshoes?\\b|\\b2fo\\b', 'rockshox|rock shox|horquilla|\\bcala|cover|\\bsocks?\\b|footbed'],
+  calcetin: ['calcetin|calceta|\\bsocks?\\b', ''],
+  guante: ['guante|\\bgloves?\\b|lobster', ''],
+  gorro: ['gorro|jockey|beanie|\\bhat\\b|\\bcap\\b', 'top ?cap|tapa|jersey|\\bfhb\\b'],
+  antiparra: ['antiparra|goggle|lente|\\bmica\\b', ''],
+  pastilla: ['pastilla|brake ?pads?|disc pads?', 'resorte'],
   rotor: ['\\brotor|disco de freno|centerline|hs2', ''],
-  cadena: ['cadena|\\bchain\\b', 'candado|guard|guia|limpia|lubri|aceite|lube'],
-  cassette: ['cassette|\\bpinon', ''],
+  cadena: ['cadena|\\bchain\\b', 'candado|guard|guia|guide|limpia|cleaner|machine|lubri|aceite|\\blube|conector'],
+  cassette: ['cassette|casette|\\bpinon', ''],
+  corona: ['\\bcorona|chainring|\\bplato\\b|\\bchr\\b', ''],
+  cambio: ['\\bcambio (trasero|\\d)|\\brd-|rear derailleur|sram cambio', 'manilla|funda|hanger'],
+  freno: ['\\bfreno|\\bbrake\\b', 'pastilla|rotor|cleaner|funda|cable|piola|oliva'],
   pedal: ['pedal', 'pedalier'],
-  sillin: ['sillin|asiento|\\bsaddles?\\b|\\bphenom\\b|\\bromin\\b|\\bbridge (comp|sport)', 'bolso|tija|funda'],
-  tija: ['\\btija|dropper|seatpost|\\breverb\\b|command post', ''],
-  luz: ['\\bluz\\b|\\bluces\\b|headlight|taillight|\\bflux\\b|\\bstix\\b|\\blight set', ''],
+  sillin: ['sillin|\\basiento\\b|\\bsaddles?\\b|\\bphenom\\b|\\bromin\\b|\\bbridge (comp|sport)', 'bolso|tija|funda|tubo de'],
+  tija: ['\\btija|dropper|seatpost|\\breverb\\b|command post', 'clamp|collar|wedge|seal kit'],
+  puno: ['\\bpunos?\\b|\\bgrips?\\b|grizips', 'tire'],
+  cinta: ['\\bcinta|\\btape\\b|galactic', ''],
+  luz: ['\\bluz\\b|\\bluces\\b|headlight|taillight|\\bstix\\b|\\blight set|\\bvaria\\b', ''],
   bolso: ['\\bbolsos?\\b|mochila|backpack|hip ?pack|\\bevoc\\b|banano|\\bbags?\\b', ''],
   caramagiola: ['caramagiola|botella|\\bbidon|\\bbottle|purist|hydroflo', 'porta|\\bcage\\b'],
   portacaramagiola: ['porta ?(caramagiola|botella|bidon)|\\bcage\\b|zee cage|rib cage', ''],
   lubricante: ['lubricante|\\blube\\b|aceite|\\bcera\\b|\\bwax\\b|grasa', ''],
-  limpieza: ['limpia|desengras|cleaner|shampoo|muc-?off', ''],
+  limpieza: ['limpia|desengras|cleaner|shampoo|bike wash|muc-?off', 'lubricante'],
   sellante: ['sellante|sealant|\\bstans?\\b', ''],
-  bombin: ['bombin|inflador|\\bpump\\b|\\bco2\\b', ''],
-  candado: ['candado|\\block\\b', 'lockout'],
-  rueda: ['\\brueda|\\bwheel|\\bllanta|\\broval\\b|\\brims?\\b', 'neumatic|cubierta|\\btire|tapabarro|wheelie'],
-  horquilla: ['horquilla|\\bforks?\\b|\\blyrik\\b|\\bzeb\\b|\\bpike\\b|\\bpsylo\\b|fox 3[4-8]', 'aceite|service kit|\\bseal|tapabarro|mudguard'],
-  proteccion: ['rodillera|codera|proteccion|\\bknee\\b|\\belbow\\b', ''],
+  bombin: ['bombin|inflador|\\bpump\\b|\\bco2\\b|\\bair tool\\b', ''],
+  candado: ['candado', 'lockout'],
+  rueda: ['\\bruedas?\\b|\\bwheel|\\bllanta|\\brims?\\b|\\broval (c38|rapide cl|terra|alpinist|control)', 'neumatic|cubierta|\\btire|tapabarro|wheelie'],
+  horquilla: ['horquilla|\\bforks?\\b|\\blyrik\\b|\\bzeb\\b|\\bpike\\b|\\bpsylo\\b|fox 3[4-8]', 'aceite|service kit|\\bkit\\b|damper|tapa|\\bseal|tapabarro|mudguard'],
+  proteccion: ['rodillera|codera|\\bknee pads?\\b|\\belbow\\b|jofa|\\broost\\b', 'shoe|cushcore'],
   polera: ['polera|jersey|\\btee\\b|tricota', ''],
-  pantalon: ['pantalon|\\bshorts?\\b|\\bbibs?\\b|calza|\\bpants?\\b', ''],
-  chaqueta: ['chaqueta|\\bjacket|cortaviento|chaleco|\\bvest\\b', ''],
-  bicicleta: ['bicicleta|\\blevo\\b|\\bkenevo\\b|\\bvado\\b|turbo como|\\bcreo\\b|\\btero\\b|stumpjumper|\\bepic\\b|\\bchisel\\b|rockhopper|\\bfuse\\b|\\bstatus\\b|tarmac|roubaix|aethos|\\ballez\\b|\\bdiverge\\b|\\bcrux\\b|sirrus|riprock|\\bjett\\b|hotrock', 'bateria|battery|cargador|charger|casco|bolso|soporte|repuesto|\\btire|neumatic|cubierta|motor|pantalla|display|cable|perno|kit|link|rodamiento|fundas?|protector|hanger|\\bfork\\b|pedal|tija|sillin|polera|jersey|zapatill|\\bplato\\b|corona']
+  poleron: ['poleron|hoodie|hoddie|crewneck|pullover|sweatshirt', ''],
+  primeracapa: ['baselayer|primera capa', ''],
+  calentador: ['warmer|calentador|manguill|arm cover', ''],
+  pantalon: ['pantalon|\\bshorts?\\b|\\bbibs?\\b|calza|\\bpants?\\b|\\btight\\b|knicker', ''],
+  chaqueta: ['chaqueta|\\bjacket|cortaviento|chaleco|\\bvest\\b|dirtsuit', ''],
+  bicicleta: ['\\bbicicleta|^(specialized )?(turbo )?(levo|kenevo|vado|como|creo|tero|stumpjumper|sj|epic|chisel|rockhopper|fuse|status|tarmac|roubaix|aethos|allez|diverge|crux|sirrus|riprock|jett|hotrock|hotwalk|enduro|demo|p\\.series)\\b', 'bateria|battery|cargador|charger|cable|casco|\\bhlmt|bolso|soporte|repuesto|\\btire|neumatic|cubierta|motor|pantalla|display|perno|\\bkit\\b|link|rodamiento|fundas?|protector|hanger|\\bfork\\b|pedal|tija|sillin|saddle|polera|jersey|\\bpants?\\b|\\bshorts?\\b|zapatill|shoe|\\bplato\\b|corona|\\bfrm\\b|frame|fender|\\bpost\\b|wiring|purist|extender|servicio|arriendo', '^9\\d{4}-\\d{4}']
 };
-const EX_INV_ALIAS = { cubierta: 'neumatico', llantas: 'neumatico', goma: 'neumatico', tire: 'neumatico', zapato: 'zapatilla', helmet: 'casco', asiento: 'sillin', mochila: 'bolso', banano: 'bolso', botella: 'caramagiola', bidon: 'caramagiola', aceite: 'lubricante', inflador: 'bombin', bomba: 'bombin', bici: 'bicicleta', ebike: 'bicicleta', 'e-bike': 'bicicleta', jersey: 'polera', tricota: 'polera', short: 'pantalon', calza: 'pantalon', rodillera: 'proteccion', codera: 'proteccion', disco: 'rotor', pinon: 'cassette', freno: 'pastilla', cortaviento: 'chaqueta', dropper: 'tija', fork: 'horquilla', suspension: 'horquilla' };
-function ex_singular_(w) { return w.length > 4 ? w.replace(/(on|or|al|en|ar|il)es$/, '$1').replace(/ces$/, 'z').replace(/s$/, '') : w; }
-function ex_escRe_(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
-// Medida → expresiones que deben calzar todas: «27.5», «aro 29», «27.5x2.6», «talla M», «700x28».
-function ex_medidaRe_(m) {
-  let t = ex_norm_(m).replace(/,/g, '.').replace(/\b(aro|rodado|talla|tamano|medida|pulgadas?|size)\b/g, ' ').replace(/["”″']/g, ' ');
-  return t.split(/\s*x\s*|\s+/).filter(Boolean).map(function (p) {
+const INV_ALIAS = { cubierta: 'neumatico', llanta: 'neumatico', goma: 'neumatico', tire: 'neumatico', zapato: 'zapatilla', shoe: 'zapatilla', helmet: 'casco', asiento: 'sillin', mochila: 'bolso', banano: 'bolso', botella: 'caramagiola', bidon: 'caramagiola', termo: 'caramagiola', aceite: 'lubricante', cera: 'lubricante', inflador: 'bombin', bomba: 'bombin', bici: 'bicicleta', ebike: 'bicicleta', 'e-bike': 'bicicleta', cicla: 'bicicleta', jersey: 'polera', tricota: 'polera', camiseta: 'polera', short: 'pantalon', calza: 'pantalon', bib: 'pantalon', rodillera: 'proteccion', codera: 'proteccion', disco: 'rotor', pinon: 'cassette', casette: 'cassette', plato: 'corona', calceta: 'calcetin', media: 'calcetin', sock: 'calcetin', gorra: 'gorro', jockey: 'gorro', beanie: 'gorro', lente: 'antiparra', goggle: 'antiparra', foco: 'luz', luces: 'luz', grip: 'puno', hoodie: 'poleron', chaleco: 'chaqueta', cortaviento: 'chaqueta', parka: 'chaqueta', guantes: 'guante', manguilla: 'calentador', portabotella: 'portacaramagiola', portabidon: 'portacaramagiola', desengrasante: 'limpieza', limpiador: 'limpieza' };
+// Cómo se dice en la tienda → cómo lo escribe Bsale. Los colores se buscan solo en la variante.
+const INV_SIN = { stumpjumper: 'stumpjumper|\\bsj\\b', stumpy: 'stumpjumper|\\bsj\\b', sworks: 's-?works|\\bsw\\b', 's-works': 's-?works|\\bsw\\b', mujer: '\\bwmn|women|mujer|dama', dama: '\\bwmn|women|mujer|dama', hombre: '\\bmens?\\b|hombre', nino: '\\byth\\b|\\bkids?\\b|youth|infantil|\\bjr\\b|junior|riprock|jett|hotrock|hotwalk', carbono: 'carbon|\\bcarb\\b', aluminio: 'alloy|aluminio', electrica: '\\b(levo|kenevo|vado|como|creo|tero|turbo)\\b', impermeable: 'rain|waterproof|impermeable|neoshell', lluvia: 'rain|waterproof|impermeable|neoshell', invierno: 'winter|thermal|softshell|primaloft', lana: 'merino|\\blana\\b|wool', larga: '\\bls\\b|\\blf\\b|larg', largo: '\\bls\\b|\\blf\\b|larg|tall', corta: '\\bss\\b|\\bsf\\b|cort|short', corto: '\\bss\\b|\\bsf\\b|cort|short', ruta: '\\broad\\b|\\brd\\b|ruta|tarmac|allez|roubaix|aethos|\\brbx\\b', delantero: 'delanter|front', trasero: 'traser|\\brear\\b', bateria: 'bateria|battery', cargador: 'cargador|charger', valvula: 'valvul|valve', cable: 'cable|piola', rodamiento: 'rodamiento|bearing|\\bbrg\\b', manilla: 'manilla|lever|shifter' };
+const INV_COLOR = { negro: 'negr|blk|black|obsd', blanco: 'blanc|wht|white', rojo: 'rojo|red(?![a-z]{3})', azul: 'azul|blu|nvy|navy', verde: 'verde|grn|green|\\boak', gris: 'gris|gry|gray|grey|\\bsmk|\\bslt|\\bchar', amarillo: 'amarill|ylw|yel', naranjo: 'naranj|\\borg|orange', rosado: 'rosad|pnk|pink', morado: 'morad|prpl|purple' };
+const INV_IGUAL = { nina: 'nino', ninos: 'nino', infantil: 'nino', junior: 'nino', juvenil: 'nino', femenino: 'mujer', masculino: 'hombre', negra: 'negro', blanca: 'blanco', roja: 'rojo', amarilla: 'amarillo', naranja: 'naranjo', rosada: 'rosado', rosa: 'rosado', morada: 'morado', electrico: 'electrica', delantera: 'delantero', trasera: 'trasero' };
+function invNorm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+function invSing(w) { return w.length > 4 ? w.replace(/(on|or|al|en|ar|il|in)es$/, '$1').replace(/ces$/, 'z').replace(/s$/, '') : w; }
+function invEsc(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+function invCategoria(t) { let c = invNorm(t).trim(); if (INV_ALIAS[c]) return INV_ALIAS[c]; c = invSing(c.split(/\s+/)[0] || ''); return INV_ALIAS[c] || c; }
+// Medida → pruebas que deben calzar todas: «27.5», «aro 29», «27.5x2.6», «talla M», «700x28». Las tallas en letras se miran solo en la variante.
+function invMedida(m) {
+  const t = invNorm(m).replace(/,/g, '.').replace(/\b(aro|rodado|talla|tamano|medida|numero|pulgadas?|size)\b/g, ' ').replace(/["”″']/g, ' ');
+  return t.split(/\s*x\s*(?=\d)|\s+/).filter(Boolean).map(function (p) {
     p = p.replace(/^700c$/, '700').replace(/^29er$/, '29');
-    if (p === '27.5' || p === '650b' || p === '650') return /(^|[^0-9.,])(27[.,]5|650 ?b)(?![0-9])/;
-    if (/^\d+(\.\d+)?$/.test(p)) return new RegExp('(^|[^0-9.,])' + p.replace('.', '[.,]') + '(?![0-9]|[.,][0-9])');
-    return new RegExp('(^|[^a-z0-9])' + ex_escRe_(p) + '(?![a-z0-9])');
+    let r, letra = false;
+    if (p === '27.5' || p === '650b' || p === '650') r = /(^|[^0-9.,])(27[.,]5|650 ?b)(?![0-9])/;
+    else if (/^\d+(\.\d+)?$/.test(p)) r = new RegExp('(^|[^0-9.,])' + p.replace('.', '[.,]') + '(?![0-9]|[.,][0-9])');
+    else { r = new RegExp('(^|[^a-z0-9])' + invEsc(p) + '(?![a-z0-9])'); letra = /^(x{0,3}s|m|x{0,3}l|s[1-6])$/.test(p); }
+    return function (v) { return r.test(letra && v.variante ? invNorm(v.variante) : invNorm(v.producto + ' ' + v.variante)); };
   });
 }
-// Parte pura (sin planilla): filtra el catálogo. Devuelve { L, nota }.
-function ex_invFiltrar_(cat, q) {
-  const marca = ex_norm_(q.marca).trim(), medidas = q.medida ? ex_medidaRe_(q.medida) : [];
-  let c = ex_norm_(q.categoria).trim().split(/\s+/)[0] || ''; c = ex_singular_(c); c = EX_INV_ALIAS[c] || EX_INV_ALIAS[ex_norm_(q.categoria).trim()] || c;
-  const def = EX_INV_CAT[c], si = def ? new RegExp(def[0]) : c ? new RegExp(ex_escRe_(c)) : null, no = def && def[1] ? new RegExp(def[1]) : null;
-  const palabras = ex_norm_(q.texto).split(/[^a-z0-9.\-]+/).filter(function (w) { return w.length > 1; }).map(ex_singular_);
+// Palabra → prueba. Las cortas y los números calzan enteros («sl» no es «sla»; «4» también es «G4»).
+function invPalabra(w) {
+  w = INV_IGUAL[w] || w; if (!INV_SIN[w]) w = INV_IGUAL[invSing(w)] || invSing(w);
+  if (INV_COLOR[w]) { const c = new RegExp(INV_COLOR[w]); return function (v) { return c.test(invNorm(v.variante || v.producto)); }; }
+  const s = INV_SIN[w], r = new RegExp(s || (/^\d$/.test(w) ? '(^|[^0-9a-z.])' + w + '(?![0-9.])|\\bg(en)?[ .]?' + w + '\\b' : /^\d+(\.\d+)?$/.test(w) ? '(^|[^0-9.])' + invEsc(w) + '(?![0-9])' : w.length <= 3 ? '(^|[^a-z0-9])' + invEsc(w) + '(?![a-z])' : invEsc(w)));
+  return function (v) { return r.test(invNorm(v.producto + ' ' + v.variante)) || (w.length > 3 && invNorm(v.sku).indexOf(w) >= 0); };
+}
+// Filtra el catálogo (producto, variante, sku). Devuelve { L, nota }.
+function invFiltrar(cat, q) {
+  const marca = invNorm(q.marca).trim(), medidas = q.medida ? invMedida(q.medida) : [], c = invCategoria(q.categoria);
+  const def = INV_CAT[c], si = def ? new RegExp(def[0]) : c ? new RegExp(invEsc(c)) : null, no = def && def[1] ? new RegExp(def[1]) : null, cod = def && def[2] ? new RegExp(def[2]) : null;
+  const palabras = invNorm(q.texto).split(/[^a-z0-9.\-]+/).filter(function (w) { return w.length > 1 || /\d/.test(w); }).map(invPalabra);
   const base = cat.filter(function (v) {
-    const tx = ex_norm_(v.producto + ' ' + v.variante);
-    if (si && (!si.test(tx) || (no && no.test(tx)))) return false;
-    if (!medidas.every(function (r) { return r.test(tx); })) return false;
-    return palabras.every(function (w) { return (tx + ' ' + ex_norm_(v.sku)).indexOf(w) >= 0; });
+    const tx = invNorm(v.producto + ' ' + v.variante);
+    if (si && ((!si.test(tx) && !(cod && cod.test(v.sku))) || (no && no.test(tx)))) return false;
+    return medidas.every(function (f) { return f(v); }) && palabras.every(function (f) { return f(v); });
   });
   if (!marca) return { L: base, nota: '' };
   // Specialized: el código 12345-6789 es suyo aunque el nombre no lo diga.
-  const deMarca = function (v) { const tx = ex_norm_(v.producto + ' ' + v.variante); return tx.indexOf(marca) >= 0 || (/^specialized|^s-?works/.test(marca) && (/s-?works|\broval\b|\bspz\b|\bsbc\b/.test(tx) || /^\d{5}-\d{4}[a-z]?$/i.test(String(v.sku).trim()))); };
+  const deMarca = function (v) { const tx = invNorm(v.producto + ' ' + v.variante); return tx.indexOf(marca) >= 0 || (/^specialized|^s-?works/.test(marca) && (/s-?works|\broval\b|\bspz\b|\bsbc\b/.test(tx) || /^\d{5}-\d{4}[a-z]?$/i.test(String(v.sku).trim()))); };
   const L = base.filter(deMarca);
   if (L.length || !base.length) return { L: L, nota: '' };
   return { L: base, nota: 'OJO: ningún producto trae la marca «' + q.marca + '» en su nombre o código en Bsale; esta lista es de TODAS las marcas en esa categoría y medida. Reconoce la marca por el modelo y dilo.' };
 }
+// INVENTARIO-FIN
+function ex_invFiltrar_(cat, q) { return invFiltrar(cat, q); }
 function ex_inventario_(q) {
   if (!ex_bsaleToken_()) return 'Bsale aún no está conectado: no hay stock de la tienda disponible.';
   if (!q || !(q.marca || q.categoria || q.medida || q.texto)) return 'Indica al menos marca, categoría, medida o texto.';
-  const F = ex_invFiltrar_(ex_bsaleCatalogo_(), q), st = {}; let act = null;
+  const F = ex_invFiltrar_(ex_bsaleCatalogo_(), q), st = {}, precio = {}; let act = null;
   const sh = SpreadsheetApp.getActive().getSheetByName(EX_HOJA_BSTOCK);
-  if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues().forEach(function (r) { st[String(r[0])] = +r[1] || 0; if (r[2] instanceof Date && (!act || r[2] > act)) act = r[2]; });
+  if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 6).getValues().forEach(function (r) { st[String(r[0])] = +r[1] || 0; if (+r[5] > 0) precio[String(r[0])] = +r[5]; if (r[2] instanceof Date && (!act || r[2] > act)) act = r[2]; });
   if (!F.L.length) return 'Sin productos en el catálogo de Bsale para ese filtro (' + [q.categoria, q.marca, q.medida, q.texto].filter(Boolean).join(' · ') + '). Prueba con menos filtros o con el nombre del modelo.';
-  let con = act ? F.L.filter(function (v) { return st[v.id] > 0; }) : F.L.slice(0, 40), vivo = false; const precio = {};
+  let con = act ? F.L.filter(function (v) { return st[v.id] > 0; }) : F.L.slice(0, 40), vivo = false;
   // Hasta 40 variantes se confirma en vivo (stock y precio al minuto); si son más, se usa la copia de Bsale.
-  if (con.length && con.length <= 40) { try { ex_bsaleStock_(con).forEach(function (s) { st[s.id] = s.total; precio[s.id] = s.precio; }); con = con.filter(function (v) { return st[v.id] > 0; }); vivo = true; } catch (e) {} }
+  if (con.length && con.length <= 40) { try { ex_bsaleStock_(con).forEach(function (s) { if (s.fallo) return; st[s.id] = s.total; if (s.precio) precio[s.id] = s.precio; }); con = con.filter(function (v) { return st[v.id] > 0; }); vivo = true; } catch (e) {} }
   const P = {}; let tot = 0;
   con.forEach(function (v) { const g = P[v.prod] = P[v.prod] || { n: v.producto, u: 0, v: [], p: precio[v.id] }; g.u += st[v.id]; tot += st[v.id]; g.v.push((v.variante || 'única') + ': ' + st[v.id]); });
   const L = Object.keys(P).map(function (k) { return P[k]; }).sort(function (a, b) { return b.u - a.u; });

@@ -735,3 +735,11 @@ La invitación («¡10 años no pasan en vano…», BL Awards) y las respuestas 
 - Hoja **Registro semanal**: una fila por semana. En juego y Al día son la foto que la app guarda una vez al día (queda la última de cada semana).
 - **Qué pasó después**: compraron, volvieron a hablar, se perdieron o siguen sin contacto, con la lista de estos últimos.
 - Perdidos se cuenta el día en que se marcó, así que una limpieza de negocios antiguos infla esa semana. Los archivados no cuentan.
+
+## v122 · Inventario al instante (script nivel 68)
+- La hoja **Bsale stock** suma la columna **Precio** (venta con IVA, lista principal). Se llena la primera vez que la app pide la copia y después cada 6 horas. Si Bsale no entrega precios, se conservan los anteriores.
+- `op=inventario` (Admin y Piso) entrega catálogo, stock y precio; la app lo guarda en IndexedDB (unos 80 KB comprimidos) y pregunta cada media hora de uso solo si cambió algo. Sin costos ni márgenes.
+- El Cerebro responde en el equipo, sin IA, las preguntas simples de stock, talla o precio (`invEntender` → `invResponder`). Si aparece una palabra que no está en el catálogo, una negación, dos tallas o algo de análisis, responde la IA como siempre. Botón **Preguntar al Cerebro** en cada respuesta.
+- Después confirma en vivo hasta 40 variantes (`op=bsale` con `ids`) y corrige el dato. Siempre dice la hora y si quedó confirmado, confirmado en parte o sin confirmar.
+- El bloque `INVENTARIO-INICIO … FIN` (categorías, sinónimos, medidas) es idéntico en `index.html` y `Extras.gs`: se cambia en los dos y `tools/revisar.py` lo comprueba. Ahora reconoce *hlmt* como casco y las bicicletas por su código `9xxxx-xxxx`.
+- Bsale sigue siendo solo de lectura.
