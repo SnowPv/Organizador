@@ -75,7 +75,8 @@ export default {
     const res = await Promise.race([envio, new Promise(r => setTimeout(() => r('lento'), 15000))]);
     if (res === false) return new Response('la planilla no aceptó el aviso; reintentar', { status: 503 });
     return new Response('ok', { status: 200 });
-  }
+  },
+  async scheduled(ev, env, ctx) { ctx.waitUntil(copiaTurno(env)); }   // copia de la planilla en D1
 };
 
 async function probar(env) {
@@ -367,4 +368,90 @@ async function msgNuevos(env, ctx, b, k, url, resp) {
     ctx.waitUntil(msgReintentar(env));
     return resp(JSON.stringify({ ok: true, hasta: L.length ? L[L.length - 1].llego : desde, m: L.map(({ llego, ...m }) => m) }));
   } catch (e) { console.log('D1 nuevos: ' + e.message); return no('D1: ' + e.message); }
+}
+
+/* ---------- Copia completa de la planilla (etapa 4: Cloudflare como base de datos) ----------
+ * Un reloj (Cron, cada 5 minutos) pide la planilla de a bloques de 200 filas y la guarda en D1:
+ *   base_filas (hoja, fila, d = la fila como JSON) · base_bloques (huella, filas y letras de cada bloque) · base_hojas (avance) · base_estado.
+ * - Solo LEE la planilla. La primera vuelta copia todo; después, una revisión cada madrugada trae solo lo que cambió.
+ * - Al terminar cada vuelta se compara lo guardado con lo que contó la planilla (filas y letras). Si una hoja no calza, se copia de nuevo.
+ * - Plan gratis: se detiene al llegar a COPIA_TOPE filas escritas en el día y sigue al otro; así siempre queda cupo para los WhatsApp.
+ * - La base trabaja el JSON directamente: este código casi no gasta proceso (el plan gratis da 10 ms por visita).
+ * - Una hoja que desaparece de la planilla no se borra aquí: queda marcada con su fecha de baja.
+ */
+const COPIA_TOPE = 80000, COPIA_PEDIDOS = 4, COPIA_BLOQUE = 200;
+async function copiaPedir(env, llave, x) {
+  const r = await fetch(env.APPS_SCRIPT_URL, { method: 'POST', redirect: 'follow', body: JSON.stringify(Object.assign({ token: env.APP_TOKEN, action: 'extra', op: 'copiaBase', llave }, x)) });
+  const t = await r.text(), i = t.indexOf(',"filas":[');
+  let j; try { j = JSON.parse(i > 0 ? t.slice(0, i) + '}' : t); } catch (e) { throw new Error('respuesta inválida de la planilla'); }
+  if (!j.ok) { const e = new Error(String(j.error || 'la planilla no respondió').slice(0, 200)); e.sinHoja = !!j.sinHoja; throw e; }
+  return { j, t };
+}
+async function copiaTurno(env, ahora = Date.now()) {
+  if (!env.DB || !env.APPS_SCRIPT_URL) return;
+  const D = env.DB, q = (sql, ...v) => D.prepare(sql).bind(...v), poner = (k, v) => q('INSERT OR REPLACE INTO base_estado (k, v) VALUES (?, ?)', k, String(v));
+  let gasto = 0, E = {};
+  const correr = async L => { const r = await D.batch(L); for (const x of r) gasto += (x.meta && x.meta.rows_written) || 0; return r; };
+  const dia = new Date(ahora).toISOString().slice(0, 10);
+  try {
+    await D.batch([
+      D.prepare('CREATE TABLE IF NOT EXISTS base_estado (k TEXT PRIMARY KEY, v TEXT) WITHOUT ROWID'),
+      D.prepare('CREATE TABLE IF NOT EXISTS base_hojas (n TEXT PRIMARY KEY, orden INTEGER, f INTEGER, c INTEGER, b INTEGER DEFAULT 0, off INTEGER DEFAULT 0, hp TEXT DEFAULT \'\', lista INTEGER DEFAULT 0, t INTEGER, baja INTEGER) WITHOUT ROWID'),
+      D.prepare('CREATE TABLE IF NOT EXISTS base_bloques (hoja TEXT, b INTEGER, h TEXT, n INTEGER, l INTEGER, t INTEGER, PRIMARY KEY (hoja, b)) WITHOUT ROWID'),
+      D.prepare('CREATE TABLE IF NOT EXISTS base_filas (hoja TEXT, fila INTEGER, d TEXT, PRIMARY KEY (hoja, fila)) WITHOUT ROWID')
+    ]);
+    for (const x of (await D.prepare('SELECT k, v FROM base_estado').all()).results || []) E[x.k] = x.v;
+    if (!E.llave) { E.llave = b64u(crypto.getRandomValues(new Uint8Array(36))); await poner('llave', E.llave).run(); }
+    gasto = E.dia === dia ? +E.gasto || 0 : 0;
+    if (gasto >= COPIA_TOPE || +E.turno > ahora) return;
+    const enCurso = E.curso === '1', hora = +new Intl.DateTimeFormat('en-US', { timeZone: 'America/Santiago', hour: 'numeric', hourCycle: 'h23' }).format(ahora);
+    if (!enCurso && E.fin && !(hora >= 2 && hora < 7 && ahora - E.fin > 18 * 36e5)) return;   // ya está completa: se revisa de madrugada
+    await poner('turno', ahora + 240000).run();   // que dos vueltas no se pisen
+    if (!enCurso) {
+      const { j } = await copiaPedir(env, E.llave, { paso: 'indice' });
+      if (!Array.isArray(j.hojas) || !j.hojas.length) throw new Error('la planilla no entregó sus hojas');
+      const H = JSON.stringify(j.hojas);
+      await correr([
+        q("INSERT INTO base_hojas (n, orden, f, c, b, off, hp, lista, t) SELECT json_extract(value,'$.n'), key, json_extract(value,'$.f'), json_extract(value,'$.c'), 0, 0, '', 0, ?2 FROM json_each(?1) WHERE true ON CONFLICT(n) DO UPDATE SET orden = excluded.orden, f = excluded.f, c = excluded.c, b = 0, off = 0, hp = '', lista = 0, baja = NULL", H, ahora),
+        q("UPDATE base_hojas SET lista = 1, baja = coalesce(baja, ?2) WHERE n NOT IN (SELECT json_extract(value,'$.n') FROM json_each(?1))", H, ahora),
+        poner('curso', 1), poner('inicio', ahora), poner('repetida', 0)
+      ]);
+    }
+    for (let i = 0; i < COPIA_PEDIDOS && gasto < COPIA_TOPE; i++) {
+      const s = await D.prepare('SELECT n, b, off, hp FROM base_hojas WHERE lista = 0 ORDER BY orden LIMIT 1').first();
+      if (!s) { await copiaRevisar(env, ahora, correr, q, poner, +E.repetida || 0); break; }
+      const con = await q('SELECT b, h FROM base_bloques WHERE hoja = ? AND b >= ? AND b < ?', s.n, s.b, s.b + 10).all(), h = {};
+      for (const x of con.results || []) h[x.b] = x.h;
+      let R; try { R = await copiaPedir(env, E.llave, { paso: 'bloques', hoja: s.n, b: s.b, off: s.off, hp: s.hp, h }); }
+      catch (e) { if (!e.sinHoja) throw e; await correr([q('UPDATE base_hojas SET lista = 1, baja = ? WHERE n = ?', ahora, s.n)]); continue; }
+      const { j, t } = R, M = JSON.stringify(j.m || []), L = [];
+      if ((j.m || []).length) L.push(
+        q("DELETE FROM base_filas WHERE hoja = ?1 AND fila BETWEEN ?4 AND ?5 AND EXISTS (SELECT 1 FROM json_each(?3) z WHERE fila BETWEEN json_extract(z.value,'$.d') AND json_extract(z.value,'$.a')) AND fila NOT IN (SELECT json_extract(value,'$[0]') FROM json_each(?2,'$.filas'))", s.n, t, M, j.m[0].d, j.m[j.m.length - 1].a),
+        q("INSERT INTO base_filas (hoja, fila, d) SELECT ?1, json_extract(value,'$[0]'), json_extract(value,'$[1]') FROM json_each(?2,'$.filas') WHERE true ON CONFLICT(hoja, fila) DO UPDATE SET d = excluded.d WHERE d <> excluded.d", s.n, t),
+        q("INSERT OR REPLACE INTO base_bloques (hoja, b, h, n, l, t) SELECT ?1, json_extract(value,'$.b'), json_extract(value,'$.h'), json_extract(value,'$.n'), json_extract(value,'$.l'), ?3 FROM json_each(?2) WHERE json_extract(value,'$.fin') = 1", s.n, M, ahora));
+      if (j.sig < 0) L.push(
+        q('DELETE FROM base_filas WHERE hoja = ? AND fila > ?', s.n, j.f),
+        q('DELETE FROM base_bloques WHERE hoja = ? AND b >= ?', s.n, Math.ceil(j.f / COPIA_BLOQUE)),
+        q("UPDATE base_hojas SET lista = 1, b = 0, off = 0, hp = '', f = ?, c = ?, t = ? WHERE n = ?", j.f, j.c, ahora, s.n));
+      else L.push(q('UPDATE base_hojas SET b = ?, off = ?, hp = ?, f = ?, c = ? WHERE n = ?', j.sig, j.off || 0, j.hp || '', j.f, j.c, s.n));
+      await correr(L);
+    }
+    await D.batch([poner('dia', dia), poner('gasto', gasto), poner('turno', 0), poner('error', '')]);
+  } catch (e) {
+    console.log('Copia de la planilla: ' + e.message);
+    try { await D.batch([poner('dia', dia), poner('gasto', gasto), poner('turno', 0), poner('error', new Date(ahora).toISOString() + ' ' + String(e.message).slice(0, 300))]); } catch (x) {}
+  }
+}
+// Compara lo guardado con lo que contó la planilla en cada bloque. Las hojas que no calzan se copian enteras otra vez (hasta 2 veces por vuelta).
+async function copiaRevisar(env, ahora, correr, q, poner, repetida) {
+  const r = await env.DB.prepare('SELECT h.n, coalesce(p.n, 0) pn, coalesce(p.l, 0) pl, coalesce(d.n, 0) dn, coalesce(d.l, 0) dl FROM base_hojas h LEFT JOIN (SELECT hoja, sum(n) n, sum(l) l FROM base_bloques GROUP BY hoja) p ON p.hoja = h.n LEFT JOIN (SELECT hoja, count(*) n, sum(length(d)) l FROM base_filas GROUP BY hoja) d ON d.hoja = h.n WHERE h.baja IS NULL').all();
+  const H = r.results || [], malas = H.filter(x => x.pn !== x.dn || x.pl !== x.dl);
+  const informe = JSON.stringify({ t: ahora, hojas: H.length, filas: H.reduce((a, x) => a + x.dn, 0), malas: malas.map(x => x.n) });
+  const L = [poner('informe', informe)];
+  if (malas.length && repetida < 2) {
+    L.push(poner('repetida', repetida + 1));
+    const M = JSON.stringify(malas.map(x => x.n));
+    L.push(q('DELETE FROM base_bloques WHERE hoja IN (SELECT value FROM json_each(?))', M), q("UPDATE base_hojas SET lista = 0, b = 0, off = 0, hp = '' WHERE n IN (SELECT value FROM json_each(?))", M));
+  } else L.push(poner('curso', 0), poner('fin', ahora));
+  await correr(L);
 }

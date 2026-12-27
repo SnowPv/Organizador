@@ -745,3 +745,12 @@ La invitación («¡10 años no pasan en vano…», BL Awards) y las respuestas 
 - El bloque `INVENTARIO-INICIO … FIN` (categorías, sinónimos, medidas) es idéntico en `index.html` y `Extras.gs`: se cambia en los dos y `tools/revisar.py` lo comprueba. Ahora reconoce *hlmt* como casco y las bicicletas por su código `9xxxx-xxxx`.
 - Bsale sigue siendo solo de lectura.
 - **v123:** la copia se lee apenas abre la app (antes esperaba a que cargara la planilla, y una pregunta hecha en ese rato se iba a la IA). Si el equipo aún no tiene la copia, una pregunta de stock espera su llegada hasta 30 segundos y solo después pasa a la IA.
+
+## v125 · Copia completa en Cloudflare (script nivel 69, puente etapa 4)
+- **Decisión**: la base de datos pasa entera a Cloudflare D1 (cuenta de la tienda, plan gratis) y la planilla queda como archivo histórico. Gmail y Calendar solo se leen. El Panel de Control vive en otra cuenta y solo leerá del Organizador.
+- **Etapa 1 (esta)**: el puente tiene un reloj cada 5 min (`scheduled` → `copiaTurno`). Pide la planilla por `op=copiaBase` en bloques de 200 filas y la guarda en `base_filas` (hoja, fila, fila como JSON), con control en `base_bloques`, avance en `base_hojas` y resumen en `base_estado` (`informe`, `error`, `gasto`).
+- Solo lee la planilla. Tope de 80.000 filas escritas al día (el plan gratis da 100.000). Completa la primera copia, revisa cambios una vez al día entre 2:00 y 7:00.
+- Al cerrar cada vuelta compara filas y letras por hoja; lo que no calza se copia de nuevo.
+- **Seguridad**: el script guarda la huella de la llave del puente la primera vez (`EX_COPIA_LLAVE`) y solo responde a esa. Para emparejar de nuevo: borrar esa propiedad.
+- No copia las Propiedades del script (ajustes y claves).
+- **Etapa 2 (pendiente)**: tareas, clientes y negocios leen y escriben en D1. Necesita `WebApp.gs` sin claves. **Etapa 3**: chats, stock y Cerebro. **Etapa 4**: se apaga la planilla.

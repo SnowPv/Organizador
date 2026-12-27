@@ -15,8 +15,8 @@
  * Para actualizar este archivo más adelante: reemplaza todo su contenido y repite los dos pasos anteriores.
  */
 
-const EX_VERSION = '2026-12-22';
-const EX_NIVEL = 68;      // la app lo usa para saber qué funciones tiene este script
+const EX_VERSION = '2026-12-27';
+const EX_NIVEL = 69;      // la app lo usa para saber qué funciones tiene este script
 const EX_HOJA = 'Tareas';
 const EX_PRIMERA = 4;
 const EX_ULTIMA = 400;
@@ -186,6 +186,7 @@ function app_extra_(p) {
   if (p.op === 'login') return ex_login_(p);
   if (p.op === 'usuariosEstado') return ex_usuariosEstado_();
   if (p.op === 'whatsapp') { EX_ROL = 'admin'; return ex_ruta_(p); }   // aviso de WhatsApp (viene del servicio de mensajes, no de una persona)
+  if (p.op === 'copiaBase') return ex_copiaBase_(p);   // la pide solo el puente de Cloudflare, con su propia llave
   const u = ex_usuarios_();
   EX_ROL = 'admin';
   if (u) {
@@ -6192,6 +6193,49 @@ function ex_tareaAgente() {
   ex_rondaAgente_(); ex_rondaPerfiles_();
   try { ex_describirFotos_(90000); } catch (e) { console.log('Fotos IA: ' + e.message); }
   ex_pushEnviar_();
+}
+
+/* ---------- Copia completa a Cloudflare (nivel 69) ----------
+   El puente pide las hojas de a bloques de 200 filas y las guarda en su base D1. Aquí solo se LEE: no cambia nada de la planilla.
+   Seguridad: el link y la clave de la app no bastan. La primera vez que el puente llama, el script guarda la huella de su llave
+   (EX_COPIA_LLAVE) y desde ahí solo responde a esa llave. Para emparejar de nuevo, borra esa propiedad. */
+const EX_COPIA_BLOQUE = 200, EX_COPIA_LETRAS = 350000;
+function ex_md5_(s) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, s, Utilities.Charset.UTF_8)); }
+function ex_copiaBase_(p) {
+  try { LockService.getScriptLock().releaseLock(); } catch (e) {}   // es solo lectura: la app no tiene que esperar
+  const pr = PropertiesService.getScriptProperties(), llave = String(p.llave || ''), g = pr.getProperty('EX_COPIA_LLAVE');
+  if (llave.length < 40) return { ok: false, error: 'llave inválida' };
+  const h = ex_hashClave_(llave, 'copia');
+  if (!g) pr.setProperty('EX_COPIA_LLAVE', h);
+  else if (!ex_igualSeguro_(g, h)) return { ok: false, error: 'llave inválida' };
+  const ss = SpreadsheetApp.getActive();
+  if (p.paso === 'indice') return { ok: true, hojas: ss.getSheets().map(function (x) { return { n: x.getName(), f: x.getLastRow(), c: x.getLastColumn() }; }) };
+  const sh = ss.getSheetByName(String(p.hoja || '')); if (!sh) return { ok: false, error: 'hoja no encontrada', sinHoja: true };
+  const T = EX_COPIA_BLOQUE, f = sh.getLastRow(), c = sh.getLastColumn(), ini = Math.max(0, +p.b || 0), conocidos = p.h || {};
+  const n = Math.min(f - ini * T, T * 10), m = [], filas = [];
+  let b = ini, off = Math.max(0, +p.off || 0), letras = 0;
+  if (n > 0 && c > 0) {
+    const V = sh.getRange(ini * T + 1, 1, n, c).getValues();
+    for (; (b - ini) * T < n; b++, off = 0) {
+      const L = [], base = b * T;
+      for (let i = 0; i < T && base - ini * T + i < n; i++) {
+        const x = V[base - ini * T + i]; let u = x.length;
+        while (u > 0 && (x[u - 1] === '' || x[u - 1] == null)) u--;
+        if (u && x.some(function (v) { return v !== '' && v != null && v !== false; })) L.push([base + i + 1, JSON.stringify(x.slice(0, u))]);
+      }
+      const hb = ex_md5_(L.map(function (y) { return y[0] + y[1]; }).join('\n'));
+      if (conocidos[b] === hb) continue;
+      if (off && hb !== p.hp) off = 0;   // el bloque cambió a medio enviar: parte de nuevo
+      if (letras > EX_COPIA_LETRAS) break;
+      let l = 0; L.forEach(function (y) { l += y[1].length - (y[1].match(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g) || []).length; });
+      let k = off; while (k < L.length && (letras <= EX_COPIA_LETRAS || k === off)) { filas.push(L[k]); letras += L[k][1].length; k++; }
+      const fin = k >= L.length;
+      m.push({ b: b, h: hb, n: L.length, l: l, d: off ? L[off][0] : base + 1, a: fin ? base + T : L[k][0] - 1, fin: fin ? 1 : 0 });
+      if (!fin) { off = k; break; }
+    }
+  }
+  const ult = m[m.length - 1], corte = !!ult && !ult.fin;
+  return { ok: true, f: f, c: c, sig: !corte && b * T >= f ? -1 : b, off: corte ? off : 0, hp: corte ? ult.h : '', m: m, filas: filas };   // «filas» va al final: el puente lee solo el comienzo
 }
 
 /* ---------- Registro semanal de clientes potenciales (nivel 67) ----------
