@@ -1,0 +1,17 @@
+{
+  // Motor del Organizador Blackline. Cloudflare lo publica solo cada vez que cambia el código en GitHub.
+  "name": "organizador-motor",
+  "main": "motor.js",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,          // sin dirección pública
+  "preview_urls": false,
+  "keep_vars": true,
+  "build": { "command": "node construir.mjs" },
+  "durable_objects": { "bindings": [ { "name": "MOTOR", "class_name": "Motor" }, { "name": "SALIDA", "class_name": "Salida" } ] },
+  "migrations": [ { "tag": "v1", "new_sqlite_classes": ["Motor", "Salida"] } ],
+  "d1_databases": [ { "binding": "DB", "database_name": "organizador", "database_id": "9a72a8a5-b41d-4d77-aa4c-50019b9c54ea" } ],
+  "vars": { "SOMBRA": "1" },     // 1 = en prueba: no sale a internet ni corre tareas solas
+  "triggers": { "crons": ["* * * * *"] },
+  "observability": { "enabled": true }
+}
