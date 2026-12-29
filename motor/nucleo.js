@@ -17,6 +17,7 @@ export class Nucleo {
     q.exec('CREATE TABLE IF NOT EXISTS props (k TEXT PRIMARY KEY, v TEXT, env TEXT) WITHOUT ROWID');
     q.exec('CREATE TABLE IF NOT EXISTS memoria (k TEXT PRIMARY KEY, v TEXT, exp INTEGER) WITHOUT ROWID');
     q.exec('CREATE TABLE IF NOT EXISTS relojes (id INTEGER PRIMARY KEY AUTOINCREMENT, fn TEXT, cada INTEGER, prox INTEGER, ult INTEGER, dur INTEGER, error TEXT)');
+    q.exec('CREATE TABLE IF NOT EXISTS hechas (uid TEXT PRIMARY KEY, r TEXT, t INTEGER) WITHOUT ROWID'); this.enCurso = new Map();
     this.libro = new Libro(q, this.tz); this.candados = new Candados(); this.n = 0; this.activas = 0;
     this.P = new Map(q.exec('SELECT k, v, env FROM props').toArray().map(x => [x.k, x])); this.M = new Map();
     this.propiedades = this._propiedades(); this.memoria = this._memoria(); this.relojes = this._relojes();
@@ -50,7 +51,16 @@ export class Nucleo {
     try { return await ejecucion.run(e, async () => { try { return await f(); } finally { if (e.eventos.size) await this.conector('eventosCambiar', { L: [...e.eventos.values()] }); } }); }
     finally { try { this.libro.guardar(); } finally { this.candados.soltarTodo(e); this.activas--; if (!this.activas) this.libro.aliviar(); } }
   }
-  async consulta(cuerpo) { const r = await this.correr('consulta', () => APP.doPost({ postData: { contents: cuerpo }, parameter: {} })); return r.texto; }
+  // Si la app reenvía un cambio (se cortó internet y no supo si llegó), trae el mismo «uid»: se devuelve la respuesta anterior sin repetirlo.
+  async consulta(cuerpo) {
+    let uid = ''; if (cuerpo.includes('"uid"')) try { uid = String(JSON.parse(cuerpo).uid || '').slice(0, 60); } catch (e) {}
+    if (!uid) return this._consulta(cuerpo);
+    if (this.enCurso.has(uid)) return this.enCurso.get(uid);
+    const x = this.sql.exec('SELECT r FROM hechas WHERE uid = ?', uid).toArray()[0]; if (x) return x.r;
+    const pr = this._consulta(cuerpo).then(r => { if (r.startsWith('{"ok":true')) this.sql.exec('INSERT OR REPLACE INTO hechas (uid, r, t) VALUES (?, ?, ?)', uid, r.length < 200000 ? r : '{"ok":true}', this.ahora()); return r; }).finally(() => this.enCurso.delete(uid));
+    this.enCurso.set(uid, pr); return pr;
+  }
+  async _consulta(cuerpo) { const r = await this.correr('consulta', () => APP.doPost({ postData: { contents: cuerpo }, parameter: {} })); return r.texto; }
   async salir(e, url, init) {
     if (this.sombra) throw new Error('Motor en prueba: sin salida a internet.');
     this.libro.guardar();   // antes de esperar a otro servidor, lo hecho queda guardado
@@ -65,7 +75,7 @@ export class Nucleo {
       try { await this.correr(r.fn, () => APP[r.fn]()); } catch (x) { err = String(x && x.message || x).slice(0, 500); console.log('Reloj ' + r.fn + ': ' + err); }
       if (r.cada) this.sql.exec('UPDATE relojes SET ult = ?, dur = ?, error = ? WHERE id = ?', a, this.ahora() - a, err, r.id);
     }
-    this.sql.exec('DELETE FROM memoria WHERE exp <= ?', t); this.despertar();
+    this.sql.exec('DELETE FROM memoria WHERE exp <= ?', t); this.sql.exec('DELETE FROM hechas WHERE t < ?', t - 7 * 864e5); this.despertar();
   }
   // Carga una hoja completa desde la copia: filas = [[número de fila, [valores]], …] en orden, por tandas.
   cargar(hoja, filas, primera) {

@@ -189,7 +189,7 @@ function app_extra_(p) {
   if (p.op === 'whatsapp') { EX_ROL = 'admin'; return ex_ruta_(p); }   // aviso de WhatsApp (viene del servicio de mensajes, no de una persona)
   if (p.op === 'copiaBase') return ex_copiaBase_(p);   // la pide solo el puente de Cloudflare, con su propia llave
   if (p.op === 'googleOp') return ex_googleOp_(p);   // ídem: Gmail, Calendar y Drive para el motor de Cloudflare
-  if (PropertiesService.getScriptProperties().getProperty('EX_MUDADO')) return { ok: false, mudado: true, error: 'El organizador ya funciona en Cloudflare: cierra la app y vuelve a abrirla.' };
+  if (PropertiesService.getScriptProperties().getProperty('EX_MUDADO')) return { ok: false, mudado: true, puente: PropertiesService.getScriptProperties().getProperty('EX_PUENTE_APP') || '', error: 'El organizador ya funciona en Cloudflare: cierra la app y vuelve a abrirla.' };
   const u = ex_usuarios_();
   EX_ROL = 'admin';
   if (u) {
@@ -6511,7 +6511,7 @@ function int_correos_(tz) {
 /* ---------- Conector para el motor de Cloudflare (nivel 70) ----------
    Gmail, Calendar y Drive siguen en Google: el motor los pide por aquí. Usa la misma llave que la copia (EX_COPIA_LLAVE).
    «mudar» deja quieto este script (sin tareas automáticas ni cambios en la planilla) cuando el motor toma el mando, y «volver» lo reactiva. */
-const EX_SECRETAS = /KEY|TOKEN|SECRET|CANVA_(ACCESS|REFRESH|CLIENT)|CLAVE|LLAVE|EX_MUDADO/i;
+const EX_SECRETAS = /KEY|TOKEN|SECRET|CANVA_(ACCESS|REFRESH|CLIENT)|CLAVE|LLAVE|EX_MUDADO|EX_PUENTE_APP/i;
 function ex_googleOp_(p) {
   try { LockService.getScriptLock().releaseLock(); } catch (e) {}
   const pr = PropertiesService.getScriptProperties(), llave = String(p.llave || ''), g = pr.getProperty('EX_COPIA_LLAVE');
@@ -6571,8 +6571,10 @@ function ex_googleOp_(p) {
       return { ok: true, nombre: ss.getName(), hojas: ss.getSheets().slice(0, 6).map(function (h) { const f = h.getLastRow(), c = h.getLastColumn(), n = Math.min(f, 3000), m = Math.min(c, 30); return { n: h.getName(), f: f, c: c, v: n && m ? h.getRange(1, 1, n, m).getDisplayValues() : [] }; }) };
     }
     case 'propiedades': { const T = pr.getProperties(), o = {}, claves = []; Object.keys(T).forEach(function (k) { if (EX_SECRETAS.test(k) && k !== 'EX_USUARIOS') claves.push(k); else o[k] = T[k]; }); return { ok: true, props: o, claves: claves }; }   // de las claves solo va el nombre
-    case 'mudar': pr.setProperty('EX_MUDADO', new Date().toISOString()); return { ok: true, relojes: ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction(); }) };
-    case 'volver': pr.deleteProperty('EX_MUDADO'); return { ok: true };
+    case 'mudar': pr.setProperty('EX_MUDADO', new Date().toISOString()); if (d.puente) pr.setProperty('EX_PUENTE_APP', String(d.puente)); return { ok: true, relojes: ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction(); }) };
+    // Con la hoja Tareas renombrada, un equipo que siga con la app antigua ve un error en vez de guardar tareas donde nadie las verá.
+    case 'archivar': { const h = SpreadsheetApp.getActive().getSheetByName('Tareas'); if (h) h.setName('Tareas (archivo)'); return { ok: true }; }
+    case 'volver': { pr.deleteProperty('EX_MUDADO'); const h = SpreadsheetApp.getActive().getSheetByName('Tareas (archivo)'); if (h) h.setName('Tareas'); return { ok: true }; }
     default: return { ok: false, error: 'operación desconocida: ' + p.que };
   }
 }

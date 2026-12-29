@@ -19,6 +19,48 @@
  * Con Dualhook (coexistencia) Meta envía los avisos directo a este puente, en su formato estándar,
  * firmados con la app de Dualhook (por eso no se usa APP_SECRET): la seguridad es la clave secreta del link.
  */
+import { WorkerEntrypoint } from 'cloudflare:workers';
+
+/* ---------- Quién responde: la planilla de Google o el motor de Cloudflare ----------
+ * El Worker «organizador-motor» (carpeta motor/) hace lo mismo que Apps Script, pero con la base en Cloudflare. No tiene dirección
+ * pública: solo se llega por aquí, después de revisar la clave. Cuando termina la mudanza, el motor anota modo = motor en base_estado.
+ */
+let modoVisto = { v: '', t: 0 };
+async function manda(env) {
+  if (!env.MOTOR || !env.DB) return false;
+  if (Date.now() - modoVisto.t > (modoVisto.v === 'mudando' ? 3000 : 20000)) {
+    try { const f = await env.DB.prepare("SELECT v FROM base_estado WHERE k = 'modo'").first(); modoVisto = { v: (f && f.v) || 'google', t: Date.now() }; }
+    catch (e) { if (!modoVisto.v) throw e; }   // sin D1 por un momento: sigue con lo último que se supo
+  }
+  if (modoVisto.v === 'mudando') throw new Error('mudanza en curso: vuelve a intentar en unos minutos');   // nadie cambia nada mientras se copia
+  return modoVisto.v === 'motor';
+}
+function mismaClave(a, b) { a = String(a || ''); b = String(b || ''); if (!b || a.length !== b.length) return false; let d = 0; for (let i = 0; i < b.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
+// Envía una consulta (objeto con su clave) a quien corresponda y devuelve el texto de la respuesta.
+async function preguntar(env, b, cuerpo) {
+  if (await manda(env)) {
+    if (!b || !mismaClave(b.token, env.APP_TOKEN)) return JSON.stringify({ ok: false, error: 'auth' });
+    return env.MOTOR.consulta(JSON.stringify(Object.assign({}, b, { token: undefined })));
+  }
+  const r = await fetch(env.APPS_SCRIPT_URL, { method: 'POST', redirect: 'follow', body: cuerpo || JSON.stringify(b) });
+  return r.text();
+}
+/* Lo que el motor necesita de Google (Gmail, Calendar, Drive y la mudanza). Solo lo puede llamar otro Worker de esta cuenta. */
+export class Google extends WorkerEntrypoint {
+  async pedir(que, d) {
+    const { env } = this, f = await env.DB.prepare("SELECT v FROM base_estado WHERE k = 'llave'").first();
+    const r = await fetch(env.APPS_SCRIPT_URL, { method: 'POST', redirect: 'follow', body: JSON.stringify({ token: env.APP_TOKEN, action: 'extra', op: 'googleOp', que, d, llave: f && f.v }) });
+    return r.text();
+  }
+  // Avanza la copia de la planilla sin esperar la madrugada. «nueva» = empezar una vuelta. El motor la llama hasta que termina.
+  async copiar(nueva) {
+    const D = this.env.DB;
+    if (nueva) await D.prepare("DELETE FROM base_estado WHERE k IN ('fin', 'turno', 'informe')").run();
+    await copiaTurno(this.env, Date.now(), true);
+    const E = {}; for (const x of (await D.prepare("SELECT k, v FROM base_estado WHERE k IN ('curso', 'fin', 'error', 'informe', 'gasto', 'turno')").all()).results) E[x.k] = x.v;
+    return E;
+  }
+}
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
@@ -38,7 +80,7 @@ export default {
         const txt = env.URL_KEY && !url.pathname.split('/').includes(env.URL_KEY)
           ? '✗ La clave al final del link no coincide con la variable URL_KEY de Cloudflare (revisa mayúsculas y espacios).'
           : await probar(env);
-        return new Response('Prueba del puente (versión 2026-12-22)\n\n' + txt, { status: 200, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+        return new Response('Prueba del puente (versión 2026-12-29)\n\n' + txt, { status: 200, headers: { 'content-type': 'text/plain; charset=utf-8' } });
       }
       return new Response('Organizador BlackLine: puente de WhatsApp activo ✓', { status: 200 });
     }
@@ -84,8 +126,7 @@ async function probar(env) {
   if (faltan.length) return '✗ Faltan variables en Cloudflare: ' + faltan.join(', ');
   if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(env.APPS_SCRIPT_URL)) return '✗ APPS_SCRIPT_URL no parece un link /exec de Apps Script.';
   try {
-    const r = await fetch(env.APPS_SCRIPT_URL, { method: 'POST', redirect: 'follow', body: JSON.stringify({ token: env.APP_TOKEN, action: 'extra', op: 'whatsapp', payload: {} }) });
-    const txt = await r.text();
+    const txt = await preguntar(env, { token: env.APP_TOKEN, action: 'extra', op: 'whatsapp', payload: {} });
     if (txt.includes('"ok":true')) return '✓ Todo bien: el puente llega a tu planilla. Ahora escribe a la tienda desde otro teléfono y revisa la app.';
     if (/token|clave|auth|autoriz/i.test(txt)) return '✗ La planilla rechazó la clave: revisa APP_TOKEN (debe ser la misma clave de la app).';
     if (/op desconocida|unknown/i.test(txt)) return '✗ El script no reconoce WhatsApp: actualiza Extras.gs y crea una Nueva versión de la implementación.';
@@ -96,11 +137,9 @@ async function probar(env) {
 }
 
 async function reenviar(env, payload) {
-  const cuerpo = JSON.stringify({ token: env.APP_TOKEN, action: 'extra', op: 'whatsapp', payload });
   for (let intento = 0; intento < 2; intento++) {
     try {
-      const r = await fetch(env.APPS_SCRIPT_URL, { method: 'POST', body: cuerpo, redirect: 'follow' });
-      const txt = await r.text();
+      const txt = await preguntar(env, { token: env.APP_TOKEN, action: 'extra', op: 'whatsapp', payload });
       if (txt.includes('"ok":true')) return true;
       console.log('Apps Script respondió:', txt.slice(0, 300));
     } catch (e) {
@@ -160,7 +199,7 @@ async function rutasExtra(req, env, ctx, url) {
   if (req.method !== 'POST') return new Response('método no permitido', { status: 405 });
   if (ruta === 'bsale') {
     let aviso = {}; try { aviso = await req.json(); } catch (e) {}
-    const envio = fetch(env.APPS_SCRIPT_URL, { method: 'POST', redirect: 'follow', body: JSON.stringify({ token: env.APP_TOKEN, action: 'extra', op: 'bsaleAviso', aviso }) }).then(r => r.text()).catch(e => console.log('Bsale → planilla: ' + e.message));
+    const envio = preguntar(env, { token: env.APP_TOKEN, action: 'extra', op: 'bsaleAviso', aviso }).catch(e => console.log('Bsale → planilla: ' + e.message));
     ctx.waitUntil(envio);
     return new Response('ok', { status: 200 });   // Bsale solo necesita saber que llegó
   }
@@ -222,13 +261,13 @@ async function enviarPush(env, sub, mensaje) {
  * Requiere una base D1 enlazada con el nombre DB (Settings → Bindings → D1 database). Sin ella, el puente
  * igual funciona, solo como paso directo.
  */
-const API_CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400', 'access-control-expose-headers': 'x-cache-t' };
+const API_CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400', 'access-control-expose-headers': 'x-cache-t, x-motor' };
 const API_LECTURA = b => b && (b.action === 'state' || (b.action === 'extra' && b.op === 'arranque'));
-const API_OCUPADO = /bloqueo|lock|candado|ocupad|timeout|tiempo|service|servicio|invoked/i;
+const API_OCUPADO = /mudanza|mudado|Cloudflare|bloqueo|lock|candado|ocupad|timeout|tiempo|service|servicio|invoked/i;
 async function rutaApi(req, env, ctx, url) {
-  const resp = (cuerpo, extra) => new Response(cuerpo, { status: 200, headers: Object.assign({ 'content-type': 'application/json; charset=utf-8' }, API_CORS, extra || {}) });
+  const resp = (cuerpo, extra) => new Response(cuerpo, { status: 200, headers: Object.assign({ 'content-type': 'application/json; charset=utf-8' }, API_CORS, { 'x-motor': modoVisto.v === 'motor' ? '1' : '0' }, extra || {}) });
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: API_CORS });
-  if (req.method === 'GET') return resp(JSON.stringify({ ok: true, puente: 'api', d1: !!env.DB, v: 2 }));
+  if (req.method === 'GET') return resp(JSON.stringify({ ok: true, puente: 'api', d1: !!env.DB, v: 3, motor: await manda(env).catch(() => false) }));
   if (req.method !== 'POST') return new Response('método no permitido', { status: 405, headers: API_CORS });
   if (!env.APPS_SCRIPT_URL) return resp(JSON.stringify({ ok: false, error: 'Falta APPS_SCRIPT_URL en Cloudflare' }));
   const cuerpo = await req.text();
@@ -242,7 +281,7 @@ async function rutaApi(req, env, ctx, url) {
     return c ? resp(c.v, { 'x-cache-t': String(c.t) }) : resp(JSON.stringify({ ok: false, error: 'sin copia', sinCopia: true }));
   }
   let txt = '', j = null, red = false;
-  try { const r = await fetch(env.APPS_SCRIPT_URL, { method: 'POST', redirect: 'follow', body: cuerpo }); txt = await r.text(); try { j = JSON.parse(txt); } catch (e) {} }
+  try { txt = await preguntar(env, b, cuerpo); try { j = JSON.parse(txt); } catch (e) {} }
   catch (e) { red = true; txt = JSON.stringify({ ok: false, error: 'Puente: ' + e.message }); }
   if (guardar) {
     if (j && j.ok) ctx.waitUntil(apiGuardar(env, k, txt).catch(e => console.log('D1: ' + e.message)));
@@ -387,8 +426,8 @@ async function copiaPedir(env, llave, x) {
   if (!j.ok) { const e = new Error(String(j.error || 'la planilla no respondió').slice(0, 200)); e.sinHoja = !!j.sinHoja; throw e; }
   return { j, t };
 }
-async function copiaTurno(env, ahora = Date.now()) {
-  if (!env.DB || !env.APPS_SCRIPT_URL) return;
+async function copiaTurno(env, ahora = Date.now(), forzar) {
+  if (!env.DB || !env.APPS_SCRIPT_URL || (!forzar && await manda(env).catch(() => true))) return;   // tras la mudanza, la copia queda como archivo
   const D = env.DB, q = (sql, ...v) => D.prepare(sql).bind(...v), poner = (k, v) => q('INSERT OR REPLACE INTO base_estado (k, v) VALUES (?, ?)', k, String(v));
   let gasto = 0, E = {};
   const correr = async L => { const r = await D.batch(L); for (const x of r) gasto += (x.meta && x.meta.rows_written) || 0; return r; };

@@ -11,7 +11,7 @@
   "durable_objects": { "bindings": [ { "name": "MOTOR", "class_name": "Motor" }, { "name": "SALIDA", "class_name": "Salida" } ] },
   "migrations": [ { "tag": "v1", "new_sqlite_classes": ["Motor", "Salida"] } ],
   "d1_databases": [ { "binding": "DB", "database_name": "organizador", "database_id": "9a72a8a5-b41d-4d77-aa4c-50019b9c54ea" } ],
-  "vars": { "SOMBRA": "1" },     // 1 = en prueba: no sale a internet ni corre tareas solas
+  "services": [ { "binding": "PUENTE", "service": "soft-smoke-5a16organizador-wa", "entrypoint": "Google" } ],   // Gmail, Calendar y Drive
   "triggers": { "crons": ["* * * * *"] },
   "observability": { "enabled": true }
 }
