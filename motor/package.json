@@ -1,0 +1,7 @@
+{
+  "name": "organizador-motor",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node construir.mjs", "deploy": "npm run build && wrangler deploy" },
+  "devDependencies": { "acorn": "8.14.0", "acorn-walk": "8.3.4", "magic-string": "0.30.17", "wrangler": "^4.0.0" }
+}

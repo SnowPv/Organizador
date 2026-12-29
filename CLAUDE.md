@@ -1,6 +1,6 @@
 # Organizador Blackline
 
-PWA de un solo archivo (`index.html`), publicada en GitHub Pages. El backend es Google Sheet + Apps Script (`apps-script/Extras.gs`; `WebApp.gs` no está en el repo). El puente de Cloudflare está en `whatsapp-puente/worker.js`.
+PWA de un solo archivo (`index.html`), publicada en GitHub Pages. El backend es Google Sheet + Apps Script (`apps-script/Extras.gs`; `apps-script/WebApp.gs`, sin claves). El puente de Cloudflare está en `whatsapp-puente/worker.js`.
 
 ## Reglas
 - **Interfaz:** sigue `docs/DISENO.md` (tokens, 4 pestañas, piezas). No agregues colores, tamaños de letra, sombras ni emojis de interfaz fuera de la guía.
