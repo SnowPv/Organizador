@@ -25,16 +25,17 @@ export async function $lista(L, que, f, ini) {
 export const horaLocal = d => pared(d, casa().tz);
 
 /* ---------- Planilla ---------- */
-// Google interpreta el texto que uno escribe en una celda: «123» queda número, «2026-12-28» queda fecha, 'texto queda texto.
+// Google interpreta el texto que uno escribe en una celda: «123» queda número, «2026-12-28» queda fecha, 'texto queda texto
+// y «+569…» también queda texto (comprobado con 21.000 filas reales de la planilla).
 export function entrada(v, tz) {
   if (typeof v !== 'string') return v === undefined || v === null ? '' : v;
   if (v[0] === "'") return v.slice(1);
   if (v.length > 50000) throw new Error('Tu entrada contiene más del máximo de 50000 caracteres en una sola celda.');
-  if (v.length > 25 || !/^[\d+\-tfvTFV(]/.test(v)) return v;
+  if (v.length > 25 || !/^[\d\-tfvTFV]/.test(v)) return v;
   const s = v.trim(); let m;
-  if (/^[+-]?\d{1,15}$/.test(s)) return Number(s);
-  if (/^[+-]?\d{1,12},\d+$/.test(s)) return Number(s.replace(',', '.'));
-  if (/^[+-]?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) return Number(s.replace(/\./g, '').replace(',', '.'));
+  if (/^-?\d{1,15}$/.test(s)) return Number(s);
+  if (/^-?\d{1,12},\d+$/.test(s)) return Number(s.replace(',', '.'));
+  if (/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) return Number(s.replace(/\./g, '').replace(',', '.'));
   if (/^(true|verdadero)$/i.test(s)) return true; if (/^(false|falso)$/i.test(s)) return false;
   if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(s)) && m[2] >= 1 && m[2] <= 12 && m[3] >= 1 && m[3] <= 31) return deLocal(+m[1], +m[2], +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0), tz);
   if ((m = /^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})(?: (\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(s)) && m[2] >= 1 && m[2] <= 12 && m[1] >= 1 && m[1] <= 31) return deLocal(+m[3], +m[2], +m[1], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0), tz);
@@ -199,7 +200,7 @@ const con = (op, d) => casa().conector(op, d);
 export const GmailApp = {
   getInboxUnreadCount: async () => (await con('gmailSinLeer', {})).n,
   async search(q, ini, max) {
-    const r = await con('gmail', { q, ini: ini || 0, max: max || 50 });
+    const r = await con('gmail', { q, ini: ini || 0, max: max || 50, cab: /deliveredto/.test(q) ? ['Delivered-To', 'X-Forwarded-To', 'X-Forwarded-For'] : null });
     return r.hilos.map(h => ({ getId: () => h.id, getFirstMessageSubject: () => h.asunto, getMessages: () => h.m.map(m => ({ getId: () => m.id, getFrom: () => m.de, getTo: () => m.para, getCc: () => m.cc, getReplyTo: () => m.resp, getSubject: () => m.asunto, getDate: () => new Date(m.f), getPlainBody: () => m.txt, getHeader: k => (m.cab || {})[k] || '' })) }));
   },
 };
@@ -224,5 +225,6 @@ const carpeta = c => ({ getId: () => c.id, getName: () => c.n, getUrl: () => c.u
   createFolder: async n => carpeta((await con('carpetaCrear', { id: c.id, n })).c), createFile: async b => archivo((await con('archivoCrear', { id: c.id, n: b.n, tipo: b.t, b64: enB64(b) })).a) });
 export const DriveApp = {
   getFolderById: async id => carpeta((await con('carpeta', { id })).c), getFoldersByName: async n => recorre((await con('carpetas', { n })).L.map(carpeta)), createFolder: async n => carpeta((await con('carpetaCrear', { n })).c),
-  getFileById: async id => archivo((await con('archivo', { id })).a),
+  // Con «datos» trae también el contenido. Sin eso no consulta nada: solo sirve para cambiar la descripción.
+  getFileById: async (id, datos) => archivo(datos ? (await con('archivo', { id, datos: 1 })).a : { id }),
 };

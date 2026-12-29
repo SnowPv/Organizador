@@ -3,6 +3,7 @@
 import { DurableObject, WorkerEntrypoint } from 'cloudflare:workers';
 import { Nucleo } from './nucleo.js';
 import { PISO } from './hojas.js';
+import { calculadas, fijarHoy } from './formulas.js';
 
 const TZ = 'America/Santiago';
 async function pide(url, init) {
@@ -40,19 +41,30 @@ export class Motor extends DurableObject {
   /* Trae la copia de la planilla que el puente dejó en D1. Va por tandas; cada una es un turno de la alarma. */
   async importar(im) {
     const st = this.ctx.storage, db = this.env.DB; this._im = this._im || null;
-    if (!im || im === true || !this._im) { const L = (await db.prepare('SELECT hoja, count(*) AS n FROM base_filas GROUP BY hoja').all()).results; this._im = { L, i: 0, t: Date.now(), filas: 0 }; st.kv.put('importar', { t: Date.now() }); }
+    if (!im || im === true || !this._im) { const L = (await db.prepare('SELECT n AS hoja, orden, f FROM base_hojas ORDER BY orden').all()).results; this._im = { L, i: 0, t: Date.now(), filas: 0 }; st.kv.put('importar', { t: Date.now() }); }
     const I = this._im, corte = Date.now() + 20000;
     while (I.i < I.L.length) {
       const h = I.L[I.i].hoja; let desde = -1, primera = true;
       for (;;) {
         const R = (await db.prepare('SELECT fila, d FROM base_filas WHERE hoja = ? AND fila > ? ORDER BY fila LIMIT 1000').bind(h, desde).all()).results;
-        const F = R.map(x => [x.fila, JSON.parse(x.d)]); this.n.cargar({ n: h, orden: I.i + 1, piso: PISO.includes(h) && F.length ? 0 : 0 }, F, primera); primera = false; I.filas += F.length;
+        const F = R.map(x => [x.fila, JSON.parse(x.d)]); this.n.cargar({ n: h, orden: I.L[I.i].orden, piso: PISO.includes(h) ? I.L[I.i].f : 0 }, F, primera); primera = false; I.filas += F.length;
         if (R.length < 1000) break; desde = R[R.length - 1].fila;
       }
       this.n._cierra(); I.i++;
       if (Date.now() > corte) { await st.setAlarm(Date.now() + 100); return; }
     }
     this.n.terminar(); st.kv.delete('importar'); st.kv.put('importado', { t: Date.now(), ms: Date.now() - I.t, hojas: I.L.length, filas: I.filas }); this._im = null;
+  }
+  // Compara mis fórmulas con los valores que Google había calculado el día de la copia (p. ej. «2026-12-27T21:00:00Z»).
+  formulas(dia) {
+    const L = this.n.libro, R = {}; fijarHoy(new Date(dia));
+    try {
+      for (const [h, f, nf, c, nc] of [['Tareas', 4, 397, 1, 20], ['Config', 5, 60, 1, 25], ['Proyectos', 5, 20, 1, 14], ['Hábitos', 4, 40, 1, 36], ['Semana', 1, 32, 1, 9], ['Hoy', 9, 1, 4, 1]]) {
+        const H = L.hoja(h); if (!H) continue; const V = H.leer(f, c, nf, nc), F = calculadas(L, h, f, c, V.map(r => r.slice())), o = R[h] = { iguales: 0, malas: 0, ej: [] };
+        V.forEach((r, i) => r.forEach((v, j) => { const w = F[i][j], x = v instanceof Date ? +v : v, y = w instanceof Date ? +w : w; if (x === y || (typeof x === 'number' && typeof y === 'number' && Math.abs(x - y) < 1e-9)) { if (x !== '') o.iguales++; } else { o.malas++; if (o.ej.length < 12) o.ej.push([f + i, c + j, String(x).slice(0, 40), String(y).slice(0, 40)]); } }));
+      }
+    } finally { fijarHoy(null); }
+    return R;
   }
   // Solo en prueba: contesta lo que se le deja escrito en la tabla motor_pruebas de D1.
   async pruebas() {
@@ -64,6 +76,7 @@ export class Motor extends DurableObject {
         const p = JSON.parse(x.pide);
         if (p.importar) { this._im = null; this.ctx.storage.kv.put('importar', true); await this.ctx.storage.setAlarm(Date.now() + 100); r = 'importando'; }
         else if (p.estado) r = JSON.stringify({ importado: this.ctx.storage.kv.get('importado'), importando: this.ctx.storage.kv.get('importar'), bytes: this.ctx.storage.sql.databaseSize, hojas: [...this.n.libro.hojas.values()].map(h => [h.n, h.total()]) });
+        else if (p.formulas) r = JSON.stringify(this.formulas(p.formulas));
         else r = await this.n.consulta(JSON.stringify(p));
       } catch (e) { r = 'ERROR ' + (e && e.stack || e); }
       await db.prepare('UPDATE motor_pruebas SET dice = ?, ms = ?, t = ? WHERE id = ?').bind(String(r).slice(0, 1500000), Date.now() - t, t, x.id).run();

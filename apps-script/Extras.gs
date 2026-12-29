@@ -15,8 +15,8 @@
  * Para actualizar este archivo más adelante: reemplaza todo su contenido y repite los dos pasos anteriores.
  */
 
-const EX_VERSION = '2026-12-27';
-const EX_NIVEL = 69;      // la app lo usa para saber qué funciones tiene este script
+const EX_VERSION = '2026-12-29';
+const EX_NIVEL = 70;      // la app lo usa para saber qué funciones tiene este script
 const EX_HOJA = 'Tareas';
 const EX_PRIMERA = 4;
 const EX_ULTIMA = 400;
@@ -94,6 +94,7 @@ function usarEstaCuenta() {
 }
 // Si el organizador se pasó a otra cuenta, las tareas automáticas de esta cuenta se borran y no hacen nada.
 function ex_cuentaVigente_() {
+  if (PropertiesService.getScriptProperties().getProperty('EX_MUDADO')) return false;   // las tareas automáticas corren en Cloudflare
   const c = PropertiesService.getScriptProperties().getProperty('EX_CUENTA');
   if (!c || c === Session.getEffectiveUser().getEmail()) return true;
   ScriptApp.getProjectTriggers().forEach(function (t) {
@@ -187,6 +188,8 @@ function app_extra_(p) {
   if (p.op === 'usuariosEstado') return ex_usuariosEstado_();
   if (p.op === 'whatsapp') { EX_ROL = 'admin'; return ex_ruta_(p); }   // aviso de WhatsApp (viene del servicio de mensajes, no de una persona)
   if (p.op === 'copiaBase') return ex_copiaBase_(p);   // la pide solo el puente de Cloudflare, con su propia llave
+  if (p.op === 'googleOp') return ex_googleOp_(p);   // ídem: Gmail, Calendar y Drive para el motor de Cloudflare
+  if (PropertiesService.getScriptProperties().getProperty('EX_MUDADO')) return { ok: false, mudado: true, error: 'El organizador ya funciona en Cloudflare: cierra la app y vuelve a abrirla.' };
   const u = ex_usuarios_();
   EX_ROL = 'admin';
   if (u) {
@@ -2801,7 +2804,7 @@ function ex_leadsCanal_(p) {
   (n > 0 ? wa.getRange(2, 1, n, 7).getValues() : []).forEach(function (r) { const id = String(r[6] || ''); if (id && r[0] instanceof Date) (por[id] = por[id] || []).push(r); });
   const leads = [], ahora = Date.now(), dia = 86400000;
   // Estadísticas de los chats: conversaciones nuevas por semana, cuándo escriben los clientes y tu tiempo de respuesta.
-  const semNuevas = {}, semConv = {}, heat = {}, resp = {}, lunes = function (d) { const x = new Date(d.getTime()); const w = (x.getDay() + 6) % 7; x.setDate(x.getDate() - w); return ex_ymd_(x, tz); };
+  const semNuevas = {}, semConv = {}, heat = {}, resp = {}, lunes = function (d) { return ex_semLunes_(ex_ymd_(d, tz)); };
   let esperan = 0;
   Object.keys(por).forEach(function (id) {
     const L = por[id].sort(function (a, b) { return a[0] - b[0]; }), o = ex_origenLead_(L);
@@ -6503,4 +6506,73 @@ function int_correos_(tz) {
     });
   });
   return correos.slice(0, INT_MAX_CORREOS * 2);
+}
+
+/* ---------- Conector para el motor de Cloudflare (nivel 70) ----------
+   Gmail, Calendar y Drive siguen en Google: el motor los pide por aquí. Usa la misma llave que la copia (EX_COPIA_LLAVE).
+   «mudar» deja quieto este script (sin tareas automáticas ni cambios en la planilla) cuando el motor toma el mando, y «volver» lo reactiva. */
+const EX_SECRETAS = /KEY|TOKEN|SECRET|CANVA_(ACCESS|REFRESH|CLIENT)|CLAVE|LLAVE|EX_MUDADO/i;
+function ex_googleOp_(p) {
+  try { LockService.getScriptLock().releaseLock(); } catch (e) {}
+  const pr = PropertiesService.getScriptProperties(), llave = String(p.llave || ''), g = pr.getProperty('EX_COPIA_LLAVE');
+  if (!g || llave.length < 40 || !ex_igualSeguro_(g, ex_hashClave_(llave, 'copia'))) return { ok: false, error: 'llave inválida' };
+  const d = p.d || {}, cal = function (c) { return { id: c.getId(), n: c.getName(), color: c.getColor(), oculto: c.isHidden(), mio: c.isOwnedByMe() }; };
+  const evento = function (e) {
+    const o = { id: e.getId(), t: e.getTitle(), d: e.getDescription(), l: e.getLocation(), i: e.getStartTime().getTime(), f: e.getEndTime().getTime(), td: e.isAllDayEvent(), r: e.isRecurringEvent() };
+    try { o.no = e.getMyStatus() === CalendarApp.GuestStatus.NO; } catch (x) {}
+    try { o.g = e.getGuestList().map(function (y) { return { e: y.getEmail(), n: y.getName() }; }); } catch (x) {}
+    return o;
+  };
+  const archivo = function (f) { return { id: f.getId(), n: f.getName(), m: f.getMimeType(), d: f.getDescription() || '', f: f.getDateCreated().getTime(), u: f.getLastUpdated().getTime(), url: f.getUrl() }; };
+  const carpeta = function (c) { return { id: c.getId(), n: c.getName(), url: c.getUrl() }; };
+  const lista = function (it, f, max) { const L = []; while (it.hasNext() && L.length < max) L.push(f(it.next())); return L; };
+  switch (p.que) {
+    case 'gmailSinLeer': return { ok: true, n: GmailApp.getInboxUnreadCount() };
+    case 'gmail': {
+      const hilos = GmailApp.search(String(d.q || ''), +d.ini || 0, Math.min(100, +d.max || 50)), M = hilos.length ? GmailApp.getMessagesForThreads(hilos) : [];
+      return { ok: true, hilos: hilos.map(function (h, i) {
+        return { id: h.getId(), asunto: h.getFirstMessageSubject(), m: M[i].map(function (m) {
+          const o = { id: m.getId(), de: m.getFrom(), para: m.getTo(), cc: m.getCc(), resp: m.getReplyTo(), asunto: m.getSubject(), f: m.getDate().getTime(), txt: String(m.getPlainBody() || '').slice(0, 20000), cab: {} };
+          if (d.cab) d.cab.forEach(function (k) { try { o.cab[k] = m.getHeader(k); } catch (x) {} });
+          return o;
+        }) };
+      }) };
+    }
+    case 'calendarios': { const pri = CalendarApp.getDefaultCalendar().getId(); return { ok: true, cals: CalendarApp.getAllCalendars().map(function (c) { const o = cal(c); o.principal = o.id === pri; return o; }) }; }
+    case 'calendarioCrear': return { ok: true, cal: cal(CalendarApp.createCalendar(String(d.n), { summary: 'Tareas del Organizador BlackLine', color: CalendarApp.Color.PURPLE })) };
+    case 'eventos': return { ok: true, eventos: CalendarApp.getCalendarById(d.cal).getEvents(new Date(d.i), new Date(d.f)).map(evento) };
+    case 'evento': { const e = CalendarApp.getCalendarById(d.cal).getEventById(d.id); return { ok: true, evento: e ? evento(e) : null }; }
+    case 'eventoCrear': {
+      const c = CalendarApp.getCalendarById(d.cal), o = { description: String(d.d || '') };
+      return { ok: true, evento: evento(d.td ? c.createAllDayEvent(d.t, new Date(d.i), o) : c.createEvent(d.t, new Date(d.i), new Date(d.f), o)) };
+    }
+    case 'eventoBorrar': { const e = CalendarApp.getCalendarById(d.cal).getEventById(d.id); if (e) e.deleteEvent(); return { ok: true }; }
+    case 'eventosCambiar':
+      (d.L || []).forEach(function (x) {
+        const e = CalendarApp.getCalendarById(x.cal).getEventById(x.id), c = x.c || {}; if (!e) return;
+        if ('t' in c) e.setTitle(c.t); if ('i' in c) e.setTime(new Date(c.i), new Date(c.f)); if ('d' in c) e.setDescription(c.d);
+        if (c.sinAvisos) e.removeAllReminders(); if (c.aviso) e.addPopupReminder(c.aviso); if (c.color) { try { e.setColor(c.color); } catch (y) {} }
+      });
+      return { ok: true };
+    case 'carpeta': return { ok: true, c: carpeta(DriveApp.getFolderById(d.id)) };
+    case 'carpetas': { const b = d.id ? DriveApp.getFolderById(d.id) : null, it = b ? (d.n ? b.getFoldersByName(d.n) : b.getFolders()) : DriveApp.getFoldersByName(String(d.n)); return { ok: true, L: lista(it, carpeta, 300) }; }
+    case 'carpetaCrear': return { ok: true, c: carpeta(d.id ? DriveApp.getFolderById(d.id).createFolder(d.n) : DriveApp.createFolder(d.n)) };
+    case 'archivos': return { ok: true, L: lista(DriveApp.getFolderById(d.id).getFiles(), archivo, 1200) };
+    case 'archivo': { const f = DriveApp.getFileById(d.id), o = archivo(f); if (d.datos) o.b64 = Utilities.base64Encode(f.getBlob().getBytes()); return { ok: true, a: o }; }
+    case 'archivoTexto': DriveApp.getFileById(d.id).setDescription(String(d.d || '')); return { ok: true };
+    case 'archivoCrear': return { ok: true, a: archivo(DriveApp.getFolderById(d.id).createFile(Utilities.newBlob(Utilities.base64Decode(d.b64), d.tipo, d.n))) };
+    case 'miniatura': {
+      if (!/^https:\/\/drive\.google\.com\/thumbnail\?/.test(String(d.url))) throw new Error('link no permitido');
+      const r = UrlFetchApp.fetch(d.url, { muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } }), b = r.getBlob();
+      return { ok: true, codigo: r.getResponseCode(), tipo: b.getContentType(), b64: Utilities.base64Encode(b.getBytes()) };
+    }
+    case 'planilla': {
+      const ss = SpreadsheetApp.openById(d.id);
+      return { ok: true, nombre: ss.getName(), hojas: ss.getSheets().slice(0, 6).map(function (h) { const f = h.getLastRow(), c = h.getLastColumn(), n = Math.min(f, 3000), m = Math.min(c, 30); return { n: h.getName(), f: f, c: c, v: n && m ? h.getRange(1, 1, n, m).getDisplayValues() : [] }; }) };
+    }
+    case 'propiedades': { const T = pr.getProperties(), o = {}, claves = []; Object.keys(T).forEach(function (k) { if (EX_SECRETAS.test(k) && k !== 'EX_USUARIOS') claves.push(k); else o[k] = T[k]; }); return { ok: true, props: o, claves: claves }; }   // de las claves solo va el nombre
+    case 'mudar': pr.setProperty('EX_MUDADO', new Date().toISOString()); return { ok: true, relojes: ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction(); }) };
+    case 'volver': pr.deleteProperty('EX_MUDADO'); return { ok: true };
+    default: return { ok: false, error: 'operación desconocida: ' + p.que };
+  }
 }

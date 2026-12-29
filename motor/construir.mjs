@@ -15,8 +15,10 @@ const PARCHES = [
   ["if (p.token !== APP_TOKEN) return app_json_({ ok: false, error: 'auth' });", ''],
   ["const APP_TOKEN = 'BORRADA';", ''],
   ["if (p.op === 'copiaBase') return ex_copiaBase_(p);", ''],
+  ["if (p.op === 'googleOp') return ex_googleOp_(p);", ''],
+  // El contenido de un archivo de Drive se pide al buscarlo.
+  ['DriveApp.getFileById(f.id).getBlob()', 'DriveApp.getFileById(f.id, true).getBlob()'],
   // Aquí el reloj del servidor es UTC: estos dos usan la hora de la tienda.
-  ["const x = new Date(d.getTime()); const w = (x.getDay() + 6) % 7;", "const x = horaLocal(d); const w = (x.getDay() + 6) % 7;"],
   ["const hk = f.getDay() + ':' + f.getHours();", "const fl = horaLocal(f), hk = fl.getDay() + ':' + fl.getHours();"],
 ];
 const SERVICIOS = ['SpreadsheetApp', 'PropertiesService', 'CacheService', 'LockService', 'UrlFetchApp', 'Utilities', 'ScriptApp', 'Session', 'Logger', 'ContentService',
@@ -129,7 +131,9 @@ export function traducir(src, { exportar = EXPORTAR, parches = PARCHES } = {}) {
 }
 
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {
-  const src = readFileSync(AQUI + '../apps-script/WebApp.gs', 'utf8') + '\n' + readFileSync(AQUI + '../apps-script/Extras.gs', 'utf8');
+  const extras = readFileSync(AQUI + '../apps-script/Extras.gs', 'utf8'), corte = extras.indexOf('/* ---------- Conector para el motor de Cloudflare');
+  if (corte < 0) throw new Error('No encuentro la sección del conector en Extras.gs');
+  const src = readFileSync(AQUI + '../apps-script/WebApp.gs', 'utf8') + '\n' + extras.slice(0, corte);   // el conector corre solo en Google
   const { cod, info } = traducir(src);
   mkdirSync(AQUI + 'salida', { recursive: true });
   writeFileSync(AQUI + 'salida/organizador.js', cod);
