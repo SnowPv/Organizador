@@ -5,7 +5,7 @@ import { Nucleo } from './nucleo.js';
 import { PISO } from './hojas.js';
 import { calculadas, fijarHoy } from './formulas.js';
 
-const TZ = 'America/Santiago';
+const TZ = 'America/Santiago', POR_GOOGLE = /^https:\/\/www\.specialized\.com\//;
 async function pide(url, init) {
   const r = await fetch(url, Object.assign({ signal: AbortSignal.timeout(280000) }, init)), h = {}; r.headers.forEach((v, k) => { h[k] = v; });
   return { status: r.status, headers: h, body: await r.arrayBuffer() };
@@ -21,8 +21,8 @@ export class Motor extends DurableObject {
   activo() { return !!this.ctx.storage.kv.get('activo'); }   // queda en true cuando termina la mudanza; antes no sale a internet ni corre tareas
   nuevo() {
     const { ctx, env } = this;
-    return new Nucleo({ sql: ctx.storage.sql, env, tz: TZ, idPlanilla: env.PLANILLA_ID || 'organizador', sombra: !this.activo(), ir: pide,
-      ayudante: async (k, url, init) => { const q = new Request(url, init), cuerpo = q.body ? await q.arrayBuffer() : undefined, h = {}; q.headers.forEach((v, n) => { h[n] = v; }); return env.SALIDA.get(env.SALIDA.idFromName('s' + k)).ir(url, { method: q.method, headers: h, body: cuerpo, redirect: init.redirect }); },
+    return new Nucleo({ sql: ctx.storage.sql, env, tz: TZ, idPlanilla: env.PLANILLA_ID || 'organizador', sombra: !this.activo(), ir: (u, i) => POR_GOOGLE.test(u) ? this.webGoogle(u) : pide(u, i),
+      ayudante: async (k, url, init) => { if (POR_GOOGLE.test(url)) return this.webGoogle(url); const q = new Request(url, init), cuerpo = q.body ? await q.arrayBuffer() : undefined, h = {}; q.headers.forEach((v, n) => { h[n] = v; }); return env.SALIDA.get(env.SALIDA.idFromName('s' + k)).ir(url, { method: q.method, headers: h, body: cuerpo, redirect: init.redirect }); },
       conector: (op, d) => this.google(op, d), alarma: ms => ctx.storage.setAlarm(ms) });
   }
   // Gmail, Calendar y Drive siguen en Google: el puente se los pide al Apps Script.
@@ -32,6 +32,7 @@ export class Motor extends DurableObject {
     try { j = JSON.parse(t); } catch (e) { throw new Error('Google no respondió bien'); }
     if (!j.ok) throw new Error(j.error || 'Google no pudo hacer ' + op); return j;
   }
+  async webGoogle(url) { const r = await this.pedirGoogle('web', { url }); return { status: r.codigo, headers: { 'content-type': 'text/html; charset=utf-8' }, body: new TextEncoder().encode(r.t).buffer }; }
   consulta(cuerpo) { return this.n.consulta(cuerpo); }
   async alarm() {
     const im = this.ctx.storage.kv.get('importar'); if (im) return this.importar(im);
@@ -76,7 +77,7 @@ export class Motor extends DurableObject {
   // Ensayo sin tocar nada: qué claves faltan, si Google contesta y qué sitios aceptan consultas desde Cloudflare.
   async ensayo(sitios) {
     const R = { sitios: {} }; try { const p = await this.pedirGoogle('propiedades'); R.props = Object.keys(p.props).length; R.claves = p.claves.map(k => [k, this.n.propiedades.getProperty(k) !== null]); } catch (e) { R.google = e.message; }
-    for (const u of sitios || []) try { const t = Date.now(), r = await pide(u, { headers: { 'user-agent': 'Mozilla/5.0' } }); R.sitios[u] = [r.status, r.body.byteLength, Date.now() - t]; } catch (e) { R.sitios[u] = e.message; }
+    for (const u of sitios || []) try { const t = Date.now(), r = await (POR_GOOGLE.test(u) ? this.webGoogle(u) : pide(u, { headers: { 'user-agent': 'Mozilla/5.0' } })); R.sitios[u] = [r.status, r.body.byteLength, Date.now() - t]; } catch (e) { R.sitios[u] = e.message; }
     return R;
   }
   /* Trae la copia de la planilla que el puente dejó en D1. Va por tandas; cada una es un turno de la alarma. */

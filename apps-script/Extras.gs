@@ -6566,6 +6566,11 @@ function ex_googleOp_(p) {
       const r = UrlFetchApp.fetch(d.url, { muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } }), b = r.getBlob();
       return { ok: true, codigo: r.getResponseCode(), tipo: b.getContentType(), b64: Utilities.base64Encode(b.getBytes()) };
     }
+    case 'web': {   // specialized.com no atiende a Cloudflare: se sigue leyendo desde Google, como siempre
+      if (!/^https:\/\/www\.specialized\.com\//.test(String(d.url))) throw new Error('link no permitido');
+      const r = UrlFetchApp.fetch(d.url, { muteHttpExceptions: true, followRedirects: true, headers: { 'Accept-Language': 'es-CL,es;q=0.9' } });
+      return { ok: true, codigo: r.getResponseCode(), t: r.getContentText() };
+    }
     case 'planilla': {
       const ss = SpreadsheetApp.openById(d.id);
       return { ok: true, nombre: ss.getName(), hojas: ss.getSheets().slice(0, 6).map(function (h) { const f = h.getLastRow(), c = h.getLastColumn(), n = Math.min(f, 3000), m = Math.min(c, 30); return { n: h.getName(), f: f, c: c, v: n && m ? h.getRange(1, 1, n, m).getDisplayValues() : [] }; }) };
